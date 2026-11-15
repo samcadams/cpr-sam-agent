@@ -6,7 +6,7 @@ import { clean } from "../util/text.js";
 
 /*
  * Host: the GM's tools for texts. Edit or delete a text already sent (silently, on every phone that has
- * it), and schedule a text to send when the phones' clock reaches a time (util/agentTime.js scheduleAt).
+ * it), and schedule a text (or a ZPost mail) to send when the phones' clock reaches a time (util/agentTime.js scheduleAt).
  * A scheduled text is the GM's send request, kept in `scheduled` (GMs only) and replayed when it's due.
  * Methods run on the store (`this`); see host/index.js.
  */
@@ -18,8 +18,10 @@ export const requests = {
   "unschedule-text": gm("_onUnscheduleText")
 };
 
-/** The sends a GM can schedule: a direct text, a group text, a service's reply. */
-const SCHEDULABLE = new Set(["send", "group-send", "service-reply"]);
+/** The sends a GM can schedule: a direct text, a group text, a service's reply, a ZPost mail. */
+const SCHEDULABLE = new Set(["send", "group-send", "service-reply", "zpost-send"]);
+/** Scheduled sends that don't need Communications on. */
+const NOT_COMMS = new Set(["zpost-send"]);
 
 export const methods = {
   /** A message and, in a PC-to-PC conversation, its twin in the other player's copy: [[thread, message]]. */
@@ -75,11 +77,11 @@ export const methods = {
 
   /**
    * The clock ticked (host/clock.js): send the scheduled texts now due, soonest first, as the GM who wrote
-   * them. While Communications are off they wait (the send would be refused).
+   * them. While Communications are off texts wait (the send would be refused); mail goes.
    */
   async _sendScheduled() {
-    if (!commsOn()) return;
-    const due = [...this.scheduled.values()].filter(scheduleDue).sort((a, b) => a.at - b.at);
+    const comms = commsOn();
+    const due = [...this.scheduled.values()].filter(e => scheduleDue(e) && (comms || NOT_COMMS.has(e.request.type))).sort((a, b) => a.at - b.at);
     if (!due.length) return;
     for (const entry of due) {
       this.scheduled.delete(entry.id);

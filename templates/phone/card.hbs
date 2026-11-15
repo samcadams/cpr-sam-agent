@@ -31,6 +31,9 @@
     {{#if card.canCall}}
       <a class="agent-card-action" data-action="call"><i class="{{appearance.icons.call}}"></i><span>Call</span></a>
     {{/if}}
+    {{#if card.email.mail}}
+      <a class="agent-card-action" data-action="card-mail" data-address="{{card.email.mail}}"><i class="fas fa-envelope"></i><span>Mail</span></a>
+    {{/if}}
     {{#if card.sheet}}
       <a class="agent-card-action" data-action="card-sheet" data-actor-id="{{card.sheet}}"><i class="fas fa-id-card"></i><span>Sheet</span></a>
     {{/if}}
@@ -39,6 +42,11 @@
   {{#if card.rename}}
     <h3 class="agent-info-label">Name on your phone</h3>
     <input type="text" name="contactAlias" value="{{card.rename.value}}" maxlength="60" placeholder="{{card.name}}">
+  {{/if}}
+
+  {{#if card.email}}
+    <h3 class="agent-info-label">Email</h3>
+    <input type="text" name="contactEmail" value="{{card.email.value}}" maxlength="120" placeholder="name@domain.com">
   {{/if}}
 
   {{#if card.notes.editable}}

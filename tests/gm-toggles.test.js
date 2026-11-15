@@ -32,8 +32,8 @@ beforeEach(async () => {
   store._folders = store._ensureFolders();
 });
 
-test("CitiNet apps: the 14 from the manifest, each browsable or blocked offline; The Garden blocks", () => {
-  assert.equal(CITINET_APPS.length, 14);
+test("CitiNet apps: the 15 from the manifest, each browsable or blocked offline; The Garden blocks", () => {
+  assert.equal(CITINET_APPS.length, 15);
   for (const id of CITINET_APPS) assert.ok(["browse", "block"].includes(APP_MANIFEST[id].offline), `${id} has an offline mode`);
   assert.equal(citinetOffline("garden"), "block");
   assert.equal(citinetOffline("alex"), "browse");

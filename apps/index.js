@@ -4,6 +4,7 @@ import agent from "./agent/app.js";
 import garden from "./garden/app.js";
 import alex from "./alex/app.js";
 import screamsheet from "./screamsheet/app.js";
+import zpost from "./zpost/app.js";
 import bangme from "./bangme/app.js";
 import market from "./market/app.js";
 import cbk from "./cbk/app.js";
@@ -29,4 +30,4 @@ import retinascan from "./retinascan/app.js";
 import gladiator from "./gladiator/app.js";
 
 /** Every app's definition (apps/<id>/app.js), in home-screen order. */
-export const APP_DEFS = [pool, agent, garden, alex, screamsheet, bangme, market, cbk, trauma, watchbox, notes, calendar, weather, pigeon, ncart, redline, roach, breach, cabb, map, achieve, gacha, ncpd, hustool, handscan, fortify, retinascan, gladiator];
+export const APP_DEFS = [pool, agent, garden, alex, screamsheet, zpost, bangme, market, cbk, trauma, watchbox, notes, calendar, weather, pigeon, ncart, redline, roach, breach, cabb, map, achieve, gacha, ncpd, hustool, handscan, fortify, retinascan, gladiator];

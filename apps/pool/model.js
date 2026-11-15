@@ -59,6 +59,7 @@ export const CATALOGUE_DEFAULTS = {
   garden: { publisher: ZIGGURAT, preinstalled: true },
   alex: { publisher: ZIGGURAT, preinstalled: true },
   screamsheet: { publisher: ZIGGURAT, preinstalled: true },
+  zpost: { publisher: ZIGGURAT, preinstalled: true },
   notes: { publisher: ZIGGURAT, preinstalled: true },
   calendar: { publisher: ZIGGURAT, preinstalled: true },
   weather: { publisher: ZIGGURAT, preinstalled: true },

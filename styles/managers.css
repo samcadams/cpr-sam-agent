@@ -61,6 +61,20 @@
   color: #c9302c;
 }
 
+.ctp-contacts .ctp-contact-email-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 4px 40px;
+  font-size: 11px;
+}
+
+.ctp-contacts .ctp-contact-email-row input {
+  flex: 1;
+  height: 22px;
+  font-size: 11px;
+}
+
 .ctp-contacts .ctp-contact-note {
   padding: 2px 0 6px 40px;
   font-size: 11px;

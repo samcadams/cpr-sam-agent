@@ -19,6 +19,7 @@
         <a class="ctp-contact-block{{#if blocked}} active{{/if}}" title="{{#if blocked}}Unblock{{else}}Block{{/if}} this number"><i class="fas fa-ban"></i></a>
         <a class="ctp-contact-delete" title="Remove contact"><i class="fas fa-trash"></i></a>
       </li>
+      <li class="ctp-contact-email-row" data-index="{{index}}"><i class="fas fa-envelope"></i><input type="text" class="ctp-contact-email" value="{{email}}" placeholder="Email (for ZPost)" maxlength="120"></li>
       {{#if note}}<li class="ctp-contact-note"><i class="fas fa-note-sticky"></i> {{note}}</li>{{/if}}
     {{else}}
       <li class="ctp-empty">No contacts yet.</li>

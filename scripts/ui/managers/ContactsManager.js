@@ -1,9 +1,10 @@
 import { DEFAULT_CONTACT_IMG, TEMPLATES } from "../../config.js";
 import { findContact, getContacts, getNote, noteKey, playerCharacters, setContacts } from "../../model/contacts.js";
+import { normAddress, validAddress } from "../../../apps/zpost/model.js";
 import { describeControls } from "../a11y.js";
 
 /*
- * GM window for editing a character's contacts (drag actors in, block, rename, pictures).
+ * GM window for editing a character's contacts (drag actors in, block, rename, pictures, emails for ZPost).
  */
 
 export class ContactsManager extends Application {
@@ -75,6 +76,14 @@ export class ContactsManager extends Application {
       const name = event.currentTarget.value.trim();
       if (!name) return this.render();
       this.contacts[index].name = name;
+      this.save({ rerender: false });
+    });
+
+    html.find(".ctp-contact-email").on("change", event => {
+      const index = Number(event.currentTarget.closest("[data-index]").dataset.index);
+      const email = normAddress(event.currentTarget.value);
+      if (email && !validAddress(email)) return ui.notifications.warn(`"${email}" isn't an email address.`);
+      this.contacts[index].email = email;
       this.save({ rerender: false });
     });
 

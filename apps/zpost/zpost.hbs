@@ -1,0 +1,429 @@
+{{!-- ZPost (apps/zpost/page.js), laid out like a desktop mail client on the phone turned on its side: folders, the folder's threads and a reading pane (a thread in its look, each mail with its own Reply / Reply all / Forward, or compose with a live preview in the sender's look and its actions in a bar under the mail). Register / sign in in the middle. The GM: any mailbox, Unclaimed, Scheduled, Templates, Accounts, the address book; compose from a template, save one, schedule. Buttons are ZPost's own (agent-zp-btn, agent-zp-icon), not the skin's. --}}
+{{> agent-app-bar zpost.bar}}
+<div class="agent-info agent-app agent-zpost">
+  {{#with zpost}}
+    {{#if none}}
+      <p class="agent-zp-empty">Pick a character to read their mail.</p>
+    {{else if register}}
+      {{#with register}}
+        <div class="agent-zp-sign">
+          <div class="agent-zp-sign-logo"><i class="fas fa-envelope"></i> ZPost</div>
+          <h2>Register</h2>
+          <label>Address<span class="agent-zp-sign-address"><input type="text" data-zp-reg="name" value="{{name}}" maxlength="60" autocomplete="off" spellcheck="false"><span>@{{domain}}</span></span></label>
+          <label>Password<input type="password" data-zp-reg="password" value="{{password}}" maxlength="40" autocomplete="off"></label>
+          <p class="agent-zp-sign-note">Your password is not encrypted. Don't use an actual password.</p>
+          <div class="agent-zp-btns">
+            <a class="agent-zp-btn primary" data-action="zp-register"><i class="fas fa-user-plus"></i> Register</a>
+            {{#if back}}<a class="agent-zp-btn quiet" data-action="zp-register-cancel">Back to sign in</a>{{/if}}
+          </div>
+        </div>
+      {{/with}}
+    {{else if signIn}}
+      {{#with signIn}}
+        <div class="agent-zp-sign">
+          <div class="agent-zp-sign-logo"><i class="fas fa-envelope"></i> ZPost</div>
+          <h2>Sign in</h2>
+          <div class="agent-setting-row"><span>Account</span>{{> agent-dropdown picker}}</div>
+          <label>Password<input type="password" value="{{password}}" readonly tabindex="-1"></label>
+          {{#if error}}<p class="agent-zp-sign-error" role="alert"><i class="fas fa-triangle-exclamation"></i> {{error}}</p>{{/if}}
+          <div class="agent-zp-btns">
+            <a class="agent-zp-btn primary" data-action="zp-sign-in"><i class="fas fa-right-to-bracket"></i> Sign in</a>
+            <a class="agent-zp-btn quiet" data-action="zp-register-open"><i class="fas fa-user-plus"></i> Register a new address</a>
+          </div>
+        </div>
+      {{/with}}
+    {{else}}
+      <div class="agent-zp-shell{{#if head}} mailbox{{/if}}{{#if reading}} reading{{/if}}">
+        <nav class="agent-zp-nav" aria-label="Mailbox">
+          {{#if picker}}<div class="agent-zp-picker"><span>Mailbox</span>{{> agent-dropdown picker}}</div>{{/if}}
+          {{#if head}}
+            <div class="agent-zp-head">
+              <b class="agent-zp-address" title="{{head.address}}">{{head.address}}</b>
+              {{#if head.rename}}<a class="agent-zp-icon" data-action="zp-rename" data-actor="{{head.rename}}" data-address="{{head.address}}" title="Edit address"><i class="fas fa-pen"></i></a>{{/if}}
+              {{#if head.signOut}}<a class="agent-zp-icon" data-action="zp-sign-out" title="Sign out"><i class="fas fa-right-from-bracket"></i></a>{{/if}}
+              {{#if head.unclaimed}}<a class="agent-zp-icon" data-action="zp-bounce" data-address="{{head.address}}" title="Bounce what's waiting"><i class="fas fa-rotate-left"></i></a>{{/if}}
+            </div>
+            <a class="agent-zp-btn primary agent-zp-new" data-action="zp-compose"><i class="fas fa-pen-to-square"></i> New mail</a>
+            <ul class="agent-zp-folders" aria-label="Folders">
+              {{#each tabs}}
+                <li><a class="agent-zp-folder{{#if active}} active{{/if}}" data-action="zp-folder" data-folder="{{id}}"{{#if active}} aria-current="page"{{/if}}><i class="fas {{icon}}"></i><span>{{label}}</span>{{#if count}}<span class="agent-zp-count">{{count}}</span>{{/if}}</a></li>
+              {{/each}}
+            </ul>
+          {{/if}}
+          {{#if picker.views.length}}
+            <ul class="agent-zp-folders agent-zp-views" aria-label="Game master">
+              {{#each picker.views}}
+                <li><a class="agent-zp-folder{{#if selected}} active{{/if}}" data-action="dropdown-pick" data-name="zpostBox" data-value="{{value}}"{{#if selected}} aria-current="page"{{/if}}><i class="fas {{icon}}"></i><span>{{label}}</span></a></li>
+              {{/each}}
+            </ul>
+          {{/if}}
+        </nav>
+
+        {{#if book}}
+          <section class="agent-zp-list" aria-labelledby="agent-zp-list-head">
+            <h2 class="agent-zp-list-head" id="agent-zp-list-head">Address book</h2>
+            <input type="search" class="agent-zp-find" data-zp-find="book" value="{{find}}" placeholder="Search names and addresses" aria-label="Search the address book">
+            <ol class="agent-zp-rows" data-short-list="zpost-book">
+              {{#each book.entries}}{{#unless miss}}
+                <li class="agent-zp-row-card agent-zp-entry{{#if under}} agent-zp-entry-under{{/if}}{{#if editing}} active{{/if}}" data-kind="{{#if isDomain}}domain{{else}}address{{/if}}"{{#if editing}} aria-current="true"{{/if}}>
+                  <div class="agent-zp-row-top"><i class="agent-zp-dot"{{#if accent}} style="--zp-dot: {{accent}}"{{/if}}></i><b>{{#if name}}{{name}}{{else}}{{address}}{{/if}}</b><span class="agent-zp-tag">{{#if isDomain}}Domain{{else}}Address{{/if}}</span>{{#if isDomain}}<a class="agent-zp-icon small" data-action="zp-book-under" data-domain="{{address}}" title="New address at {{address}}"><i class="fas fa-plus"></i></a>{{else}}<a class="agent-zp-icon small agent-zp-hide{{#if hidden}} on{{/if}}" data-action="zp-hide" data-address="{{address}}" aria-pressed="{{#if hidden}}true{{else}}false{{/if}}" title="{{#if hidden}}Hidden from the Mailbox picker: show it{{else}}Hide from the Mailbox picker{{/if}}"><i class="fas {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></a>{{/if}}<a class="agent-zp-icon small" data-action="zp-book-edit" data-id="{{id}}" title="Edit {{#if name}}{{name}}{{else}}{{address}}{{/if}}"><i class="fas fa-pen"></i></a><a class="agent-zp-icon small agent-zp-delete" data-action="zp-book-delete" data-id="{{id}}" title="Delete {{#if name}}{{name}}{{else}}{{address}}{{/if}}"><i class="fas fa-trash"></i></a></div>
+                  <small class="agent-zp-address">{{lookLabel}} · {{address}}</small>
+                </li>
+              {{/unless}}{{else}}
+                <li class="agent-zp-empty">No entries yet.</li>
+              {{/each}}
+            </ol>
+          </section>
+          <section class="agent-zp-read">
+            {{#with book.form}}
+              <div class="agent-zp-read-head"><h2 class="agent-zp-title">{{#if id}}Edit {{#if isDomain}}domain{{else}}address{{/if}}{{else}}New {{#if isDomain}}domain{{else}}address{{/if}}{{/if}}</h2></div>
+              <div class="agent-zp-form">
+                <div class="agent-zp-kinds" role="group" aria-label="Entry kind">
+                  <a class="agent-zp-kind{{#if isDomain}} active{{/if}}" data-action="zp-book-kind" data-kind="domain" aria-pressed="{{#if isDomain}}true{{else}}false{{/if}}"><i class="fas fa-building"></i> Whole domain</a>
+                  <a class="agent-zp-kind{{#unless isDomain}} active{{/unless}}" data-action="zp-book-kind" data-kind="address" aria-pressed="{{#if isDomain}}false{{else}}true{{/if}}"><i class="fas fa-at"></i> One address</a>
+                </div>
+                {{#if isDomain}}
+                  <label>Domain<span class="agent-zp-addr-field"><span class="agent-zp-at">@</span><input type="text" data-zp-book="domain" value="{{domain}}" maxlength="100" placeholder="ravenmicro.nc"></span></label>
+                  <p class="agent-zp-help">Every address at @{{#if domain}}{{domain}}{{else}}this domain{{/if}} without an entry of its own gets this name and look.</p>
+                {{else}}
+                  <label>Address<span class="agent-zp-addr-field"><input type="text" data-zp-book="local" value="{{local}}" maxlength="60" placeholder="legal" aria-label="Name before the @"><span class="agent-zp-at">@</span><input type="text" data-zp-book="domain" value="{{domain}}" maxlength="100" placeholder="ravenmicro.nc" aria-label="Domain" list="agent-zp-book-domains"></span></label>
+                  <datalist id="agent-zp-book-domains">{{#each ../book.entries}}{{#if isDomain}}<option value="{{address}}"></option>{{/if}}{{/each}}</datalist>
+                  <p class="agent-zp-help">{{#if parent}}Only this address. Its domain {{parent.address}} is in the book: with Look on "Same as", it shares that look; pick a style to give it its own.{{else}}Only this address. Its domain isn't in the book, so its look is its own.{{/if}}</p>
+                {{/if}}
+                <label>Name<input type="text" data-zp-book="name" value="{{name}}" maxlength="60" placeholder="{{placeholder}}"></label>
+                <div class="agent-setting-row agent-zp-stack"><span>Look</span>{{> agent-dropdown stylePicker}}</div>
+                {{#if own}}
+                  <label>Accent<input type="color" data-zp-book="accent" value="{{accent}}"></label>
+                  <label>Client name<input type="text" data-zp-book="client" value="{{client}}" maxlength="40" placeholder="Arasaka SecureMail"></label>
+                  <label>Department<input type="text" data-zp-book="dept" value="{{dept}}" maxlength="60" placeholder="Office of Internal Affairs"></label>
+                  <label>Logo<span class="agent-zp-addr-field"><input type="text" data-zp-book="logo" value="{{logo}}" maxlength="500" placeholder="A picture's path or https link"><a class="agent-zp-icon" data-action="zp-book-logo" title="Pick a picture"><i class="fas fa-file-image"></i></a></span></label>
+                  <label>Banner<input type="text" data-zp-book="banner" value="{{banner}}" maxlength="40" placeholder="Confidential"></label>
+                  <div class="agent-zp-addr-field agent-zp-banner-color">
+                    <label class="agent-zp-check"><input type="checkbox" data-zp-book="bannerOwn"{{#if bannerOwn}} checked{{/if}}> Own banner colour</label>
+                    <input type="color" data-zp-book="bannerColor" value="{{bannerColor}}" aria-label="Banner colour">
+                  </div>
+                  <label>Footer<textarea data-zp-book="footer" rows="2" maxlength="300" placeholder="Raven Microcybernetics · Corporate Plaza, Night City">{{footer}}</textarea></label>
+                {{/if}}
+                {{#with preview}}
+                  <figure class="agent-zp-preview-wrap">
+                    <figcaption>Preview · <span class="agent-zp-preview-note">{{note}}</span></figcaption>
+                    <div class="agent-zp-thread agent-zp-preview" data-look="{{style}}"{{#if accent}} style="--zp-accent: {{accent}}{{#if bannerColor}}; --zp-banner: {{bannerColor}}{{/if}}"{{/if}} aria-label="Preview of a mail from this entry">
+                      <header class="agent-zp-client"><img class="agent-zp-logo" src="{{logo}}" alt=""{{#unless logo}} hidden{{/unless}}><span class="agent-zp-client-name">{{client}}</span><span class="agent-zp-dept"{{#unless dept}} hidden{{/unless}}>{{dept}}</span></header>
+                      <div class="agent-zp-banner"{{#unless banner}} hidden{{/unless}}>{{banner}}</div>
+                      <article class="agent-zp-card">
+                        <div class="agent-zp-card-head">
+                          <span class="agent-zp-avatar" aria-hidden="true">{{initials}}</span>
+                          <div class="agent-zp-who">
+                            <div class="agent-zp-from"><b class="agent-zp-name">{{name}}</b> <span class="agent-zp-address">{{address}}</span></div>
+                            <div class="agent-zp-meta">To: you@zpost.nc</div>
+                          </div>
+                          <div class="agent-zp-card-side"><time class="agent-zp-time">09:41</time></div>
+                        </div>
+                        <div class="agent-zp-card-subject">Re: Your inquiry</div>
+                        <div class="agent-zp-body">Thank you for your message. A representative will be in touch shortly.</div>
+                        <blockquote class="agent-zp-quote">Hi, I have a question about…</blockquote>
+                      </article>
+                      <footer class="agent-zp-footer"{{#unless footer}} hidden{{/unless}}>{{footer}}</footer>
+                    </div>
+                  </figure>
+                {{/with}}
+                <div class="agent-zp-btns">
+                  <a class="agent-zp-btn primary" data-action="zp-book-save"><i class="fas fa-floppy-disk"></i> Save</a>
+                  {{#if id}}<a class="agent-zp-btn quiet" data-action="zp-book-new">Cancel</a>{{/if}}
+                </div>
+              </div>
+            {{/with}}
+          </section>
+
+        {{else if head}}
+          <section class="agent-zp-list" aria-labelledby="agent-zp-list-head">
+            <h2 class="agent-zp-list-head" id="agent-zp-list-head">{{folderLabel}}</h2>
+            <ol class="agent-zp-items">
+              {{#each list}}
+                <li class="agent-zp-item{{#if unread}} unread{{/if}}{{#if active}} active{{/if}}" data-action="zp-open" data-thread="{{thread}}"{{#if active}} aria-current="true"{{/if}}>
+                  <div class="agent-zp-item-top"><i class="agent-zp-dot"{{#if accent}} style="--zp-dot: {{accent}}"{{/if}}></i><span class="agent-zp-who-line">{{who}}</span><span class="agent-zp-item-time">{{time}}</span></div>
+                  <div class="agent-zp-subject">{{#if attachments}}<i class="fas fa-paperclip" title="Attachments"></i> {{/if}}{{subject}}{{#if more}} <small>({{count}})</small>{{/if}}</div>
+                  {{#if snippet}}<small class="agent-zp-snippet">{{snippet}}</small>{{/if}}
+                </li>
+              {{else}}
+                <li class="agent-zp-empty">Nothing here.</li>
+              {{/each}}
+            </ol>
+          </section>
+          <section class="agent-zp-read">
+            {{#if compose}}
+              {{#with compose}}
+                <div class="agent-zp-compose">
+                  <div class="agent-zp-read-head">
+                    <a class="agent-zp-icon agent-zp-back" data-action="zp-back" title="Back"><i class="fas fa-chevron-left"></i></a>
+                    <h2 class="agent-zp-title">{{title}}</h2>
+                  </div>
+                  <div class="agent-zp-fields">
+                    {{#if templatePicker}}<div class="agent-setting-row"><span>Template</span>{{> agent-dropdown templatePicker}}</div>{{/if}}
+                    {{#if fromPicker}}
+                      <div class="agent-setting-row"><span>From</span>{{> agent-dropdown fromPicker}}</div>
+                      <label><span>Address</span><input type="text" data-zp="from" value="{{from}}" maxlength="120" placeholder="anyone@anywhere.com"></label>
+                    {{else}}
+                      <p class="agent-zp-field"><span>From</span><span class="agent-zp-address">{{from}}</span></p>
+                    {{/if}}
+                    <label><span>To</span><input type="text" data-zp="to" value="{{to}}" maxlength="1200" placeholder="name@zpost.nc, …" autocomplete="off"></label>
+                    {{#if suggest.to.length}}
+                      <ul class="agent-zp-suggest" aria-label="Suggestions for To">
+                        {{#each suggest.to}}<li><a data-action="zp-suggest" data-field="{{field}}" data-address="{{address}}"><b>{{name}}</b> <span>{{address}}</span></a></li>{{/each}}
+                      </ul>
+                    {{/if}}
+                    <label><span>CC</span><input type="text" data-zp="cc" value="{{cc}}" maxlength="1200" placeholder="Optional" autocomplete="off"></label>
+                    {{#if suggest.cc.length}}
+                      <ul class="agent-zp-suggest" aria-label="Suggestions for CC">
+                        {{#each suggest.cc}}<li><a data-action="zp-suggest" data-field="{{field}}" data-address="{{address}}"><b>{{name}}</b> <span>{{address}}</span></a></li>{{/each}}
+                      </ul>
+                    {{/if}}
+                    <label><span>Subject</span><input type="text" data-zp="subject" value="{{subject}}" maxlength="200"></label>
+                  </div>
+                  <textarea data-zp="body" rows="9" maxlength="8000" placeholder="Write something… Markdown works: **bold**, *italic*, - lists, [link](https://…), ![picture](https://…)" aria-label="Message">{{body}}</textarea>
+                  {{#with preview}}
+                    <figure class="agent-zp-preview-wrap agent-zp-draft-preview"{{#if empty}} hidden{{/if}}>
+                      <figcaption>Preview · as it will arrive</figcaption>
+                      <div class="agent-zp-thread agent-zp-preview" data-look="{{style}}"{{#if accent}} style="--zp-accent: {{accent}}{{#if bannerColor}}; --zp-banner: {{bannerColor}}{{/if}}"{{/if}} aria-label="Preview of this mail">
+                        <header class="agent-zp-client"><img class="agent-zp-logo" src="{{logo}}" alt=""{{#unless logo}} hidden{{/unless}}><span class="agent-zp-client-name">{{client}}</span><span class="agent-zp-dept"{{#unless dept}} hidden{{/unless}}>{{dept}}</span></header>
+                        <div class="agent-zp-banner"{{#unless banner}} hidden{{/unless}}>{{banner}}</div>
+                        <article class="agent-zp-card">
+                          <div class="agent-zp-card-head">
+                            <span class="agent-zp-avatar" aria-hidden="true">{{initials}}</span>
+                            <div class="agent-zp-who">
+                              <div class="agent-zp-from"><b class="agent-zp-name">{{name}}</b> <span class="agent-zp-address">{{address}}</span></div>
+                              <div class="agent-zp-meta">{{to}}</div>
+                            </div>
+                          </div>
+                          <div class="agent-zp-card-subject">{{subject}}</div>
+                          <div class="agent-zp-body agent-zp-md">{{{body}}}</div>
+                          {{#if images.length}}
+                            <div class="agent-zp-attachments">{{#each images}}<img class="agent-zp-image" src="{{this}}" alt="Picture">{{/each}}</div>
+                          {{/if}}
+                        </article>
+                        <footer class="agent-zp-footer"{{#unless footer}} hidden{{/unless}}>{{footer}}</footer>
+                      </div>
+                    </figure>
+                  {{/with}}
+                  {{#if forwarded}}
+                    <blockquote class="agent-zp-quote agent-zp-forwarded">
+                      <small>Forwarded message · From {{forwarded.from}} &lt;{{forwarded.address}}&gt; · {{forwarded.time}} {{forwarded.date}} · To: {{forwarded.to}} · Subject: {{forwarded.subject}}</small>{{{quote}}}
+                    </blockquote>
+                  {{else if quote}}<blockquote class="agent-zp-quote"><small>{{quoteFrom}} wrote:</small>{{{quote}}}</blockquote>{{/if}}
+                  {{#if chips.length}}
+                    <ul class="agent-zp-chips" aria-label="Attachments">
+                      {{#each chips}}
+                        <li class="agent-zp-chip"><i class="fas {{icon}}"></i> <span>{{name}}</span>{{#if remove}}<a class="agent-zp-icon small" data-action="zp-attach-remove" data-index="{{index}}" title="Remove" aria-label="Remove {{name}}"><i class="fas fa-xmark"></i></a>{{/if}}</li>
+                      {{/each}}
+                    </ul>
+                  {{/if}}
+                  <div class="agent-zp-send-bar">
+                    <a class="agent-zp-btn primary" data-action="zp-send"><i class="fas fa-paper-plane"></i> Send</a>
+                    {{#if gm}}<a class="agent-zp-btn" data-action="zp-schedule"><i class="fas fa-clock"></i> Schedule…</a>{{/if}}
+                    {{#if attach}}
+                      <span class="agent-zp-attach" role="group" aria-label="Attach">
+                        {{#if attach.photo}}<a class="agent-zp-icon" data-action="zp-attach-photo" title="Attach a picture"><i class="fas fa-image"></i></a>{{/if}}
+                        {{#if attach.gm}}<a class="agent-zp-icon" data-action="zp-attach-page" title="Attach a journal page"><i class="fas fa-file-lines"></i></a>{{/if}}
+                        {{#if attach.job}}<a class="agent-zp-icon" data-action="zp-attach-job" title="Attach a job"><i class="fas fa-briefcase"></i></a>{{/if}}
+                        {{#if attach.gm}}<a class="agent-zp-icon" data-action="zp-attach-app" title="Attach an app package"><i class="fas fa-box"></i></a>{{/if}}
+                      </span>
+                    {{/if}}
+                    <span class="agent-zp-spacer"></span>
+                    {{#if gm}}<a class="agent-zp-icon" data-action="zp-template-save" title="Save as template"><i class="fas fa-floppy-disk"></i></a>{{/if}}
+                    <a class="agent-zp-icon agent-zp-discard" data-action="zp-back" title="Discard"><i class="fas fa-trash"></i></a>
+                  </div>
+                </div>
+              {{/with}}
+            {{else if thread}}
+              {{#with thread}}
+                <div class="agent-zp-thread" data-look="{{style}}"{{#if look}} style="--zp-accent: {{look.accent}}{{#if look.bannerColor}}; --zp-banner: {{look.bannerColor}}{{/if}}"{{/if}}>
+                  <div class="agent-zp-read-head">
+                    <a class="agent-zp-icon agent-zp-back" data-action="zp-back" title="Back"><i class="fas fa-chevron-left"></i></a>
+                    <h2 class="agent-zp-title agent-zp-subject">{{subject}}</h2>
+                    {{#each moves}}<a class="agent-zp-btn quiet" data-action="zp-move" data-folder="{{folder}}"><i class="fas {{icon}}"></i> {{label}}</a>{{/each}}
+                    <a class="agent-zp-icon agent-zp-share" data-action="zp-share" title="Share to chat"><i class="fas fa-comment"></i></a>
+                    <a class="agent-zp-icon agent-zp-close" data-action="zp-back" title="Close"><i class="fas fa-xmark"></i></a>
+                  </div>
+                  <header class="agent-zp-client">{{#if look.logo}}<img class="agent-zp-logo" src="{{look.logo}}" alt="">{{/if}}<span class="agent-zp-client-name">{{#if look.client}}{{look.client}}{{else}}ZPost{{/if}}</span>{{#if look.dept}}<span class="agent-zp-dept">{{look.dept}}</span>{{/if}}</header>
+                  {{#if look.banner}}<div class="agent-zp-banner">{{look.banner}}</div>{{/if}}
+                  {{#each cards}}
+                    <article class="agent-zp-card" data-id="{{id}}" aria-label="From {{name}}, {{time}}">
+                      <div class="agent-zp-card-head">
+                        <span class="agent-zp-avatar" aria-hidden="true">{{initials}}</span>
+                        <div class="agent-zp-who">
+                          <div class="agent-zp-from"><b class="agent-zp-name">{{name}}</b> <span class="agent-zp-address">{{address}}</span></div>
+                          <div class="agent-zp-meta">To: {{to}}{{#if cc}} · CC: {{cc}}{{/if}}</div>
+                        </div>
+                        <div class="agent-zp-card-side">
+                          <span class="agent-zp-mail-actions" role="group" aria-label="Answer this mail">
+                            <a class="agent-zp-icon" data-action="zp-reply" data-id="{{id}}" data-all="false" title="Reply"><i class="fas fa-reply"></i></a>
+                            <a class="agent-zp-icon" data-action="zp-reply" data-id="{{id}}" data-all="true" title="Reply all"><i class="fas fa-reply-all"></i></a>
+                            <a class="agent-zp-icon" data-action="zp-forward" data-id="{{id}}" title="Forward"><i class="fas fa-share"></i></a>
+                          </span>
+                          <time class="agent-zp-time">{{time}}{{#if date}} · {{date}}{{/if}}</time>
+                        </div>
+                      </div>
+                      {{#if subject}}<div class="agent-zp-card-subject">{{subject}}</div>{{/if}}
+                      <div class="agent-zp-body agent-zp-md">{{{body}}}</div>
+                      {{#if forwarded}}
+                        <blockquote class="agent-zp-quote agent-zp-forwarded"><small>Forwarded message · From {{forwarded.from}} · {{forwarded.time}} {{forwarded.date}} · To: {{forwarded.to}} · Subject: {{forwarded.subject}}</small>{{{quote}}}</blockquote>
+                      {{else if quote}}<blockquote class="agent-zp-quote">{{{quote}}}</blockquote>{{/if}}
+                      {{#if attachments.length}}
+                        <div class="agent-zp-attachments">
+                          {{#each attachments}}
+                            {{#if image}}<img class="agent-zp-image" src="{{src}}" data-action="open-photo" data-src="{{src}}" alt="Picture">{{/if}}
+                            {{#if page}}
+                              <div class="agent-zp-page{{#if open}} open{{/if}}">
+                                <a class="agent-zp-chip" data-action="zp-page" data-key="{{key}}" aria-expanded="{{#if open}}true{{else}}false{{/if}}"><i class="fas fa-file-lines"></i> <span>{{name}}</span> <i class="fas fa-chevron-{{#if open}}up{{else}}down{{/if}}"></i></a>
+                                {{#if open}}<div class="agent-zp-page-body">{{{html}}}</div>{{/if}}
+                              </div>
+                            {{/if}}
+                            {{#if job}}{{#with card}}
+                              <div class="agent-zp-attached agent-zp-job {{status}}">
+                                {{#if img}}<img class="agent-zp-attached-img" src="{{img}}" alt="{{name}}">{{/if}}
+                                <div class="agent-zp-attached-line"><i class="fas fa-briefcase"></i> <span class="agent-zp-attached-name">{{name}}</span> <span class="agent-zp-attached-status">{{statusLabel}}</span></div>
+                                {{#if summary}}<div class="agent-zp-attached-summary">{{summary}}</div>{{/if}}
+                                {{#if canRespond}}
+                                  <div class="agent-zp-btns">
+                                    <a class="agent-zp-btn primary" data-action="zp-job" data-id="{{../id}}" data-index="{{../index}}" data-accept="true">Accept</a>
+                                    <a class="agent-zp-btn" data-action="zp-job" data-id="{{../id}}" data-index="{{../index}}" data-accept="false">Decline</a>
+                                  </div>
+                                {{/if}}
+                                {{#if canOpen}}<a class="agent-zp-btn quiet" data-action="job-open" data-quest-id="{{questId}}">Open in Jobs <i class="fas fa-chevron-right"></i></a>{{/if}}
+                              </div>
+                            {{/with}}{{/if}}
+                            {{#if app}}
+                              <div class="agent-zp-attached agent-zp-pkg{{#if installed}} installed{{/if}}">
+                                <div class="agent-zp-attached-line"><i class="fas fa-box"></i> <span class="agent-zp-attached-name">{{name}}</span> <span class="agent-zp-attached-status">{{statusLabel}}</span></div>
+                                {{#if canInstall}}<div class="agent-zp-btns"><a class="agent-zp-btn primary" data-action="zp-pkg" data-id="{{id}}" data-index="{{index}}"><i class="fas fa-download"></i> Install</a></div>{{/if}}
+                              </div>
+                            {{/if}}
+                          {{/each}}
+                        </div>
+                      {{/if}}
+                      {{#if latest}}
+                        <div class="agent-zp-btns agent-zp-answer">
+                          <a class="agent-zp-btn" data-action="zp-reply" data-id="{{id}}" data-all="false"><i class="fas fa-reply"></i> Reply</a>
+                          <a class="agent-zp-btn" data-action="zp-reply" data-id="{{id}}" data-all="true"><i class="fas fa-reply-all"></i> Reply all</a>
+                          <a class="agent-zp-btn" data-action="zp-forward" data-id="{{id}}"><i class="fas fa-share"></i> Forward</a>
+                        </div>
+                      {{/if}}
+                    </article>
+                  {{/each}}
+                  {{#if look.footer}}<footer class="agent-zp-footer">{{look.footer}}</footer>{{/if}}
+                </div>
+              {{/with}}
+            {{else}}
+              <div class="agent-zp-none"><i class="fas fa-envelope-open-text"></i><b>Select an item to read</b><span>Nothing is selected</span></div>
+            {{/if}}
+          </section>
+
+        {{else}}
+          <section class="agent-zp-main" aria-labelledby="agent-zp-main-head">
+            {{#if noAddress}}
+              <div class="agent-zp-none">
+                <i class="fas fa-at"></i>
+                <b id="agent-zp-main-head">{{noAddress.name}} has no ZPost address yet.</b>
+                <a class="agent-zp-btn primary" data-action="zp-make-address" data-actor="{{noAddress.actorId}}"><i class="fas fa-at"></i> Give them one</a>
+              </div>
+
+            {{else if unclaimed}}
+              <h2 class="agent-zp-list-head" id="agent-zp-main-head">Unclaimed</h2>
+              <p class="agent-zp-note">Mail to addresses nobody owns and the book doesn't know.</p>
+              <ol class="agent-zp-rows" data-short-list="zpost-unclaimed">
+                {{#each unclaimed.list}}
+                  <li class="agent-zp-row-card agent-zp-unclaimed">
+                    <div class="agent-zp-row-top"><b class="agent-zp-address">{{address}}</b><span class="agent-zp-row-side">{{count}} waiting{{#if unread}}, {{unread}} unread{{/if}}</span></div>
+                    <div class="agent-zp-btns">
+                      <a class="agent-zp-btn primary" data-action="zp-unclaimed-open" data-address="{{address}}"><i class="fas fa-envelope-open"></i> Open</a>
+                      <a class="agent-zp-btn" data-action="zp-unclaimed-book" data-address="{{address}}"><i class="fas fa-address-book"></i> Add to book</a>
+                      <a class="agent-zp-btn danger" data-action="zp-bounce" data-address="{{address}}"><i class="fas fa-rotate-left"></i> Bounce</a>
+                    </div>
+                  </li>
+                {{else}}
+                  <li class="agent-zp-empty">Nothing unclaimed.</li>
+                {{/each}}
+              </ol>
+
+            {{else if scheduled}}
+              <h2 class="agent-zp-list-head" id="agent-zp-main-head">Scheduled</h2>
+              <p class="agent-zp-note">Mail that goes out when the phones' clock gets there.</p>
+              <ol class="agent-zp-rows" data-short-list="zpost-scheduled">
+                {{#each scheduled.list}}
+                  <li class="agent-zp-row-card agent-zp-scheduled" data-id="{{id}}">
+                    <div class="agent-zp-row-top"><b>{{#if subject}}{{subject}}{{else}}(no subject){{/if}}</b><span class="agent-zp-row-side">{{when}}</span></div>
+                    <small class="agent-zp-meta"><span class="agent-zp-address">{{from}}</span> to {{to}}</small>
+                    <div class="agent-zp-btns">
+                      <a class="agent-zp-btn danger" data-action="zp-unschedule" data-id="{{id}}"><i class="fas fa-xmark"></i> Cancel</a>
+                    </div>
+                  </li>
+                {{else}}
+                  <li class="agent-zp-empty">Nothing scheduled. Schedule a mail from New mail.</li>
+                {{/each}}
+              </ol>
+
+            {{else if templates}}
+              <h2 class="agent-zp-list-head" id="agent-zp-main-head">Templates</h2>
+              <p class="agent-zp-note">Save one from New mail; pick it there to start a mail from it.</p>
+              <ol class="agent-zp-rows" data-short-list="zpost-templates">
+                {{#each templates.list}}
+                  <li class="agent-zp-row-card agent-zp-template" data-id="{{id}}">
+                    <div class="agent-zp-row-top"><b>{{name}}</b>{{#if count}}<span class="agent-zp-row-side"><i class="fas fa-paperclip" title="Attachments"></i> {{count}}</span>{{/if}}</div>
+                    <small class="agent-zp-meta"><span class="agent-zp-address">{{from}}</span>{{#if subject}} · {{subject}}{{/if}}</small>
+                    <div class="agent-zp-btns">
+                      <a class="agent-zp-btn danger" data-action="zp-template-delete" data-id="{{id}}"><i class="fas fa-trash"></i> Delete</a>
+                    </div>
+                  </li>
+                {{else}}
+                  <li class="agent-zp-empty">No templates yet.</li>
+                {{/each}}
+              </ol>
+
+            {{else if accounts}}
+              <h2 class="agent-zp-list-head" id="agent-zp-main-head">Accounts</h2>
+              <p class="agent-zp-note">Characters' addresses (a corp's domain gives their mail its look) and the inboxes they were given. The eye hides an address from the Mailbox picker.</p>
+              <input type="search" class="agent-zp-find" data-zp-find="accounts" value="{{find}}" placeholder="Search characters and addresses" aria-label="Search accounts">
+              <ol class="agent-zp-rows" data-short-list="zpost-accounts">
+                {{#each accounts}}
+                  {{#unless miss}}<li class="agent-zp-row-card agent-zp-account">
+                    <div class="agent-zp-row-top"><b>{{name}}</b></div>
+                    {{#each addresses}}
+                      <div class="agent-zp-account-row">
+                        <span class="agent-zp-address" title="{{address}}">{{address}}</span>
+                        {{#if main}}<small>main</small>{{/if}}{{#if on}}<small class="agent-zp-on">signed in</small>{{/if}}{{#if hidden}}<small>hidden</small>{{/if}}
+                        <a class="agent-zp-icon agent-zp-hide{{#if hidden}} on{{/if}}" data-action="zp-hide" data-address="{{address}}" aria-pressed="{{#if hidden}}true{{else}}false{{/if}}" title="{{#if hidden}}Hidden from the Mailbox picker: show it{{else}}Hide from the Mailbox picker{{/if}}"><i class="fas {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></a>
+                        <a class="agent-zp-icon" data-action="zp-rename" data-actor="{{../actorId}}" data-address="{{address}}" title="Edit address"><i class="fas fa-pen"></i></a>
+                        <a class="agent-zp-icon" data-action="zp-remove-address" data-actor="{{../actorId}}" data-address="{{address}}" title="Remove address"><i class="fas fa-trash"></i></a>
+                      </div>
+                    {{else}}
+                      <small class="agent-zp-meta">No address yet.</small>
+                    {{/each}}
+                    {{#each access}}
+                      <div class="agent-zp-account-row agent-zp-given{{#if invalid}} invalid{{/if}}">
+                        <i class="fas fa-key" title="Given inbox"></i>
+                        <span class="agent-zp-address" title="{{address}}">{{address}}</span>
+                        {{#if invalid}}<small>password changed</small>{{/if}}{{#if on}}<small class="agent-zp-on">signed in</small>{{/if}}
+                        {{#if invalid}}
+                          <a class="agent-zp-icon" data-action="zp-access" data-actor="{{../actorId}}" data-address="{{address}}" data-invalid="false" title="Let them back in"><i class="fas fa-lock-open"></i></a>
+                        {{else}}
+                          <a class="agent-zp-icon" data-action="zp-access" data-actor="{{../actorId}}" data-address="{{address}}" data-invalid="true" title="Change its password (locks them out)"><i class="fas fa-lock"></i></a>
+                        {{/if}}
+                        <a class="agent-zp-icon" data-action="zp-revoke" data-actor="{{../actorId}}" data-address="{{address}}" title="Take it away"><i class="fas fa-xmark"></i></a>
+                      </div>
+                    {{/each}}
+                    <div class="agent-zp-btns">
+                      <a class="agent-zp-btn" data-action="zp-add-address" data-actor="{{actorId}}"><i class="fas fa-at"></i> Add address</a>
+                      <a class="agent-zp-btn" data-action="zp-give" data-actor="{{actorId}}"><i class="fas fa-key"></i> Give an inbox</a>
+                    </div>
+                  </li>{{/unless}}
+                {{else}}
+                  <li class="agent-zp-empty">No characters.</li>
+                {{/each}}
+              </ol>
+            {{/if}}
+          </section>
+        {{/if}}
+      </div>
+    {{/if}}
+  {{/with}}
+</div>

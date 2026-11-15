@@ -1,0 +1,2134 @@
+/*
+ * ZPost: the app's page (apps/zpost/page.js, apps/zpost/zpost.hbs), on the phone turned on its side
+ * (apps/map/page.js LANDSCAPE) and laid out like a desktop mail client: folders, the folder's threads and a
+ * reading pane side by side; one at a time when the window is narrow.
+ * Its own look whatever the phone's skin (it isn't in app-pages.css's app theme lists): airmail paper, white
+ * panes and navy ink, airmail red for the one main action of each screen (New mail, Send, Sign in), airmail
+ * blue for what's selected and the keyboard ring, and the airmail stripe under a navy bar. Every pair of
+ * text and background colours reads at 4.5:1 or more. The buttons are ZPost's own (.agent-zp-btn,
+ * .agent-zp-icon); the phone's dropdowns and fields inside are drawn over in the same colours.
+ * A thread is drawn in its look (data-look on .agent-zp-thread, accent --zp-accent, banner --zp-banner): plain
+ * (ZPost's own), corporate, executive, letterhead, terminal or webmail.
+ */
+
+/* -------------------------------------------- */
+/*  The palette                                 */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info,
+.ctp-phone-app .agent-phone .agent-app-bar.app-zpost {
+  --zp-paper: #ffffff;
+  --zp-desk: #f6f7fa;
+  --zp-nav: #eef1f6;
+  --zp-ink: #14213d;
+  --zp-ink-rgb: 20, 33, 61;
+  --zp-muted: #566174;
+  --zp-line: #d9dee7;
+  --zp-red: #c1283a;
+  --zp-red-dark: #a31f2f;
+  --zp-blue: #2b5c88;
+  --zp-blue-rgb: 43, 92, 136;
+  --zp-select: #e3ebf4;
+  --zp-font: "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+  --zp-stripe: repeating-linear-gradient(135deg, var(--zp-red) 0 8px, #ffffff 8px 14px, var(--zp-blue) 14px 22px, #ffffff 22px 28px);
+  --zp-accent: var(--zp-blue);
+  /* The phone's own pieces inside (dropdowns, the "Show all" button) take the same colours. */
+  --agent-bg: var(--zp-paper);
+  --agent-panel: var(--zp-paper);
+  --agent-cyan-rgb: var(--zp-blue-rgb);
+  --agent-cyan: var(--zp-blue);
+  --agent-magenta: var(--zp-red);
+  --agent-yellow: var(--zp-blue);
+  --agent-text: var(--zp-ink);
+  --agent-muted: var(--zp-muted);
+  --agent-font: var(--zp-font);
+  color-scheme: light;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: var(--zp-desk);
+  backdrop-filter: none;
+  color: var(--zp-ink);
+  font-family: var(--zp-font);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  line-height: 1.4;
+}
+
+/* The bar: navy, the airmail stripe under it. */
+.ctp-phone-app .agent-phone .agent-app-bar.app-zpost {
+  position: relative;
+  min-height: 40px;
+  margin: 0;
+  padding-bottom: 4px;
+  border: none;
+  border-radius: 0;
+  background: var(--zp-ink);
+  box-shadow: none;
+  clip-path: none;
+  color: #ffffff;
+  font-family: var(--zp-font);
+}
+
+.ctp-phone-app .agent-phone .agent-app-bar.app-zpost::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--zp-stripe);
+}
+
+.ctp-phone-app .agent-phone .agent-app-bar.app-zpost .agent-inbox-name {
+  color: #ffffff;
+  font-family: var(--zp-font);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  text-shadow: none;
+}
+
+.ctp-phone-app .agent-phone .agent-app-bar.app-zpost .agent-inbox-name::before {
+  content: none;
+}
+
+.ctp-phone-app .agent-phone .agent-app-bar.app-zpost :is(.agent-inbox-name i, .agent-inbox-owner, .agent-app-bar-tag) {
+  color: #b9c3d3;
+}
+
+/* -------------------------------------------- */
+/*  Buttons, fields, the phone's dropdowns      */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-zpost .agent-zp-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  background: var(--zp-paper);
+  color: var(--zp-ink);
+  font-family: var(--zp-font);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn:hover {
+  border-color: #b8c1cf;
+  background: var(--zp-nav);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn.primary {
+  border-color: var(--zp-red);
+  background: var(--zp-red);
+  color: #ffffff;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn.primary:hover {
+  border-color: var(--zp-red-dark);
+  background: var(--zp-red-dark);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--zp-blue);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn.quiet:hover {
+  background: var(--zp-select);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn.danger {
+  color: var(--zp-red-dark);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-btn.danger:hover {
+  border-color: var(--zp-red-dark);
+  background: #fbeaec;
+}
+
+/* Icon buttons: named by their tooltip (ui/a11y.js), 28px to hit. */
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--zp-muted);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-icon:hover {
+  background: var(--zp-select);
+  color: var(--zp-blue);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-icon.small {
+  width: 20px;
+  height: 20px;
+}
+
+/* The keyboard ring, on every control. */
+.ctp-phone-app .agent-phone .agent-zpost :is([data-action], input, textarea, .agent-dropdown-option):focus-visible {
+  outline: 2px solid var(--zp-blue);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info :is(input:not([type="color"]), textarea) {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  background: var(--zp-paper);
+  box-shadow: none;
+  color: var(--zp-ink);
+  font-family: var(--zp-font);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  font-weight: normal;
+  letter-spacing: 0;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info :is(input, textarea)::placeholder {
+  color: #7a8495;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info :is(input:not([type="color"]), textarea):focus {
+  border-color: var(--zp-blue);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-dropdown-btn {
+  height: 28px;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  background: var(--zp-paper);
+  box-shadow: none;
+  color: var(--zp-ink);
+  font-family: var(--zp-font);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  font-weight: normal;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-dropdown-btn:is(:hover, .open) {
+  border-color: var(--zp-blue);
+  box-shadow: none;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-dropdown-menu {
+  border: 1px solid var(--zp-line);
+  border-radius: 8px;
+  background: var(--zp-paper);
+  box-shadow: 0 8px 24px rgba(var(--zp-ink-rgb), 0.18);
+  color: var(--zp-ink);
+  font-family: var(--zp-font);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-dropdown-option:hover,
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-dropdown-option:hover * {
+  background: var(--zp-select);
+  color: var(--zp-ink);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-dropdown-option.selected {
+  color: var(--zp-blue);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-setting-row > span {
+  color: var(--zp-muted);
+}
+
+/* The phone's "Show all" under a long list. */
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-short-more {
+  width: auto;
+  margin: 8px 0;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  background: var(--zp-paper);
+  box-shadow: none;
+  clip-path: none;
+  color: var(--zp-blue);
+  font-family: var(--zp-font);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-empty, .agent-zp-note) {
+  margin: 8px 0;
+  color: var(--zp-muted);
+  list-style: none;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-empty {
+  padding: 16px 12px;
+  text-align: center;
+}
+
+/* What can be long: an address is cut short; names wrap. */
+.ctp-phone-app .agent-zpost .agent-zp-address {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-zpost h2 {
+  margin: 0;
+  border: none;
+  color: var(--zp-ink);
+  font-family: var(--zp-font);
+  font-weight: 700;
+  text-shadow: none;
+}
+
+/* -------------------------------------------- */
+/*  The panes: folders | threads | reading pane */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info:has(> .agent-zp-shell) {
+  display: flex;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  container: zpost / inline-size;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-shell {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 184px minmax(220px, 300px) minmax(0, 1fr);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-shell > * {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The GM's views that aren't a mailbox take the list's and the reading pane's room. */
+.ctp-phone-app .agent-zpost .agent-zp-main {
+  grid-column: 2 / -1;
+  padding: 0 16px 16px;
+}
+
+/* Folders */
+.ctp-phone-app .agent-zpost .agent-zp-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 8px;
+  border-right: 1px solid var(--zp-line);
+  background: var(--zp-nav);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--zp-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  font-weight: 600;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding-left: 4px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-head .agent-zp-address {
+  flex: 1;
+  font-weight: 700;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-new {
+  width: 100%;
+  min-height: 32px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-folder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--zp-ink);
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-folder i {
+  width: 14px;
+  color: var(--zp-muted);
+  text-align: center;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-folder span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-folder:hover {
+  background: rgba(var(--zp-blue-rgb), 0.08);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-folder.active {
+  background: var(--zp-select);
+  box-shadow: inset 3px 0 0 var(--zp-blue);
+  font-weight: 700;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-folder.active i {
+  color: var(--zp-blue);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-count {
+  color: var(--zp-blue);
+  font-weight: 700;
+}
+
+/* The GM's views sit at the bottom of the folders. */
+.ctp-phone-app .agent-zpost .agent-zp-views {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--zp-line);
+}
+
+/* The folder's threads */
+.ctp-phone-app .agent-zpost .agent-zp-list {
+  border-right: 1px solid var(--zp-line);
+  background: var(--zp-paper);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-list-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 12px 8px;
+  background: inherit;
+  font-size: calc(15px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-main .agent-zp-list-head {
+  padding: 12px 0 4px;
+  background: var(--zp-desk);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 12px 8px 9px;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--zp-line);
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-item:hover {
+  background: var(--zp-desk);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-item.unread {
+  border-left-color: var(--zp-blue);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-item.active {
+  background: var(--zp-select);
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-item-top, .agent-zp-row-top) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-who-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-item-time, .agent-zp-row-side) {
+  flex: none;
+  color: var(--zp-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-item.unread :is(.agent-zp-who-line, .agent-zp-subject) {
+  font-weight: 700;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-item.unread .agent-zp-item-time {
+  color: var(--zp-blue);
+  font-weight: 700;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-item .agent-zp-subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-snippet {
+  display: block;
+  color: var(--zp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A thread's look (or a book entry's): its accent, as a dot. */
+.ctp-phone-app .agent-zpost .agent-zp-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--zp-dot, transparent);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-dot:not([style]) {
+  display: none;
+}
+
+/* The reading pane */
+.ctp-phone-app .agent-zpost .agent-zp-read {
+  padding: 0 16px 16px;
+  background: var(--zp-desk);
+}
+
+/* Its head stays at the top while the mail scrolls: the subject, then what to do with the whole thread. */
+.ctp-phone-app .agent-zpost .agent-zp-read-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 -16px 10px;
+  padding: 10px 12px 8px 16px;
+  border-bottom: 1px solid var(--zp-line);
+  background: var(--zp-desk);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-title {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(16px * var(--agent-font-scale, 1));
+  overflow-wrap: anywhere;
+}
+
+/* Back is for one pane at a time; Close is for three. */
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-icon.agent-zp-back {
+  display: none;
+}
+
+/* Nothing open */
+.ctp-phone-app .agent-zpost .agent-zp-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 160px;
+  color: var(--zp-muted);
+  text-align: center;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-none b {
+  color: var(--zp-ink);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-none > i {
+  margin-bottom: 4px;
+  color: #b8c1cf;
+  font-size: 3em;
+}
+
+/* Narrow (the window made small): the folders on top, then the list or what's open. */
+@container zpost (max-width: 640px) {
+  .ctp-phone-app .agent-zpost .agent-zp-shell {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .ctp-phone-app .agent-zpost .agent-zp-shell > * {
+    flex: none;
+    overflow: visible;
+    border-right: none;
+  }
+
+  .ctp-phone-app .agent-zpost .agent-zp-nav {
+    border-bottom: 1px solid var(--zp-line);
+  }
+
+  .ctp-phone-app .agent-zpost .agent-zp-folders {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .ctp-phone-app .agent-zpost .agent-zp-views {
+    margin-top: 0;
+  }
+
+  .ctp-phone-app .agent-zpost .agent-zp-shell.mailbox.reading .agent-zp-list,
+  .ctp-phone-app .agent-zpost .agent-zp-shell.mailbox:not(.reading) .agent-zp-read {
+    display: none;
+  }
+
+  .ctp-phone-app .agent-phone .agent-zpost .agent-zp-icon.agent-zp-back {
+    display: inline-grid;
+  }
+
+  .ctp-phone-app .agent-phone .agent-zpost .agent-zp-icon.agent-zp-close {
+    display: none;
+  }
+
+  .ctp-phone-app .agent-zpost :is(.agent-zp-read-head, .agent-zp-list-head, .agent-zp-send-bar) {
+    position: static;
+  }
+}
+
+/* -------------------------------------------- */
+/*  Register, sign in                           */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-zpost .agent-zp-sign {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 320px;
+  margin: 24px auto;
+  padding: 20px;
+  border: 1px solid var(--zp-line);
+  border-top: 4px solid transparent;
+  border-image: var(--zp-stripe) 4 0 0 0 / 4px 0 0 0;
+  border-radius: 8px;
+  background: var(--zp-paper);
+  box-shadow: 0 4px 16px rgba(var(--zp-ink-rgb), 0.08);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign h2 {
+  font-size: calc(15px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign-logo {
+  color: var(--zp-red);
+  font-size: 1.6em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--zp-muted);
+  font-weight: 600;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign-address {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--zp-ink);
+  font-weight: normal;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign-address input {
+  flex: 1;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-sign .agent-setting-row, .agent-setting-row.agent-zp-stack) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  margin: 0;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-sign .agent-setting-row, .agent-setting-row.agent-zp-stack) > span {
+  flex: none;
+  font-weight: 600;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign-note {
+  margin: 0;
+  color: var(--zp-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign-error {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fbeaec;
+  color: var(--zp-red-dark);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-sign .agent-zp-btns {
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 4px;
+}
+
+/* -------------------------------------------- */
+/*  The GM's lists: Unclaimed, Scheduled, ...   */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-zpost .agent-zp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-list .agent-zp-rows {
+  padding: 0 12px 12px;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-zp-list .agent-short-more {
+  margin: 0 12px 12px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-row-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--zp-line);
+  border-radius: 8px;
+  background: var(--zp-paper);
+}
+
+/* The book entry open in the form. */
+.ctp-phone-app .agent-zpost .agent-zp-row-card.active {
+  border-color: var(--zp-blue);
+  background: var(--zp-select);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-row-card > .agent-zp-row-top b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-row-card > .agent-zp-btns {
+  margin-top: 4px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-row-card :is(small, .agent-zp-meta) {
+  color: var(--zp-muted);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-account-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-account-row .agent-zp-address {
+  flex: 1;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-account-row small {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--zp-nav);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-account-row .agent-zp-on {
+  background: var(--zp-select);
+  color: var(--zp-blue);
+}
+
+/* Accounts' and the Address book's search. */
+.ctp-phone-app .agent-phone .agent-zpost.agent-info input.agent-zp-find {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 0 12px 8px;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-zp-main input.agent-zp-find {
+  width: 100%;
+  margin: 0 0 8px;
+}
+
+/* The eye of a mailbox hidden from the picker. */
+.ctp-phone-app .agent-zpost .agent-zp-hide.on {
+  opacity: 0.55;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-given.invalid .agent-zp-address {
+  text-decoration: line-through;
+  color: var(--zp-muted);
+}
+
+/* -------------------------------------------- */
+/*  Compose and the book's form                 */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-compose, .agent-zp-form) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The book's form: labels over their fields. */
+.ctp-phone-app .agent-zpost .agent-zp-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--zp-muted);
+  font-weight: 600;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-form input[type="color"] {
+  width: 48px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  background: var(--zp-paper);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-form > .agent-zp-btns {
+  margin-top: 4px;
+}
+
+/* Compose's fields: one sheet, a label beside each field, a line under each. */
+.ctp-phone-app .agent-zpost .agent-zp-fields {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--zp-line);
+  border-radius: 8px;
+  background: var(--zp-paper);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-fields > :is(label, .agent-setting-row, .agent-zp-field) {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  padding: 2px 10px;
+  border-bottom: 1px solid var(--zp-line);
+  font-size: inherit;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-fields > :last-child {
+  border-bottom: none;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-fields > * > span:first-child {
+  color: var(--zp-muted);
+  font-weight: 600;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-zp-fields input {
+  padding: 4px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-zp-fields .agent-dropdown-btn {
+  border-color: transparent;
+  padding: 0;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-zp-fields input:focus-visible {
+  outline-offset: 0;
+}
+
+/* To and CC's suggestions, under the field */
+.ctp-phone-app .agent-zpost .agent-zp-suggest {
+  margin: 0;
+  padding: 4px 10px 4px 82px;
+  border-bottom: 1px solid var(--zp-line);
+  background: var(--zp-desk);
+  list-style: none;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-suggest a {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: var(--zp-ink);
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-suggest a:hover {
+  background: var(--zp-select);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-suggest span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--zp-muted);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost.agent-info .agent-zp-compose textarea {
+  min-height: 220px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* What to do with it, under the mail: Send first, then when and what goes with it; keep or throw away on the
+   right. Sticky to the pane's edge (Chrome keeps a sticky box inside the pane's padding, hence -16px). */
+.ctp-phone-app .agent-zpost .agent-zp-send-bar {
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -16px -16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--zp-line);
+  background: var(--zp-desk);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--zp-line);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-spacer {
+  flex: 1;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost :is(.agent-zp-discard, .agent-zp-delete):hover {
+  background: #fbeaec;
+  color: var(--zp-red-dark);
+}
+
+/* -------------------------------------------- */
+/*  A thread: the shared layout (plain look)    */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-zpost .agent-zp-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-client {
+  display: flex;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--zp-nav);
+  color: var(--zp-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  font-weight: 700;
+}
+
+/* A plain thread is ZPost's own: no client band. */
+.ctp-phone-app .agent-zpost [data-look="plain"] .agent-zp-client {
+  display: none;
+}
+
+/* A long client name stays inside the header. */
+.ctp-phone-app .agent-zpost .agent-zp-client-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-banner {
+  padding: 3px 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* A look's logo and department in its header, and its footer under the thread. */
+.ctp-phone-app .agent-zpost .agent-zp-client:has(.agent-zp-logo, .agent-zp-dept) {
+  align-items: center;
+  gap: 8px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-logo {
+  flex: none;
+  max-width: 96px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-dept {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-footer {
+  padding: 8px 10px;
+  color: var(--zp-muted);
+  font-size: calc(10px * var(--agent-font-scale, 1));
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--zp-line);
+  border-radius: 8px;
+  background: var(--zp-paper);
+  color: var(--zp-ink);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--zp-accent);
+  color: #ffffff;
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  font-weight: 700;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-name {
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-from .agent-zp-address, .agent-zp-meta, .agent-zp-time) {
+  max-width: 100%;
+  color: var(--zp-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-meta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Each mail's own Reply / Reply all / Forward, over its time. */
+.ctp-phone-app .agent-zpost .agent-zp-card-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-mail-actions {
+  display: flex;
+  margin: -4px -6px 0 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-time {
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-card-subject {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-body {
+  font-size: calc(13px * var(--agent-font-scale, 1));
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-quote {
+  margin: 0;
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid var(--zp-line);
+  color: var(--zp-muted);
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-quote small {
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* Markdown in bodies and quotes (model.js mailHtml). */
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) .agent-zp-inline-image {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  margin: 4px 0;
+  object-fit: contain;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-inline-image {
+  border-color: var(--zp-accent);
+  border-radius: 0;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) :is(p, ul, ol, pre, blockquote, h3, h4, h5) {
+  margin: 0 0 0.6em;
+}
+
+/* | tables |: scroll sideways when wider than the mail. Foundry's own table look (bands, shadows) left out. */
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) table {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 0.6em;
+  overflow-x: auto;
+  border: none;
+  border-collapse: collapse;
+  background: none;
+  font-size: 0.92em;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) :is(thead, tbody, tr, th, td) {
+  background: none;
+  color: inherit;
+  text-shadow: none;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) :is(th, td) {
+  padding: 4px 12px 4px 0;
+  border: none;
+  border-bottom: 1px solid var(--zp-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) th {
+  border-bottom-width: 2px;
+  font-weight: 700;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) > :last-child {
+  margin-bottom: 0;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) :is(ul, ol) {
+  padding-left: 1.4em;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) :is(h3, h4, h5) {
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+  border: none;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) h3 { font-size: 1.3em; }
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) h4 { font-size: 1.15em; }
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) h5 { font-size: 1em; }
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--zp-line);
+  color: var(--zp-muted);
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) code {
+  padding: 0 0.25em;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: monospace;
+  font-size: 0.92em;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) pre {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  white-space: pre-wrap;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) pre code {
+  padding: 0;
+  background: none;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) hr {
+  border: none;
+  border-top: 1px solid var(--zp-line);
+  margin: 0.8em 0;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-body, .agent-zp-quote) a {
+  color: var(--zp-accent, var(--zp-blue));
+  text-decoration: underline;
+}
+
+/* The newest mail ends with the same three as words. */
+.ctp-phone-app .agent-zpost .agent-zp-answer {
+  padding-top: 10px;
+  border-top: 1px solid var(--zp-line);
+}
+
+/* -------------------------------------------- */
+/*  Attachments: chips in compose, cards in mail */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-chips, .agent-zp-attachments) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attachments {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ctp-phone-app .agent-phone .agent-zpost .agent-zp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--zp-line);
+  border-radius: 12px;
+  background: var(--zp-paper);
+  color: var(--zp-ink);
+}
+
+.ctp-phone-app .agent-zpost a.agent-zp-chip {
+  align-self: flex-start;
+  padding-right: 10px;
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-chip i {
+  color: var(--zp-muted);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-image {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  align-self: flex-start;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-page-body {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--zp-line);
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-page-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* A job or an app package: a card in the mail. */
+.ctp-phone-app .agent-zpost .agent-zp-attached {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--zp-line);
+  border-radius: 8px;
+  background: var(--zp-desk);
+  color: var(--zp-ink);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attached-img {
+  max-width: 100%;
+  max-height: 120px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attached-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attached-line i {
+  color: var(--zp-muted);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attached-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attached-status {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--zp-nav);
+  color: var(--zp-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attached-summary {
+  color: var(--zp-muted);
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-attached > .agent-zp-btn {
+  align-self: flex-start;
+  padding: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-subject .fa-paperclip {
+  color: var(--zp-muted);
+}
+
+/* -------------------------------------------- */
+/*  corporate: a solid accent header, Helvetica */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-zpost .agent-zp-thread[data-look="corporate"] {
+  --zp-accent: #c0392b;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.ctp-phone-app .agent-zpost [data-look="corporate"] .agent-zp-client {
+  background: var(--zp-accent);
+  color: #fff;
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost [data-look="corporate"] .agent-zp-banner {
+  background: var(--zp-banner, var(--zp-accent));
+  color: #fff;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: calc(10px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost [data-look="corporate"] .agent-zp-card {
+  border-color: #e1e4e8;
+  border-radius: 4px;
+  color: #1f2328;
+}
+
+.ctp-phone-app .agent-zpost [data-look="corporate"] .agent-zp-quote {
+  border-left-color: color-mix(in srgb, var(--zp-accent) 30%, white);
+}
+
+/* ---------- terminal: green-black, monospace, outlined ---------- */
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] {
+  font-family: "Share Tech Mono", "Courier New", monospace;
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-client {
+  border-radius: 0;
+  background: #0b120d;
+  color: var(--zp-accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-banner {
+  border: 1px solid var(--zp-accent);
+  background: #0b120d;
+  color: var(--zp-accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-card {
+  --zp-line: #2a3a2c;
+  --zp-muted: #8fa391;
+  border: 1px solid var(--zp-accent);
+  border-radius: 0;
+  background: #08100a;
+  color: #d6f5d6;
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-avatar {
+  border: 1px solid var(--zp-accent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--zp-accent);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost [data-look="terminal"] :is(.agent-zp-icon, .agent-zp-btn, .agent-zp-chip, .agent-zp-attached) {
+  border-color: var(--zp-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--zp-accent);
+}
+
+.ctp-phone-app .agent-phone .agent-zpost [data-look="terminal"] :is(.agent-zp-icon, .agent-zp-btn):hover {
+  background: #13241a;
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-quote {
+  border-left: 1px dashed var(--zp-accent);
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-page-body {
+  border-left: 1px dashed var(--zp-accent);
+}
+
+.ctp-phone-app .agent-zpost [data-look="terminal"] .agent-zp-image {
+  border: 1px solid var(--zp-accent);
+  border-radius: 0;
+}
+
+/* ---------- webmail: a warm gradient header, orange avatars ---------- */
+
+.ctp-phone-app .agent-zpost [data-look="webmail"] {
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.ctp-phone-app .agent-zpost [data-look="webmail"] .agent-zp-client {
+  background: linear-gradient(90deg, var(--zp-accent, #e67e22), #8e44ad);
+  color: #fff;
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost [data-look="webmail"] .agent-zp-banner {
+  display: none;
+}
+
+.ctp-phone-app .agent-zpost [data-look="webmail"] .agent-zp-card {
+  border-color: #f2ede3;
+  color: #2b2b2b;
+}
+
+.ctp-phone-app .agent-zpost [data-look="webmail"] .agent-zp-avatar {
+  background: #b85c0f;
+}
+
+.ctp-phone-app .agent-zpost [data-look="webmail"] :is(.agent-zp-quote, .agent-zp-page-body) {
+  border-left-color: #f8d4ad;
+}
+
+/* ---------- executive: a dark band over an accent rule, white sheets, a footer band ---------- */
+
+.ctp-phone-app .agent-zpost .agent-zp-thread[data-look="executive"] {
+  --zp-accent: #3d5a80;
+  font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-client {
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 15px;
+  border-radius: 6px;
+  background: #15171c;
+  box-shadow: inset 0 -3px 0 var(--zp-accent);
+  color: #ffffff;
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-dept {
+  color: #c3c8d1;
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The banner hangs from the band. */
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-banner {
+  margin-top: -10px;
+  padding: 4px 14px;
+  border-radius: 0 0 6px 6px;
+  background: var(--zp-banner, var(--zp-accent));
+  color: #ffffff;
+  font-size: calc(10px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-card {
+  gap: 10px;
+  padding: 16px 18px;
+  border-color: #e2e5ea;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1b1e24;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-card-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eceef2;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-avatar {
+  border-radius: 4px;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-card-subject {
+  font-size: calc(16px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-body {
+  color: #2a2e36;
+  line-height: 1.6;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-body :is(h3, h4, h5) {
+  margin-top: 1.2em;
+  color: var(--zp-accent);
+  font-weight: 600;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-body ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-body ul > li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-body ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.7em;
+  left: 2px;
+  width: 6px;
+  height: 2px;
+  background: var(--zp-accent);
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-quote {
+  border-left-color: color-mix(in srgb, var(--zp-accent) 35%, white);
+}
+
+.ctp-phone-app .agent-zpost [data-look="executive"] .agent-zp-footer {
+  border: 1px solid #e2e5ea;
+  border-radius: 6px;
+  background: #f4f5f7;
+  color: #5d6470;
+  text-align: left;
+}
+
+/* ---------- letterhead: a printed memo; classification line, letterhead, serif body ---------- */
+
+.ctp-phone-app .agent-zpost .agent-zp-thread[data-look="letterhead"] {
+  --zp-accent: #111418;
+  gap: 0;
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+
+/* The subject bar stays on top; the banner is the classification line over the letterhead. */
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-read-head {
+  order: -2;
+  margin-bottom: 10px;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] :is(.agent-zp-client, .agent-zp-banner, .agent-zp-card, .agent-zp-footer) {
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(20, 33, 61, 0.06);
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-banner {
+  order: -1;
+  padding: 7px 20px 6px;
+  border-bottom: 1px solid #e3e5ea;
+  color: var(--zp-banner, var(--zp-accent));
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(9.5px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+/* Logo on the left, the name over the department. */
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-client {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0;
+  padding: 18px 20px 14px;
+  border-bottom: 3px double var(--zp-accent);
+  color: var(--zp-accent);
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(14px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-logo {
+  grid-row: span 2;
+  height: 36px;
+  margin-right: 12px;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] :is(.agent-zp-client-name, .agent-zp-dept) {
+  grid-column: 2;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-dept {
+  margin: 3px 0 0;
+  color: #5d636e;
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-card {
+  gap: 12px;
+  padding: 16px 20px 20px;
+  border: none;
+  border-top: 1px solid #e3e5ea;
+  color: #1d2026;
+}
+
+/* A memo's head: From and To, no avatar. */
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-avatar {
+  display: none;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-card-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e3e5ea;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-from::before {
+  content: "From";
+  margin-right: 4px;
+  color: #6b717c;
+  font-size: calc(10px * var(--agent-font-scale, 1));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-card-subject {
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(14px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-body {
+  font-size: calc(14px * var(--agent-font-scale, 1));
+  line-height: 1.62;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-body :is(h3, h4, h5) {
+  margin: 1.4em 0 0.5em;
+  padding-top: 8px;
+  border-top: 1px solid #e3e5ea;
+  color: var(--zp-accent);
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* A heading that opens the body: the memo's head is its rule already. */
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-body > :is(h3, h4, h5):first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-quote {
+  border-left: 2px solid var(--zp-accent);
+}
+
+.ctp-phone-app .agent-zpost [data-look="letterhead"] .agent-zp-footer {
+  padding: 10px 20px 14px;
+  border-top: 1px solid #e3e5ea;
+  color: #6b717c;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+/* -------------------------------------------- */
+/*  The book: domain or address, and a preview  */
+/* -------------------------------------------- */
+
+/* A domain's tag and an address's; an address under a book domain sits indented below it. */
+.ctp-phone-app .agent-zpost .agent-zp-tag {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--zp-line);
+  border-radius: 4px;
+  color: var(--zp-muted);
+  font-size: calc(9px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-entry[data-kind="domain"] .agent-zp-tag {
+  border-color: transparent;
+  background: var(--zp-line);
+  color: inherit;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-entry-under {
+  margin-left: 14px;
+}
+
+/* Whole domain | One address: two halves of one switch. */
+.ctp-phone-app .agent-zpost .agent-zp-kinds {
+  display: flex;
+  border: 1px solid var(--zp-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-kind {
+  flex: 1;
+  padding: 6px 8px;
+  text-align: center;
+  color: var(--zp-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-kind + .agent-zp-kind {
+  border-left: 1px solid var(--zp-line);
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-kind.active {
+  background: var(--zp-paper);
+  color: inherit;
+  box-shadow: inset 0 -2px 0 var(--zp-accent, #c0392b);
+}
+
+/* name @ domain on one line. */
+.ctp-phone-app .agent-zpost .agent-zp-addr-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-addr-field > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-at {
+  color: var(--zp-muted);
+  font-weight: 700;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-help {
+  margin: 0;
+  color: var(--zp-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+/* The preview: one mail in the entry's look, in a frame. */
+.ctp-phone-app .agent-zpost .agent-zp-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-preview-wrap > figcaption {
+  color: var(--zp-muted);
+  font-weight: 600;
+}
+
+.ctp-phone-app .agent-zpost .agent-zp-preview {
+  padding: 8px;
+  border: 1px dashed var(--zp-line);
+  border-radius: 8px;
+  background: var(--zp-desk);
+  pointer-events: none;
+}
+
+.ctp-phone-app .agent-zpost :is(.agent-zp-banner, .agent-zp-preview-wrap, .agent-zp-logo, .agent-zp-dept, .agent-zp-footer)[hidden] {
+  display: none;
+}
+
+/* -------------------------------------------- */
+/*  Shared to chat (model.js shareCard)         */
+/* -------------------------------------------- */
+
+/*
+ * A thread as a chat card, outside the phone: ZPost's own airmail paper when plain, else the thread's look.
+ * Its own palette, since none of the phone's variables reach chat.
+ */
+.agent-zp-chat {
+  --zp-accent: #2b5c88;
+  --zp-paper: #ffffff;
+  --zp-ink: #14213d;
+  --zp-muted: #566174;
+  --zp-line: #d9dee7;
+  --zp-head: #eef1f6;
+  --zp-head-ink: #566174;
+  overflow: hidden;
+  border: 1px solid var(--zp-line);
+  border-radius: 6px;
+  background: var(--zp-paper);
+  color: var(--zp-ink);
+  font-family: "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color-scheme: light;
+}
+
+.agent-zp-chat[data-look="plain"] {
+  border-top: 5px solid transparent;
+  border-image: repeating-linear-gradient(135deg, #c1283a 0 8px, #ffffff 8px 14px, #2b5c88 14px 22px, #ffffff 22px 28px) 5 0 0 0;
+}
+
+.agent-zp-chat > * {
+  padding: 4px 8px;
+}
+
+.agent-zp-chat .agent-zp-chat-tag {
+  overflow: hidden;
+  color: var(--zp-muted);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.agent-zp-chat .agent-zp-chat-client {
+  overflow: hidden;
+  background: var(--zp-head);
+  color: var(--zp-head-ink);
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.agent-zp-chat[data-look="plain"] .agent-zp-chat-client {
+  display: none;
+}
+
+.agent-zp-chat .agent-zp-chat-banner {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.agent-zp-chat .agent-zp-chat-subject {
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.agent-zp-chat .agent-zp-chat-mail {
+  border-top: 1px solid var(--zp-line);
+}
+
+.agent-zp-chat .agent-zp-chat-address,
+.agent-zp-chat .agent-zp-chat-meta {
+  color: var(--zp-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.agent-zp-chat .agent-zp-chat-subject-line {
+  margin-top: 2px;
+  font-weight: 700;
+}
+
+.agent-zp-chat .agent-zp-chat-body {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.agent-zp-chat :is(.agent-zp-chat-body, .agent-zp-chat-quote) :is(p, ul, ol, pre, blockquote, h3, h4, h5) {
+  margin: 0 0 0.5em;
+}
+
+.agent-zp-chat :is(.agent-zp-chat-body, .agent-zp-chat-quote) :is(ul, ol) {
+  padding-left: 1.4em;
+}
+
+.agent-zp-chat :is(.agent-zp-chat-body, .agent-zp-chat-quote) blockquote,
+.agent-zp-chat .agent-zp-chat-quote {
+  margin: 4px 0;
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid var(--zp-accent);
+  color: var(--zp-muted);
+}
+
+.agent-zp-chat .agent-zp-chat-quote small {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.agent-zp-chat pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.agent-zp-chat a {
+  color: var(--zp-accent);
+}
+
+.agent-zp-chat :is(.agent-zp-chat-image, .agent-zp-inline-image) {
+  display: block;
+  max-width: 100%;
+  max-height: 200px;
+  margin: 4px 0;
+  border: 1px solid var(--zp-line);
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.agent-zp-chat .agent-zp-chat-attached {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.agent-zp-chat .agent-zp-chat-note {
+  padding: 1px 6px;
+  border: 1px solid var(--zp-line);
+  border-radius: 10px;
+  color: var(--zp-muted);
+  font-size: 11px;
+}
+
+/* corporate: a solid accent header, white letter-spaced banner, Helvetica. */
+.agent-zp-chat[data-look="corporate"] {
+  --zp-accent: #c0392b;
+  --zp-line: #e1e4e8;
+  --zp-head: var(--zp-accent);
+  --zp-head-ink: #ffffff;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.agent-zp-chat[data-look="corporate"] .agent-zp-chat-banner {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+/* terminal: dark green-black, monospace, accent caps. */
+.agent-zp-chat[data-look="terminal"] {
+  --zp-accent: #ff2bd6;
+  --zp-paper: #08100a;
+  --zp-ink: #d6f5d6;
+  --zp-muted: #6f8270;
+  --zp-line: var(--zp-accent);
+  --zp-head: #0b120d;
+  --zp-head-ink: var(--zp-accent);
+  border-radius: 0;
+  font-family: "Share Tech Mono", "Courier New", monospace;
+  color-scheme: dark;
+}
+
+.agent-zp-chat[data-look="terminal"] .agent-zp-chat-client {
+  text-transform: uppercase;
+}
+
+.agent-zp-chat[data-look="terminal"] .agent-zp-chat-banner {
+  margin: 4px 8px;
+  border: 1px solid var(--zp-accent);
+  color: var(--zp-accent);
+}
+
+.agent-zp-chat[data-look="terminal"] .agent-zp-chat-quote,
+.agent-zp-chat[data-look="terminal"] :is(.agent-zp-chat-body, .agent-zp-chat-quote) blockquote {
+  border-left-style: dashed;
+}
+
+.agent-zp-chat[data-look="terminal"] :is(.agent-zp-chat-image, .agent-zp-inline-image, .agent-zp-chat-note) {
+  border-radius: 0;
+}
+
+/* webmail: a gradient header, Helvetica. */
+.agent-zp-chat[data-look="webmail"] {
+  --zp-accent: #e67e22;
+  --zp-line: #f2ede3;
+  --zp-head: linear-gradient(90deg, var(--zp-accent), #8e44ad);
+  --zp-head-ink: #ffffff;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.agent-zp-chat[data-look="webmail"] .agent-zp-chat-banner {
+  background: #fdf3e7;
+  color: var(--zp-accent);
+}
+
+/*
+ * The card's button, and the whole thread in its own window (client.js). The system's sidebar buttons are styled
+ * by id: `:is(body, #interface)` matches anywhere with an id's weight.
+ */
+:is(body, #interface) .agent-zp-chat .agent-zp-chat-open button {
+  width: 100%;
+  margin: 2px 0 4px;
+  border: 1px solid var(--zp-accent);
+  border-radius: 4px;
+  background: var(--zp-paper);
+  color: var(--zp-accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 26px;
+  cursor: pointer;
+}
+
+:is(body, #interface) .agent-zp-chat .agent-zp-chat-open button:hover {
+  background: var(--zp-accent);
+  color: #ffffff;
+}
+
+:is(body, #interface) .agent-zp-chat[data-look="terminal"] .agent-zp-chat-open button {
+  border-radius: 0;
+  text-transform: uppercase;
+}
+
+.agent-zp-window .window-content {
+  padding: 0;
+  background: #f6f7fa;
+}
+
+.agent-zp-window .agent-zp-window-page {
+  min-height: 100%;
+}
+
+.agent-zp-chat.agent-zp-chat-page {
+  min-height: 100%;
+  border-width: 0;
+  border-radius: 0;
+  font-size: 13px;
+}
+
+.agent-zp-chat.agent-zp-chat-page > * {
+  padding: 6px 16px;
+}
+
+.agent-zp-chat.agent-zp-chat-page .agent-zp-chat-mail {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.agent-zp-chat.agent-zp-chat-page .agent-zp-chat-subject {
+  font-size: 17px;
+}
+
+.agent-zp-chat.agent-zp-chat-page :is(.agent-zp-chat-image, .agent-zp-inline-image) {
+  max-height: 360px;
+}
+
+.agent-zp-chat.agent-zp-chat-page[data-look="plain"] {
+  border-top-width: 5px;
+}

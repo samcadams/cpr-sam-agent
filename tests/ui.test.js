@@ -771,7 +771,7 @@ test("the apps: the home screen lists what's on, and an armed WatchBox takes ove
 
   // A new world saves them off; one that used the module before keeps them on. Once, either way.
   await settleAppsOff(false);
-  assert.deepEqual(game.settings.get("cpr-sam-agent", "features"), { app_pool: false, app_market: false, app_cbk: false, app_fortify: false, app_pigeon: false, app_ncart: false, app_redline: false, app_roach: false, app_breach: false, app_map: false, app_achieve: false, app_gacha: false, app_ncpd: false, app_screamsheet: false, app_hustool: false, app_handscan: false, app_retinascan: false, app_gladiator: false, turnedOn_weather: true });
+  assert.deepEqual(game.settings.get("cpr-sam-agent", "features"), { app_pool: false, app_market: false, app_cbk: false, app_fortify: false, app_pigeon: false, app_ncart: false, app_redline: false, app_roach: false, app_breach: false, app_map: false, app_achieve: false, app_gacha: false, app_ncpd: false, app_screamsheet: false, app_zpost: false, app_hustool: false, app_handscan: false, app_retinascan: false, app_gladiator: false, turnedOn_weather: true });
   // Weather was an off app: a world that saved it off gets it on, once.
   await game.settings.set("cpr-sam-agent", "features", { app_weather: false });
   await settleAppsOff(true);
@@ -781,7 +781,7 @@ test("the apps: the home screen lists what's on, and an armed WatchBox takes ove
   assert.equal(game.settings.get("cpr-sam-agent", "features").app_weather, false, "the GM's later choice stays");
   await game.settings.set("cpr-sam-agent", "features", { app_gacha: false, turnedOn_weather: true });
   await settleAppsOff(true);
-  assert.deepEqual(game.settings.get("cpr-sam-agent", "features"), { app_gacha: false, turnedOn_weather: true, app_pool: false, app_market: false, app_cbk: false, app_fortify: false, app_pigeon: true, app_ncart: false, app_redline: false, app_roach: false, app_breach: false, app_map: false, app_achieve: true, app_ncpd: false, app_screamsheet: false, app_hustool: false, app_handscan: false, app_retinascan: false, app_gladiator: false }, "the GM's own choice stays; the Ziggurat Pool, NC Market, NCART Runner, REDLINE, Roach Race, BREACH and Map were never on");
+  assert.deepEqual(game.settings.get("cpr-sam-agent", "features"), { app_gacha: false, turnedOn_weather: true, app_pool: false, app_market: false, app_cbk: false, app_fortify: false, app_pigeon: true, app_ncart: false, app_redline: false, app_roach: false, app_breach: false, app_map: false, app_achieve: true, app_ncpd: false, app_screamsheet: false, app_zpost: false, app_hustool: false, app_handscan: false, app_retinascan: false, app_gladiator: false }, "the GM's own choice stays; the Ziggurat Pool, NC Market, NCART Runner, REDLINE, Roach Race, BREACH and Map were never on");
   data = phone.getData();
   assert.deepEqual(data.home.apps.map(a => a.id).slice(-3), ["pigeon", "cabb", "achieve"]);
   await game.settings.set("cpr-sam-agent", "features", {});

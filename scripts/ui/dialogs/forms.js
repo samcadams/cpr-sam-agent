@@ -346,7 +346,7 @@ export function fieldsDialog({ title, fields, label = "Save", note = "" }) {
  * GM: when a scheduled text goes out, on the phones' clock (util/agentTime.js scheduleForm).
  * @returns {Promise<{at: number, unit: "world"|"real"}|null>}
  */
-export async function scheduleDialog() {
+export async function scheduleDialog(title = "Schedule text") {
   const form = scheduleForm();
   const time = { name: "time", label: "Time", type: "time", value: form.time };
   const fields = {
@@ -359,7 +359,7 @@ export async function scheduleDialog() {
     days: () => [{ name: "days", label: "Days from today", type: "number", value: form.days }, time],
     date: () => [{ name: "date", label: "Date", type: "date", value: form.date }, time]
   }[form.kind]();
-  const values = await fieldsDialog({ title: "Schedule text", fields, label: "Schedule", note: "It sends when the phones' clock reaches this time." });
+  const values = await fieldsDialog({ title, fields, label: "Schedule", note: "It sends when the phones' clock reaches this time." });
   if (!values) return null;
   const at = scheduleAt(values);
   if (!at) {

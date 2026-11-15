@@ -82,6 +82,7 @@
 .ctp-phone-app :is(.agent-home-app, .agent-app-tile).app-gacha { --app-rgb: 255, 110, 199; }     /* capsule-toy pink */
 .ctp-phone-app :is(.agent-home-app, .agent-app-tile).app-map { --app-rgb: 245, 211, 0; }        /* NAV highway yellow */
 .ctp-phone-app :is(.agent-home-app, .agent-app-tile).app-market { --app-rgb: 56, 189, 248; }     /* Great River's river blue */
+.ctp-phone-app :is(.agent-home-app, .agent-app-tile).app-zpost { --app-rgb: 230, 57, 70; }      /* airmail red */
 
 /* Filled tiles, for apps with a look of their own. */
 .ctp-phone-app :is(.agent-home-app, .agent-app-tile).app-watchbox .agent-home-icon {          /* a camera in the dark */
@@ -499,7 +500,8 @@ body.agent-art-trauma .ctp-phone-app:not(.skin-burner) .agent-dock-app.app-traum
  * A new app adds one block of variables below and its id to the :is([data-screen=...]) lists, or it keeps
  * the plain screen.
  * CBK is in the lists for the GM's pages only (:where(:has(...)) adds no specificity): the player's page is
- * the book's white page on every skin.
+ * the book's white page on every skin. ZPost isn't in them: it paints its own airmail look on every skin
+ * (apps/zpost/zpost.css).
  */
 .ctp-phone-app .agent-phone[data-screen="messages"] { /* Zchat: a soft night-mint chat app, bubbles drifting up */
   --app-bg: #061a1a; --app-panel: #0d2a29;

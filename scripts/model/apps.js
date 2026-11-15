@@ -178,6 +178,7 @@ export const ALERT_KINDS = {
   raid: { name: "Raid warning", icon: "fa-person-military-pointing" },
   job: { name: "Jobs", icon: "fa-list-check" },
   contact: { name: "Contacts", icon: "fa-address-book" },
+  mail: { name: "ZPost", icon: "fa-envelope" },
   system: { name: "System", icon: "fa-robot" }
 };
 

@@ -3,6 +3,7 @@
 
 export * as garden from "./garden/client.js";
 export * as screamsheet from "./screamsheet/client.js";
+export * as zpost from "./zpost/client.js";
 export * as bangme from "./bangme/client.js";
 export * as market from "./market/client.js";
 export * as trauma from "./trauma/client.js";

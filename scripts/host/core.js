@@ -4,6 +4,7 @@ import { noSignalSince } from "../model/features.js";
 import { agentType } from "../model/agent.js";
 import { appsFor, emptyApps } from "../model/apps.js";
 import { emptyGarden, gardenFor } from "../../apps/garden/model.js";
+import { addressesOf } from "../../apps/zpost/model.js";
 import { canView, memberActorId, redactCall, redactReaction, redactThread } from "../model/permissions.js";
 import {
   DATA_FOLDER, GARDEN_FILE, joinGarden, joinMessages, MESSAGES_FILE, splitGarden, splitMessages, SUBFOLDERS
@@ -62,7 +63,8 @@ export const methods = {
         const own = isGroup(t) ? pcKey(actorId) : "pc";
         // Counted like unread: texts, plus call logs and alerts.
         return n + t.messages.filter(m => m.ts > since && m.from !== own && (!m.system || m.call || m.alert)).length;
-      }, 0);
+      }, 0) + Object.values(this.apps.zpostMail ?? {}).filter(m => // mail that came in meanwhile
+        m.ts > since && m.actorIds?.includes(actorId) && !addressesOf(actor).includes(m.from?.address)).length;
       const text = held ? `Signal restored. ${held} new while you had no signal.` : "Signal restored. Back online.";
       alerts.push(this._alert(actorId, { kind: "system", text }));
     }

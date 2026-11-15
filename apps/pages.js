@@ -6,6 +6,7 @@ export * as agent from "./agent/page.js";
 export * as garden from "./garden/page.js";
 export * as alex from "./alex/page.js";
 export * as screamsheet from "./screamsheet/page.js";
+export * as zpost from "./zpost/page.js";
 export * as bangme from "./bangme/page.js";
 export * as market from "./market/page.js";
 export * as cbk from "./cbk/page.js";

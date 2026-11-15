@@ -43,7 +43,7 @@ import { NAMES_AT, NavMap } from "./navMap.js";
  * is on, its subscription not lapsed) can call a cab to a pin from its card: the phone moves to Combat Cabb with
  * the pin as where to (and, when the GM hasn't set the crew's pickup, the route's start pin as where from).
  *
- * The phone turns on its side for it (and for BREACH, see LANDSCAPE): opening the Map turns the whole window landscape (status bar along the
+ * The phone turns on its side for it (and for BREACH and ZPost, see LANDSCAPE): opening the Map turns the whole window landscape (status bar along the
  * long edge, the dock down the side) and bigger; leaving it turns the phone back to the size it was. The
  * landscape size, and the filter (what's hidden, the GM's switch, the panel folded away), are kept in this
  * browser (localStorage), as CPR Pin Filter keeps its own.
@@ -89,13 +89,21 @@ function breachSize() {
   return { width, height };
 }
 
+/** A first landscape size for ZPost: room for the folders, the list and a mail side by side. */
+function zpostSize() {
+  const width = Math.round(Math.min(window.innerWidth - 40, 1040));
+  const height = Math.round(Math.min(window.innerHeight - 60, 640));
+  return { width, height };
+}
+
 /**
  * The apps that turn the phone on its side: the element that marks their own page, the key their landscape
  * size is kept under in this browser, and a first size.
  */
 const LANDSCAPE = {
   map: { page: ".agent-map, .agent-map-none", key: SIZE_KEY, size: defaultSize },
-  breach: { page: ".agent-breach-app", key: `${MODULE_ID}.breachSize`, size: breachSize }
+  breach: { page: ".agent-breach-app", key: `${MODULE_ID}.breachSize`, size: breachSize },
+  zpost: { page: ".agent-zpost", key: `${MODULE_ID}.zpostSize`, size: zpostSize }
 };
 
 /** `size` placed with its centre where `around`'s was, kept on screen. */

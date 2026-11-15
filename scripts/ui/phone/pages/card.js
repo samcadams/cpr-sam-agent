@@ -1,4 +1,6 @@
-import { findContact, getAlias, getContacts, getNote, noteKey, setAlias } from "../../../model/contacts.js";
+import { normAddress, signedInAs, validAddress } from "../../../../apps/zpost/model.js";
+import { phoneApps } from "../../../model/apps.js";
+import { findContact, getAlias, getContacts, getNote, noteKey, setAlias, setContactOptions } from "../../../model/contacts.js";
 import { conversationKey, displayName, personaColor, pictureOf } from "../../../model/threads.js";
 import { initials } from "../../../util/text.js";
 
@@ -10,9 +12,10 @@ import { initials } from "../../../util/text.js";
  * is the same shape as a direct conversation's ({ actorId, contact, threadId, hidden }) plus `back`,
  * so the GM tools in pages/conversation.js (block, texts only, reveal, delete, picture) work on it
  * unchanged.
- *  - Player: their own name for the contact, their notes, and deleting the conversation from their phone.
+ *  - Player: their own name for the contact, their notes, its email (and a mail to it in ZPost), and deleting the
+ *    conversation from their phone.
  *  - GM: the contact as it sits on that PC's phone: what the player renamed it to, their notes
- *    (shortened), its picture or sheet, texts only, block, reveal caller ID and deleting the
+ *    (shortened), its email, its picture or sheet, texts only, block, reveal caller ID and deleting the
  *    conversation for everyone.
  * Methods and click actions (data-action) are installed onto AgentPhone.
  */
@@ -27,6 +30,12 @@ export const actions = {
     const v = this.view;
     if (v?.back?.kind === "direct") this.view = v.back;
     else this.view = { kind: "direct", actorId: v.actorId, contact: v.contact, threadId: v.threadId, hidden: v.hidden, back: v };
+    this.render();
+  },
+  /** Player: a new mail to the contact's email, in ZPost. */
+  "card-mail"({ address }) {
+    const actor = game.actors.get(this.view?.actorId);
+    Object.assign(this, { app: "zpost", zpThread: null, zpCompose: { from: signedInAs(actor) ?? "", to: `${address}, `, cc: "", subject: "", body: "", replyTo: null } });
     this.render();
   },
   "card-sheet"({ actorId }) {
@@ -54,6 +63,16 @@ export const inputs = {
       const contact = thread?.contact ?? this.view.contact;
       const name = event.currentTarget.value.trim();
       setAlias(actor, noteKey(contact, hidden ? thread?.id : null), name === contact ? "" : name);
+    }
+  },
+  /** The contact's email (ZPost's To and CC suggest it). The GM writes it too; empty clears it. */
+  "input[name=contactEmail]": {
+    change(event) {
+      const actor = game.actors.get(this.view?.actorId);
+      if (!actor || this.view?.kind !== "card") return;
+      const email = normAddress(event.currentTarget.value);
+      if (email && !validAddress(email)) return ui.notifications.warn(`"${email}" isn't an email address.`);
+      setContactOptions(actor, this.resolveDirect()?.contact ?? this.view.contact, { email });
     }
   }
 };
@@ -96,6 +115,7 @@ export const methods = {
     const noCall = !!entry?.noCall;
     const unreachable = blocked && !gm;
     const hasMessages = !!this.cleared(ctx, thread)?.messages.length;
+    const zpost = !gm && phoneApps({ gm, internal: ctx.internal, installed: this.installedApps(ctx) }).some(a => a.id === "zpost");
 
     let sub;
     if (gm) sub = hidden ? `Caller ID hidden from ${pc}` : entry ? `In ${pc}'s contacts` : `Not in ${pc}'s contacts`;
@@ -123,6 +143,8 @@ export const methods = {
       canText: gm || !!entry || !!thread,
       canCall: this.online && !unreachable && this.canStartCall && !(noCall && !gm),
       sheet: gm && linked ? linked.id : null,
+      // Only a contact on the phone has an email.
+      email: entry ? { value: entry.email ?? "", mail: zpost && entry.email ? entry.email : null } : null,
       canDeleteMine: !gm && hasMessages,
       gm: gm
         ? {
