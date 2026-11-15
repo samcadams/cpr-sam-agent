@@ -672,6 +672,30 @@ test("The Garden: one-tap accounts, posts that grow, sprouts that toggle", async
   assert.equal(receivedBy(alice).filter(p => p.type === "garden").at(-1).garden.queue.length, 0, "players never see the queue");
 });
 
+test("The Garden: a player changes their character's picture (players' photos off too); the GM changes any character's", async () => {
+  addActor({ id: "pcB", name: "Judy", owners: ["bob"] });
+  from(alice, "garden-join", { actorId: "pcA" });
+  from(bob, "garden-join", { actorId: "pcB" });
+  await settle();
+  const me = Object.values(store.garden.accounts).find(a => a.actorId === "pcA");
+  const judy = Object.values(store.garden.accounts).find(a => a.actorId === "pcB");
+  from(alice, "garden-profile", { actorId: "pcA", avatar: "worlds/w/me.webp" });
+  from(alice, "garden-profile", { actorId: "pcB", avatar: "worlds/w/not-yours.webp" });
+  await settle();
+  assert.equal(me.avatar, "worlds/w/me.webp");
+  assert.notEqual(judy.avatar, "worlds/w/not-yours.webp", "not someone else's character");
+  from(alice, "garden-profile", { actorId: "pcA", avatar: "javascript:alert(1)" });
+  await settle();
+  assert.equal(me.avatar, "worlds/w/me.webp", "only links and server paths");
+  from(gm, "garden-account", { account: { id: judy.id, avatar: "https://i.imgur.com/judy.png" } });
+  await settle();
+  assert.equal(judy.avatar, "https://i.imgur.com/judy.png");
+  await game.settings.set("cpr-sam-agent", "features", { images: false });
+  from(alice, "garden-profile", { actorId: "pcA", avatar: "worlds/w/off.webp" });
+  await settle();
+  assert.equal(me.avatar, "worlds/w/me.webp", "not with pictures off");
+});
+
 test("The Garden: the GM replies as any NPC or organization, never as a character", async () => {
   from(alice, "garden-join", { actorId: "pcA" });
   from(alice, "garden-post", { actorId: "pcA", text: "anyone up?" });
@@ -690,7 +714,7 @@ test("The Garden: the GM replies as any NPC or organization, never as a characte
   assert.deepEqual(hers.map(a => a.text), [`@network54 replied to your post: "hey ${me.handle}"`], "the reply reaches the character, once");
 });
 
-test("The Garden: the GM deletes NPCs' replies, never a character's", async () => {
+test("The Garden: the GM deletes anyone's reply, a character's too; players can't", async () => {
   from(alice, "garden-join", { actorId: "pcA" });
   from(alice, "garden-post", { actorId: "pcA", text: "hot take" });
   await settle();
@@ -701,12 +725,36 @@ test("The Garden: the GM deletes NPCs' replies, never a character's", async () =
   await settle();
   const npc = post.replies.find(r => r.text === "no"), pc = post.replies.find(r => r.text === "yes");
   from(alice, "garden-reply-delete", { postId: post.id, replyId: npc.id });
+  from(alice, "garden-reply-delete", { postId: post.id, replyId: pc.id });
+  await settle();
+  assert.ok(post.replies.includes(npc) && post.replies.includes(pc), "players can't, not even their own");
+  from(gm, "garden-reply-delete", { postId: post.id, replyId: npc.id });
   from(gm, "garden-reply-delete", { postId: post.id, replyId: pc.id });
   await settle();
-  assert.ok(post.replies.includes(npc) && post.replies.includes(pc), "players can't, and characters' replies stay");
-  from(gm, "garden-reply-delete", { postId: post.id, replyId: npc.id });
+  assert.ok(!post.replies.some(r => r.id === npc.id || r.id === pc.id), "both gone");
+});
+
+test("The Garden: a character's reply or sub-reply on an NPC's post sends the GM a card that can delete it", async () => {
+  from(alice, "garden-join", { actorId: "pcA" });
+  const n54 = Object.values(store.garden.accounts).find(a => a.handle === "@network54");
+  from(gm, "garden-gm-post", { accountId: n54.id, text: "Breaking" });
   await settle();
-  assert.ok(!post.replies.some(r => r.id === npc.id));
+  const [post] = Object.values(store.garden.posts);
+  from(gm, "garden-gm-reply", { accountId: n54.id, postId: post.id, text: "more soon" });
+  await settle();
+  const before = gmCards().length;
+  from(alice, "garden-reply", { actorId: "pcA", postId: post.id, text: "first" });
+  await settle();
+  from(alice, "garden-reply", { actorId: "pcA", postId: post.id, text: "under yours", replyTo: post.replies.find(r => r.text === "more soon").id });
+  await settle();
+  const cards = gmCards().slice(before);
+  assert.deepEqual(cards.map(c => [c.title, c.body]), [["Garden: @v replied to @network54", "first"], ["Garden: @v replied to @network54", "under yours"]]);
+  const sub = post.replies.find(r => r.text === "under yours");
+  assert.ok(sub.parentId, "a sub-reply");
+  const { request, data } = cards[1].actions[0];
+  from(gm, request, data);
+  await settle();
+  assert.ok(!post.replies.includes(sub), "the card's Delete removes it");
 });
 
 test("The Garden: citizens never repeat a reply already in the thread; a player's reply mentioning a character alerts them", async () => {

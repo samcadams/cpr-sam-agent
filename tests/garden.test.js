@@ -140,6 +140,31 @@ test("labels: ago, in-world dates past a day, the year only when it differs, que
   assert.equal(gardenWhen(14 * DAY + 21 * HOUR + 40 * 60), "Day 14, 21:40");
 });
 
+test("the writer pack looks each time up in Simple Calendar once, with the same labels", () => {
+  fakeSimpleCalendar();
+  const now = 400 * DAY + 10 * HOUR;
+  game.time.worldTime = now;
+  const n54 = account("@network54");
+  const api = globalThis.SimpleCalendar.api;
+  const lookup = api.timestampToDate;
+  let calls = 0;
+  api.timestampToDate = ts => (calls++, lookup(ts));
+  // Queued posts on 3 times, one of them last year: 3 of them, then 30.
+  const times = [now + HOUR, now + 2 * HOUR, 359 * DAY];
+  const queue = n => times.flatMap((wt, t) => Array.from({ length: n / 3 }, (_, i) => ({ id: `q${t}-${i}`, accountId: n54.id, wt, text: `queued ${t}-${i}` })));
+  store.garden.queue = queue(3);
+  calls = 0;
+  store._buildPack();
+  const few = calls;
+  store.garden.queue = queue(30);
+  calls = 0;
+  const pack = store._buildPack();
+  assert.equal(calls, few, "10× the posts on the same times: no more lookups");
+  assert.deepEqual([...new Set(pack.queue.items.map(q => q.when))], times.map(wt => gardenWhen(wt, now)));
+  assert.ok(pack.queue.items.some(q => q.when === "Dec, Day 30, 2045, 00:00"), "last year's keeps its year");
+  assert.deepEqual(pack.days.slice(0, 2).map(d => d.label), ["Feb, Day 11", "Feb, Day 12"]);
+});
+
 test("migration: old posts, replies and queue get Garden times as old (or as far ahead) as they really are", () => {
   const nowMs = Date.now();
   const garden = {

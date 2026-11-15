@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { store } from "../scripts/store.js";
 import { emptyApps } from "../scripts/model/apps.js";
+import { getContacts } from "../scripts/model/contacts.js";
 import { emptyGarden, LIST_FILES, parseList, setGardenLists } from "../apps/garden/model.js";
 import fs from "node:fs";
 
@@ -74,6 +75,24 @@ test("Q1/G4: a contact request's card goes when the GM answers it in Contacts", 
   await settle();
   assert.equal(store.apps.gmCards[`contact:${request.id}`], undefined);
   assert.ok(sent.some(s => s.payload.type === "gm-card" && s.payload.clear?.includes(`contact:${request.id}`)) || !game.users.some(u => u.isGM && u.active && u !== game.user), "other GMs hear");
+});
+
+test("a contact request from The Garden gives the new contact the account's (or Dating profile's) picture", async () => {
+  store.garden.accounts.acc1 = { id: "acc1", handle: "rogue", name: "Rogue", avatar: "assets/garden-avatars/rogue.webp", kind: "npc", npc: "Rogue" };
+  store.garden.dating.profiles.dp1 = { id: "dp1", handle: "kiss", name: "Kiss", avatar: "assets/garden-avatars/citizens/03.webp" };
+  from(alice, "contact-request", { actorId: "pcA", name: "Rogue", garden: { accountId: "acc1" } });
+  from(alice, "contact-request", { actorId: "pcA", name: "Kiss", garden: { profileId: "dp1" } });
+  from(alice, "contact-request", { actorId: "pcA", name: "Nobody", garden: { accountId: "__proto__" } });
+  await settle();
+  const byName = name => [...store.requests.values()].find(r => r.name === name);
+  assert.equal(byName("Nobody").img, undefined, "no account, no picture");
+  from(gm, "request-resolve", { requestId: byName("Rogue").id, approve: true });
+  from(gm, "request-resolve", { requestId: byName("Kiss").id, approve: true, linkActorId: "pcB" });
+  await settle();
+  const contacts = getContacts(game.actors.get("pcA"));
+  assert.equal(contacts.find(c => c.name === "Rogue").img, "assets/garden-avatars/rogue.webp");
+  const linked = contacts.find(c => c.actorId === "pcB");
+  assert.equal(linked.img, "assets/garden-avatars/citizens/03.webp", "the Garden picture wins over the linked sheet's");
 });
 
 test("a GM card cleared elsewhere tells this client to drop its pop-up, on the host and on other GMs", async () => {

@@ -7,7 +7,7 @@ import {
   repsOf, subPosts, reputationOf, tierSummary, WORLD_PACE
 } from "./model.js";
 import { appearance } from "../../scripts/model/appearance.js";
-import { commsOn, gardenWriterOn } from "../../scripts/model/features.js";
+import { commsOn, feature, gardenWriterOn } from "../../scripts/model/features.js";
 import { patchSetting } from "../../scripts/util/settings.js";
 import { esc } from "../../scripts/util/text.js";
 import { displayName } from "../../scripts/model/threads.js";
@@ -57,13 +57,6 @@ function gardenTabs(gm) {
 
 /** Save part of the Garden's settings (world setting "gardenConfig"). */
 const saveGardenConfig = change => patchSetting("gardenConfig", change);
-
-/** What the sheet's reputation ledger says, as lines (the system keeps "transactions"). */
-function reputationFeed(actor) {
-  const list = actor?.system?.reputation?.transactions;
-  if (!Array.isArray(list)) return [];
-  return list.slice(-5).reverse().map(t => (Array.isArray(t) ? t.filter(Boolean).join(" · ") : typeof t === "object" ? Object.values(t ?? {}).join(" · ") : String(t)));
-}
 
 /** Every picture in a folder and the folders under it (a few levels down, up to 500). */
 async function picturesIn(folder, depth = 0, found = []) {
@@ -237,9 +230,19 @@ export const actions = {
         { name: "handle", label: "Handle", value: account.handle },
         { name: "name", label: "Name", value: account.name },
         { name: "bio", label: "Bio", type: "textarea", rows: 2, value: account.bio }
-      ]
+      ],
+      note: feature("images") ? "You can change your profile picture by clicking on it." : ""
     });
     if (result) store.request("garden-profile", { actorId: ctx.actorId, ...result });
+  },
+  /** A character's profile picture: their player on their own Patch, or the GM on any character's. */
+  async "garden-picture"({ accountId }) {
+    const account = store.garden.accounts[accountId];
+    if (!account?.actorId) return;
+    const avatar = await attachPhotoDialog({ title: `${account.handle}'s picture`, label: "Use" });
+    if (!avatar) return;
+    if (game.user.isGM) store.request("garden-account", { account: { id: accountId, avatar } });
+    else store.request("garden-profile", { actorId: account.actorId, avatar });
   },
   /** GM: tag the next post as a Reputation event about characters (it goes on their sheets too). */
   async "garden-rep"() {
@@ -350,13 +353,13 @@ export const actions = {
     const ctx = this.context();
     if (!a || ctx?.perspective !== "pc") return;
     const pc = a.actorId ? game.actors.get(a.actorId) : null;
-    this._messageContact(ctx, pc ? pc.name : a.npc, pc?.id);
+    this._messageContact(ctx, pc ? pc.name : a.npc, pc?.id, { accountId });
   },
   /** Player: open the conversation with a match. */
   "dating-message"({ sparkId }) {
     const ctx = this.context();
     const name = matchContact(store.garden.dating.sparks[sparkId]);
-    if (name && ctx?.perspective === "pc") this._messageContact(ctx, name);
+    if (name && ctx?.perspective === "pc") this._messageContact(ctx, name, null, { profileId: store.garden.dating.sparks[sparkId]?.profileId });
   },
   "dating-unmatch"({ sparkId }) {
     const spark = store.garden.dating.sparks[sparkId];
@@ -611,8 +614,11 @@ export const methods = {
   ...writerMethods,
   ...draftsMethods,
 
-  /** Open a conversation with a contact (a player's phone), or offer to ask the GM for the number. */
-  _messageContact(ctx, name, actorId = null) {
+  /**
+   * Open a conversation with a contact (a player's phone), or offer to ask the GM for the number.
+   * `garden` (`{ accountId }` or `{ profileId }`) gives the request that account's picture.
+   */
+  _messageContact(ctx, name, actorId = null, garden = null) {
     if (!name) return;
     const actor = ctx.subject.actor;
     const contacts = getContacts(actor);
@@ -625,7 +631,7 @@ export const methods = {
     Dialog.confirm({
       title: "Not in your contacts",
       content: `<p>You don't have ${foundry.utils.escapeHTML?.(name) ?? name}'s number. Ask for it?</p>`,
-      yes: () => store.request("contact-request", { actorId: actor.id, name, note: "Found on The Garden" })
+      yes: () => store.request("contact-request", { actorId: actor.id, name, note: "Found on The Garden", garden })
     });
   },
 
@@ -704,10 +710,10 @@ export const methods = {
     };
   },
 
-  /** A reply: its author, and whether the GM can edit or delete it (anyone's but a character's). */
+  /** A reply: its author, and whether the GM can delete it (anyone's) or edit it (anyone's but a character's). */
   _gardenReplyRow(reply, post, gm) {
     const author = this._gardenAccountRow(store.garden.accounts[reply.accountId]);
-    return { ...reply, postId: post.id, author, ago: gardenAgo(reply.wt ?? reply.ts / 1000), canDelete: gm && author.kind !== "pc" };
+    return { ...reply, postId: post.id, author, ago: gardenAgo(reply.wt ?? reply.ts / 1000), canDelete: gm, canEdit: gm && author.kind !== "pc" };
   },
 
   gardenData(ctx) {
@@ -765,10 +771,10 @@ export const methods = {
       data.patch = {
         ...this._gardenAccountRow(account),
         mine: !!me && me.id === account.id,
+        canPicture: feature("images") && !!account.actorId && (gm || (!!me && me.id === account.id)),
         writerEdit: gm && gardenWriterOn(),
         canMessage: commsOn() && !gm && (!me || me.id !== account.id) && (!!account.npc || (!!account.actorId && account.actorId !== ctx.actorId)),
         reputation: actor ? reputationOf(actor) : null,
-        repFeed: actor ? reputationFeed(actor) : [],
         // What they posted, and what they grafted (shared) from others.
         posts: posts.filter(p => p.accountId === account.id || p.graftedBy.includes(account.id)).slice(0, 30).map(p => ({
           ...this._gardenPostRow(p, me, gm), graftedHere: p.accountId === account.id ? null : account.handle

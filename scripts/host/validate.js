@@ -32,7 +32,12 @@ export function cleanLocation(loc) {
 
 /** Photos: the GM when images are on, players too when the GM allows it (see model/features.js). */
 export function cleanImage(path, user) {
-  if (!canSendImages(user) || typeof path !== "string") return null;
+  return canSendImages(user) ? imagePath(path) : null;
+}
+
+/** A picture's path, whoever sends it: a web link or a path on the server, else null. */
+export function imagePath(path) {
+  if (typeof path !== "string") return null;
   path = path.trim();
   if (!path || path.length > 500) return null;
   // A web link or a path on the server; nothing else (no data:, javascript: and the like).

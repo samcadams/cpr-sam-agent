@@ -1,7 +1,7 @@
-import { cleanImage, gm, MAX_NAME } from "../../scripts/host/validate.js";
+import { cleanImage, gm, imagePath, MAX_NAME } from "../../scripts/host/validate.js";
 import { DEFAULT_CONTACT_IMG } from "../../scripts/config.js";
 import { findContact, getContacts, setContacts } from "../../scripts/model/contacts.js";
-import { commsOn } from "../../scripts/model/features.js";
+import { commsOn, feature } from "../../scripts/model/features.js";
 import {
   ATTITUDES, byNewest, cleanHandle, MATCHED, engagement, followersForRep, gardenClockMode, gardenConfig, gardenNow, gardenTiers, handleFrom, KINDS,
   postGrowth, postSettled, randomCitizen, randomPrompts, randomTier, replyMix, replyParent, replyTime, repsOf, reputationOf, SEED_ACCOUNTS, syncGardenClock
@@ -133,7 +133,8 @@ export const methods = {
     }
     if (name !== undefined) account.name = clean(name, 60) || account.name;
     if (bio !== undefined) account.bio = clean(bio, 200);
-    if (avatar !== undefined) account.avatar = cleanImage(avatar, user) ?? account.avatar;
+    // Their own picture, even when players may not send photos (only with images on at all).
+    if (avatar !== undefined && feature("images")) account.avatar = imagePath(avatar) ?? account.avatar;
     this._pushGarden();
   },
 
@@ -226,8 +227,12 @@ export const methods = {
     const account = this._playerGarden(user, actorId) ? this._pcAccount(actorId) : null;
     text = clean(text, 300);
     if (!post || !account || !text) return;
-    this._addReply(post, account.id, text, gardenNow(), { parentId: replyParent(post, replyTo) });
+    const reply = this._addReply(post, account.id, text, gardenNow(), { parentId: replyParent(post, replyTo) });
     this._mentions(account, text, post.accountId, post.id);
+    this._gmCard({
+      title: `Garden: ${account.handle} replied to ${this.garden.accounts[post.accountId]?.handle ?? "a post"}`, body: text, icon: "fa-seedling", open: { app: "garden" },
+      actions: [{ label: "Delete", icon: "fa-trash", request: "garden-reply-delete", data: { postId: post.id, replyId: reply.id } }]
+    });
     this._pushGarden();
   },
 
@@ -243,24 +248,22 @@ export const methods = {
   },
 
   /**
-   * A reply on a post. A character's own post: their Agent tells them (sent with the next _pushGarden),
-   * unless it's `quiet` (a crowd reaction). `parentId`: the top-level reply it answers (see
-   * replyParent); a character's reply answered hears about it the same way.
+   * A reply on a post (a crowd reaction too). A character's own post: their Agent tells them (sent with
+   * the next _pushGarden). `parentId`: the top-level reply it answers (see replyParent); a character's
+   * reply answered hears about it the same way.
    */
-  _addReply(post, accountId, text, wt = gardenNow(), { quiet = false, parentId = null } = {}) {
+  _addReply(post, accountId, text, wt = gardenNow(), { parentId = null } = {}) {
     const reply = { id: foundry.utils.randomID(), accountId, text, ts: Date.now(), wt };
     if (parentId) reply.parentId = parentId;
-    if (!quiet) {
-      const by = this.garden.accounts[accountId]?.handle ?? "Someone";
-      // The post's author and the answered reply's, once each (as the reply's author when they're both).
-      const told = new Map([[post.accountId, "your post"]]);
-      const parent = parentId ? post.replies.find(r => r.id === parentId) : null;
-      if (parent) told.set(parent.accountId, "your reply");
-      for (const [id, what] of told) {
-        const to = this.garden.accounts[id];
-        if (!to?.actorId || id === accountId) continue;
-        (this._gardenAlerts ??= []).push(this._alert(to.actorId, { kind: "garden", from: "The Garden", text: `${by} replied to ${what}: "${clean(text, 120)}"`, ref: { type: "garden-post", postId: post.id } }));
-      }
+    const by = this.garden.accounts[accountId]?.handle ?? "Someone";
+    // The post's author and the answered reply's, once each (as the reply's author when they're both).
+    const told = new Map([[post.accountId, "your post"]]);
+    const parent = parentId ? post.replies.find(r => r.id === parentId) : null;
+    if (parent) told.set(parent.accountId, "your reply");
+    for (const [id, what] of told) {
+      const to = this.garden.accounts[id];
+      if (!to?.actorId || id === accountId) continue;
+      (this._gardenAlerts ??= []).push(this._alert(to.actorId, { kind: "garden", from: "The Garden", text: `${by} replied to ${what}: "${clean(text, 120)}"`, ref: { type: "garden-post", postId: post.id } }));
     }
     post.replies.push(reply);
     post.replies.sort((a, b) => a.wt - b.wt || a.ts - b.ts);
@@ -480,14 +483,14 @@ export const methods = {
   },
 
   /**
-   * GM: delete a reply by an NPC or organization (characters' replies are the players'), with the
-   * NPCs' answers under it (characters' answers stay, as top-level replies).
+   * GM: delete anyone's reply, a character's too, with the NPCs' answers under it (characters' answers
+   * stay, as top-level replies).
    */
   _onGardenReplyDelete(user, { postId, replyId }) {
     const post = this.garden.posts[postId];
     const reply = post?.replies.find(r => r.id === replyId);
     const pc = r => this.garden.accounts[r.accountId]?.kind === "pc";
-    if (!reply || pc(reply)) return;
+    if (!reply) return;
     post.replies = post.replies.filter(r => r !== reply && !(r.parentId === reply.id && !pc(r)));
     this._pushGarden();
   },
@@ -537,7 +540,7 @@ export const methods = {
       for (let n = auto; n < target; n++) {
         const pick = pickReaction(post, this.garden.accounts);
         if (!pick) continue; // no one left to react, or nothing new to say
-        this._addReply(post, pick.account.id, pick.text, replyTime(post, (n + Math.random()) / Math.max(1, post.eng.replies), now), { quiet: true }).auto = true;
+        this._addReply(post, pick.account.id, pick.text, replyTime(post, (n + Math.random()) / Math.max(1, post.eng.replies), now)).auto = true;
         changed = true;
       }
     }

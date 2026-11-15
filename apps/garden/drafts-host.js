@@ -1,6 +1,6 @@
 import { cleanImage, gm } from "../../scripts/host/validate.js";
 import { dataFolder, MODULE_ID } from "../../scripts/config.js";
-import { simpleCalendar } from "../../scripts/util/agentTime.js";
+import { agentTimestamp, simpleCalendar } from "../../scripts/util/agentTime.js";
 import { playerCharacters } from "../../scripts/model/contacts.js";
 import { displayName } from "../../scripts/model/threads.js";
 import { clean } from "../../scripts/util/text.js";
@@ -55,7 +55,7 @@ const tierFrom = tier => {
 };
 
 /** The in-game days from today on (for the skill's formats): [{ wt (midnight), label, weekday }]. */
-function gardenDays(now, count = 8) {
+function gardenDays(now, when, count = 8) {
   const sc = gardenClockMode() === "world" ? simpleCalendar() : null;
   const days = [];
   let midnight;
@@ -83,7 +83,7 @@ function gardenDays(now, count = 8) {
     } catch {
       weekday = null;
     }
-    days.push({ wt, label: gardenWhen(wt, now).replace(/, \d\d?:\d\d.*$/, ""), weekday });
+    days.push({ wt, label: when(wt).replace(/, \d\d?:\d\d.*$/, ""), weekday });
   }
   return days;
 }
@@ -209,9 +209,17 @@ export const methods = {
     const drafts = this._gardenDrafts();
     // The Writer tab's list (players' characters the GM didn't take off it).
     const pcs = writerCharacters(playerCharacters(), this.garden.writer).map(a => ({ actorId: a.id, name: displayName(a), reputation: reputationOf(a), role: a.system?.roleInfo?.activeRole ?? null }));
+    // Each label is a Simple Calendar lookup (slow: it copies the calendar), and the pack labels the
+    // same times many times over: look up now once, and each time once.
+    const cur = agentTimestamp(now).date;
+    const labels = new Map();
+    const when = wt => {
+      if (!labels.has(wt)) labels.set(wt, gardenWhen(wt, now, cur));
+      return labels.get(wt);
+    };
     return buildPack(this.garden, {
       world: game.world.id, worldTitle: game.world.title, now, nowMs: Date.now(), clock: gardenClockMode(),
-      when: wt => gardenWhen(wt, now), days: gardenDays(now), pcs, tiers: Object.keys(gardenTiers()), feeds: this._feedFacts(),
+      when, days: gardenDays(now, when), pcs, tiers: Object.keys(gardenTiers()), feeds: this._feedFacts(),
       drafts: {
         pending: Object.values(drafts.batches).map(b => ({ id: b.id, summary: b.summary, errors: b.errors.length })),
         reviews: drafts.reviews

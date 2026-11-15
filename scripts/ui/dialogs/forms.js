@@ -170,14 +170,14 @@ export function pickJobDialog(jobs) {
  * file already on the server (with "Use File Browser"). Uploads go in the world's cpr-sam-agent/agent-photos folder.
  * @returns {Promise<string|null>} the picture's path or URL
  */
-export async function attachPhotoDialog() {
+export async function attachPhotoDialog({ title = "Send a photo", label = "Attach" } = {}) {
   const canUpload = game.user.can("FILES_UPLOAD");
   const canBrowse = game.user.can("FILES_BROWSE");
   const result = await formDialog({
-    title: "Send a photo",
+    title,
     template: DIALOGS.attachPhoto,
     data: { canUpload, canBrowse },
-    label: "Attach",
+    label,
     render: html => {
       const form = formIn(html);
       form?.querySelector(".ctp-browse")?.addEventListener("click", () => {

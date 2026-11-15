@@ -208,11 +208,12 @@ export function spanLabel(seconds) {
  * A Garden time as the phones' clock shows it: "Spring, Day 7, 21:40" (the year only when it isn't
  * this year's); "Day 14, 21:40" when the clock has no date (SmallTime).
  */
-export function gardenWhen(wt, now = gardenNow()) {
+export function gardenWhen(wt, now = gardenNow(), cur) {
   const at = agentTimestamp(wt);
   if (!at.date) return `Day ${Math.floor(wt / 86400)}, ${at.time}`;
   const year = d => d?.slice(d.lastIndexOf(", ") + 2);
-  const cur = agentTimestamp(now).date;
+  // `cur`: agentTimestamp(now).date, when the caller labels many times against the same now.
+  if (cur === undefined) cur = agentTimestamp(now).date;
   const date = cur && year(cur) === year(at.date) ? at.date.slice(0, at.date.lastIndexOf(", ")) : at.date;
   return `${date}, ${at.time}`;
 }

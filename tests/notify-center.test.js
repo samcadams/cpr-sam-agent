@@ -110,7 +110,7 @@ test("contact requests: the GM gets a card, the player's Agent the answer", asyn
   assert.match(alert.text, /Couldn't get Rogue's number/);
 });
 
-test("The Garden: a reply on a character's post and a Reputation event reach them; chatter and their own replies don't", async () => {
+test("The Garden: a reply on a character's post and a Reputation event reach them, chatter included; their own replies don't", async () => {
   from(alice, "garden-join", { actorId: "pcA" });
   from(bob, "garden-join", { actorId: "pcB" });
   await settle();
@@ -131,15 +131,17 @@ test("The Garden: a reply on a character's post and a Reputation event reach the
   assert.deepEqual(reply.ref, { type: "garden-post", postId: post.id });
   assert.ok(receivedBy(alice).some(p => p.type === "apps" && p.alerts.includes(reply.id)), "it pops up");
 
-  // Chatter (the simulated replies) never alerts.
+  // Chatter (the simulated replies) on a character's post alerts them too, one alert a reply.
   const count = alertsOf("pcA").length;
   from(gm, "garden-generate", { count: 10 });
   await settle();
   post.eng = { ...post.eng, replies: 20, peak: 1 };
   post.ts = Date.now() - 60_000;
   await store._tickGarden();
-  assert.ok(post.replies.some(r => r.auto), "citizens replied");
-  assert.equal(alertsOf("pcA").length, count);
+  const auto = post.replies.filter(r => r.auto);
+  assert.ok(auto.length, "citizens replied");
+  assert.equal(alertsOf("pcA").length, count + auto.length);
+  assert.match(alertsOf("pcA").at(-1).text, / replied to your post: /);
 
   const n54 = Object.values(store.garden.accounts).find(a => a.handle === "@network54");
   from(gm, "garden-gm-post", { accountId: n54.id, text: "V cleared Totentanz", rep: { actorId: "pcA", delta: 1, reason: "Totentanz" } });

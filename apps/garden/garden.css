@@ -55,6 +55,12 @@
   font-size: calc(10px * var(--agent-font-scale, 1));
 }
 
+/* "Verified Account" under the handle on a Patch. */
+.ctp-phone-app .agent-garden-verified-line {
+  color: var(--agent-muted);
+  font-size: calc(10px * var(--agent-font-scale, 1));
+}
+
 .ctp-phone-app .agent-garden-rep {
   color: var(--agent-yellow);
   font-size: calc(10px * var(--agent-font-scale, 1));
@@ -105,6 +111,16 @@
   padding: 6px 4px 6px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+/* A reply's (and a peek's) author picture, small, beside the name. */
+.ctp-phone-app .agent-garden-mini {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  vertical-align: middle;
+  font-size: calc(8px * var(--agent-font-scale, 1));
 }
 
 .ctp-phone-app .agent-garden-reply-delete {

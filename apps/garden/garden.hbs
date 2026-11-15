@@ -45,18 +45,17 @@
   <div class="agent-thread-bar"><a class="agent-icon-btn" data-action="garden-back" title="Back"><i class="fas fa-chevron-left"></i></a><span class="agent-thread-name">{{garden.patch.handle}}</span></div>
   <div class="agent-info agent-garden">
     <div class="agent-garden-patch kind-{{garden.patch.kind}}">
+      {{#if garden.patch.canPicture}}<a class="agent-avatar-edit" data-action="garden-picture" data-account-id="{{garden.patch.id}}" title="Change the picture">{{/if}}
       {{#if garden.patch.avatar}}<img class="agent-avatar" src="{{garden.patch.avatar}}" alt="">{{else}}<span class="agent-avatar">{{garden.patch.initials}}</span>{{/if}}
-      <div class="agent-card-name">{{garden.patch.name}}{{#if garden.patch.verified}} <i class="fas fa-seedling agent-garden-verified"></i>{{/if}}</div>
+      {{#if garden.patch.canPicture}}<i class="fas fa-camera"></i></a>{{/if}}
+      <div class="agent-card-name">{{garden.patch.name}}</div>
       <div class="agent-garden-handle">{{garden.patch.handle}} · {{garden.patch.kindName}}</div>
+      {{#if garden.patch.verified}}<div class="agent-garden-verified-line"><i class="fas fa-seedling agent-garden-verified"></i> Verified Account</div>{{/if}}
       {{#if garden.patch.bio}}<p class="agent-garden-bio">{{garden.patch.bio}}</p>{{/if}}
       <div class="agent-garden-stats"><b>{{garden.patch.followersLabel}}</b> followers{{#if garden.patch.reputation includeZero=true}} · <b>REP {{garden.patch.reputation}}</b>{{/if}}</div>
       {{#if garden.patch.mine}}<a class="agent-card-more" data-action="garden-edit-me"><i class="fas fa-pen"></i> Edit my Patch</a>{{/if}}
       {{#if garden.patch.canMessage}}<button type="button" class="agent-wide-btn agent-garden-cta" data-action="garden-message" data-account-id="{{garden.patch.id}}"><i class="{{@root.appearance.icons.messages}}"></i> Message</button>{{/if}}
     </div>
-    {{#if garden.patch.repFeed.length}}
-      <h3 class="agent-info-label">Street rep (from the sheet)</h3>
-      <ol class="agent-app-list">{{#each garden.patch.repFeed}}<li class="agent-app-item compact"><div class="agent-app-item-main"><small>{{this}}</small></div></li>{{/each}}</ol>
-    {{/if}}
     <ol class="agent-garden-feed" data-short-list="garden-patch-posts">
       {{#each garden.patch.posts}}{{> agent-garden-post}}{{else}}<li class="agent-empty">Nothing posted.</li>{{/each}}
     </ol>
@@ -67,7 +66,7 @@
           <li class="agent-garden-reply">
             <a data-action="garden-open" data-post-id="{{postId}}"><span class="agent-garden-handle">Replying to {{to}}</span></a>
             <span class="agent-row-time">{{ago}}</span>
-            {{#if canDelete}}<a class="agent-garden-reply-delete" data-action="garden-reply-delete" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Delete reply"><i class="fas fa-trash"></i></a><a class="agent-garden-reply-delete" data-action="garden-reply-edit" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Edit reply"><i class="fas fa-pen"></i></a>{{/if}}
+            {{#if canDelete}}<a class="agent-garden-reply-delete" data-action="garden-reply-delete" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Delete reply"><i class="fas fa-trash"></i></a>{{/if}}{{#if canEdit}}<a class="agent-garden-reply-delete" data-action="garden-reply-edit" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Edit reply"><i class="fas fa-pen"></i></a>{{/if}}
             <div class="agent-garden-reply-to" data-action="garden-open" data-post-id="{{postId}}">{{toText}}</div>
             <div>{{text}}</div>
           </li>

@@ -849,6 +849,7 @@ test("The Garden: a player's handle opens their own Patch; the GM replies as an 
     assert.equal(data.garden.me.handle, "@v", "the header's handle is a link to the Patch");
     ACTIONS.get("garden-me").call(phone, {});
     assert.equal(phone.getData().garden.patch.id, "me");
+    assert.equal(phone.getData().garden.patch.canPicture, true, "they change their own picture");
     assert.equal(phone.getData().garden.replyAs, undefined);
     assert.deepEqual(phone.getData().garden.patch.replies.map(r => [r.text, r.to, r.toText, r.canDelete]), [["fake news", "@network54", "News", false]], "their replies, with what they answer");
     await actor.setFlag("cpr-sam-agent", "phone", {});
@@ -860,7 +861,7 @@ test("The Garden: a player's handle opens their own Patch; the GM replies as an 
     data = gmPhone.getData();
     assert.deepEqual(data.garden.replyAs.options.map(o => o.value), ["n54"], "no characters' accounts");
     assert.equal(data.garden.me, null, "the GM has no Patch of their own");
-    assert.deepEqual(data.garden.post.replies.map(r => r.canDelete), [false, true], "the GM deletes NPCs' replies, not characters'");
+    assert.deepEqual(data.garden.post.replies.map(r => [r.canDelete, r.canEdit]), [[true, false], [true, true]], "the GM deletes anyone's reply, edits only NPCs'");
     assert.deepEqual(data.garden.post.replies.map(r => [r.id, r.answers.map(a => a.id), r.open]), [["r1", ["r3"], true], ["r2", [], true]], "answers sit under the reply they answer, shown");
     assert.equal(data.garden.replyTo, null);
 
@@ -882,6 +883,9 @@ test("The Garden: a player's handle opens their own Patch; the GM replies as an 
     gmPhone.gardenAccount = "n54";
     const answer = gmPhone.getData().garden.patch.replies.find(r => r.text === "source?");
     assert.deepEqual([answer.to, answer.toText], ["@v", "fake news"], "on a Patch, an answer quotes the reply it answers");
+    assert.equal(gmPhone.getData().garden.patch.canPicture, false, "an NPC's picture is in its Edit dialog");
+    gmPhone.gardenAccount = "me";
+    assert.equal(gmPhone.getData().garden.patch.canPicture, true, "the GM changes a character's picture");
   } finally {
     store.garden = saved;
   }
