@@ -110,11 +110,13 @@ export const methods = {
       case "pool":
         return gm && !subsBilledBy() ? Object.keys(store.apps.installs ?? {}).reduce((n, actorId) => n + subscriptionsOf(store.apps.installs, actorId).filter(s => isDue(s)).length, 0) : 0;
       case "screamsheet": {
-        // Players: clippings pulled and not read yet; the GM: deep crawls to confirm.
+        // Players: clippings pulled and not read yet, and stories the desk sent back; the GM: deep crawls to confirm and filed stories.
         const crawls = store.apps.screamCrawls ?? {};
-        if (gm) return Object.values(crawls).filter(r => r?.deep?.status === "review").length;
+        const drafts = Object.values(store.apps.screamDrafts ?? {});
+        if (gm) return Object.values(crawls).filter(r => r?.deep?.status === "review").length + drafts.filter(d => d.status === "filed").length;
         const read = crawls[ctx.actorId]?.read ?? {};
-        return Object.values(store.apps.screamClips ?? {}).filter(c => (c.actorIds ?? []).includes(ctx.actorId) && !read[c.id]).length;
+        return Object.values(store.apps.screamClips ?? {}).filter(c => (c.actorIds ?? []).includes(ctx.actorId) && !read[c.id]).length
+          + drafts.filter(d => d.actorId === ctx.actorId && d.status === "returned").length;
       }
       case "garden":
         return gm && gardenConfig().dating ? Object.values(store.garden.dating.sparks).filter(s => s.status === "searching").length : 0;

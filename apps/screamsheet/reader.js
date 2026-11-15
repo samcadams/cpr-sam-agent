@@ -12,18 +12,20 @@ import { activate, esc, renderSheet, sheetText, summary } from "./render.js";
  * clip it to the character's Agent Notes, and for the GM, edit it.
  */
 
-export function openReader(clipId, { actorId = null, phone = null } = {}) {
+/** `draft`: a character's filed story (screamDrafts), for the GM to read before deciding; no buttons. */
+export function openReader(clipId, { actorId = null, phone = null, draft = false } = {}) {
   const open = Object.values(ui.windows).find(w => w instanceof ClippingReader && w.clipId === clipId);
   if (open) return open.bringToTop();
-  new ClippingReader(clipId, actorId, phone).render(true);
+  new ClippingReader(clipId, actorId, phone, draft).render(true);
 }
 
 class ClippingReader extends Application {
-  constructor(clipId, actorId, phone) {
+  constructor(clipId, actorId, phone, draft = false) {
     super({ id: `agent-scream-reader-${clipId}` });
     this.clipId = clipId;
     this.actorId = actorId;
     this.phone = phone;
+    this.draft = draft;
   }
 
   static get defaultOptions() {
@@ -37,7 +39,7 @@ class ClippingReader extends Application {
   }
 
   get clip() {
-    return store.apps.screamClips?.[this.clipId] ?? null;
+    return (this.draft ? store.apps.screamDrafts : store.apps.screamClips)?.[this.clipId] ?? null;
   }
 
   get title() {
@@ -51,12 +53,12 @@ class ClippingReader extends Application {
     const gm = game.user.isGM;
     return $(`<div class="scream-reader">
       <div class="scream-reader-bar">
-        <span class="scream-reader-when">${esc(clip.date ?? "Not published")}${clip.time ? ` · ${esc(clip.time)}` : ""}</span>
+        <span class="scream-reader-when">${esc(this.draft ? `Filed by ${game.actors.get(clip.actorId)?.name ?? "a character"}` : clip.date ?? "Not published")}${clip.time ? ` · ${esc(clip.time)}` : ""}</span>
         <span class="scream-reader-spacer"></span>
-        <button type="button" data-scream="chat"><i class="fas fa-comment"></i> Share to chat</button>
+        ${this.draft ? "" : `<button type="button" data-scream="chat"><i class="fas fa-comment"></i> Share to chat</button>`}
         ${this.actorId && this.phone ? `<button type="button" data-scream="send"><i class="fas fa-paper-plane"></i> Send to…</button>` : ""}
         ${this.actorId ? `<button type="button" data-scream="notes"><i class="fas fa-note-sticky"></i> Clip to Notes</button>` : ""}
-        ${gm ? `<button type="button" data-scream="edit"><i class="fas fa-pen"></i> Edit</button>` : ""}
+        ${gm && !this.draft ? `<button type="button" data-scream="edit"><i class="fas fa-pen"></i> Edit</button>` : ""}
       </div>
       <div class="scream-reader-page">${renderSheet(clip.sheet, { clock: clip.time ?? "" })}</div>
     </div>`);

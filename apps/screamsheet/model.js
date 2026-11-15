@@ -1,5 +1,5 @@
 import { inFolder, pageText, plainText } from "../alex/model.js";
-import { newBlock, newSheet, OUTLETS, sheetText, summary } from "./render.js";
+import { brandOf, cleanSheet, newBlock, newSheet, OUTLETS, sheetText, summary } from "./render.js";
 
 /*
  * DataPool (app id "screamsheet"): the Agent crawls the Data Pool for screamsheets about
@@ -21,6 +21,9 @@ import { newBlock, newSheet, OUTLETS, sheetText, summary } from "./render.js";
  *   screamCrawls (keyed by actorId) { extra: [terms], aliases: [..], muted: [auto terms switched off], read: { clipId: 1 },
  *     day (last passive crawl's world day), last (its time), deep: { total, detail, status, ts, n }, found (GM only) }
  *     plus the desk's own row, "_desk": { day, rep: { actorId: { n, value } }, journal: [entry ids made into drafts] }
+ *     press: [outlet keys] a Media PC may file to besides the board (the GM ticks them)
+ *   screamDrafts (owner actorId) { id, actorId (the author), userId, status: "draft"|"filed"|"returned"|"spiked"|"accepted"|"published",
+ *     sheet, pitch (note to the editor), ts, saved, filed, reply (the GM's note back), clipId (once accepted) }
  */
 
 export const DESK = "_desk";
@@ -40,7 +43,7 @@ export const SPINS = { accurate: "Accurate", sensational: "Sensational", corp: "
 
 export const REACHES = { public: "Everyone", subjects: "Subjects and their crew" };
 
-export const SOURCES = { gm: "Desk", claude: "Claude", rep: "Reputation event", garden: "The Garden", journal: "Journal", api: "Macro" };
+export const SOURCES = { gm: "Desk", claude: "Claude", rep: "Reputation event", garden: "The Garden", journal: "Journal", api: "Macro", pc: "Filed by a character" };
 
 export const JOURNAL_FOLDER = "Screamsheets";
 
@@ -63,7 +66,7 @@ export function uniqueTerms(list, max = 40) {
 
 /**
  * A character's watchlist: [{ term, kind, auto, muted }]. Automatic (a tap mutes them): name, Garden
- * handle (and its name without the @), crews (HQ names). Added by the player in "Look for something"
+ * handle (and its name without the @), crews (HQ names). Added by the player in "Monitor for something"
  * (a tap drops them): aliases and other terms.
  */
 export function watchTerms({ name, handle = null, crews = [], aliases = [], extra = [], muted = [] }) {
@@ -246,4 +249,75 @@ export function journalDraft(item, findActor = () => null) {
     subjects: item.subjects.map(findActor).filter(Boolean), tags: item.tags, dv: item.dv, reach: "public", spin: "accurate", rep: [],
     title: item.name, notes: "", source: { kind: "journal", ref: item.id, label: item.name }
   };
+}
+
+/* -------------------------------------------- */
+/*  The characters' desk                        */
+/* -------------------------------------------- */
+
+export const DRAFT_STATUS = { draft: "Draft", filed: "Filed", returned: "Sent back", spiked: "Spiked", accepted: "Accepted", published: "Published" };
+
+/** Drafts a character still works on or waits on; at most MAX_DRAFTS of them each. */
+export const OPEN_DRAFTS = new Set(["draft", "filed", "returned"]);
+export const MAX_DRAFTS = 20;
+
+/** The author may change these (Withdraw makes a filed one a draft again). */
+export const EDITABLE = new Set(["draft", "returned"]);
+
+/** The character's Media role item, or null. */
+export const mediaRole = actor => [...(actor?.items ?? [])].find(i => i.type === "role" && /^media/i.test(i.name)) ?? null;
+
+/** A Media PC's Credibility rank (the role's rank), or null for everyone else: guidance for the GM only. */
+export const credibilityOf = actor => {
+  const role = mediaRole(actor);
+  return role ? Number(role.system?.rank ?? 0) : null;
+};
+
+/** Where a character may file: the underpool board, plus the outlets the GM ticked for a Media PC (their crawl row's `press`). */
+export function pressOf(actor, row) {
+  if (!mediaRole(actor)) return ["board"];
+  return ["board", ...(row?.press ?? []).filter(k => k in OUTLETS && k !== "board")];
+}
+
+/**
+ * A character's sheet as the host keeps it: cleaned, on an outlet they may file to (else the first),
+ * with the outlet's own branding (a character can't rebrand it) and no clock (in-world time is the GM's).
+ */
+export function pcSheet(raw, outlets = ["board"]) {
+  const sheet = cleanSheet(raw);
+  if (!outlets.includes(sheet.outlet)) sheet.outlet = outlets[0];
+  const brand = brandOf(sheet.outlet);
+  sheet.masthead.brand = brand;
+  sheet.masthead.clock = "";
+  if (!brand.desks.includes(sheet.masthead.desk)) sheet.masthead.desk = brand.desks[0] ?? "";
+  return sheet;
+}
+
+/** The sheet's own headline ("" when there is none: summary() stands one in). */
+export const headlineOf = sheet => String((sheet?.blocks ?? []).find(b => b?.type === "headline")?.text ?? "").trim();
+
+/** The desk's draft from a filed story: the author is its subject, the pitch its note; depth, reach and spin as for any new one. */
+export function filedClip(draft, author) {
+  const headline = headlineOf(draft.sheet);
+  return {
+    sheet: draft.sheet, subjects: [draft.actorId], tags: [], dv: 0, reach: "public", spin: "accurate", rep: [],
+    title: String(headline || `${author}'s story`).slice(0, 120), notes: `Filed by ${author}${draft.pitch ? `: ${draft.pitch}` : ""}`.slice(0, 2000),
+    source: { kind: "pc", ref: draft.id, label: author }
+  };
+}
+
+/**
+ * Copies kept on the player's device (written while no GM was online) against the host's rows: newer
+ * ones are sent up (once: the copy goes either way), older ones and those the author can't change any
+ * more are dropped. copies: [{ id, actorId, sheet, pitch, saved }]
+ */
+export function localSync(copies, rows = {}) {
+  const send = [];
+  const drop = [];
+  for (const c of copies ?? []) {
+    const row = rows[c.id];
+    if (!row || (EDITABLE.has(row.status) && (c.saved ?? 0) > (row.saved ?? 0))) send.push(c);
+    drop.push(c.id);
+  }
+  return { send, drop };
 }

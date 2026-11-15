@@ -13,16 +13,18 @@ import { reputationOf } from "../garden/model.js";
 import { hqApi } from "../notes/model.js";
 import { weatherDay } from "../weather/dates.js";
 import {
-  activeTerms, clipFields, DESK, isFrontPage, journalDraft, repSuggestion, screamsheetPool,
-  surfaced, uniqueTerms, watchTerms
+  activeTerms, clipFields, DESK, EDITABLE, filedClip, headlineOf, isFrontPage, journalDraft, MAX_DRAFTS, mediaRole, OPEN_DRAFTS,
+  pcSheet, pressOf, repSuggestion, screamsheetPool, surfaced, uniqueTerms, watchTerms
 } from "./model.js";
+import { OUTLETS } from "./render.js";
 import { cleanSheet, summary } from "./render.js";
 
 /*
  * Host: DataPool (see apps/screamsheet/model.js). The GM's desk (write, schedule, publish, bin), the
  * crawls (passive once per in-world day per character and on every publish; the deep crawl's roll, which
  * the GM confirms), and the suggested clippings: Reputation events on a character's sheet and journal
- * entries prepared as screamsheets.
+ * entries prepared as screamsheets. The characters' desk: they write stories (screamDrafts), file them, and
+ * the GM accepts one onto the desk (a "pc" draft clipping: the editor's cut goes out), sends it back or spikes it.
  * Players' pushes are their share of the tables (model/apps.js appsFor): Front Page headlines, the
  * clippings their characters pulled, their own crawl rows; drafts, GM notes and the deep crawl's
  * proposed finds never leave the host.
@@ -37,7 +39,14 @@ export const requests = {
   "scream-delete": gm("_onScreamDelete"),
   "scream-resolve": gm("_onScreamResolve"),
   "scream-journal": gm("_onScreamJournal"),
-  "scream-crawl": gm("_onScreamCrawl")
+  "scream-crawl": gm("_onScreamCrawl"),
+  "scream-draft-save": "_onScreamDraftSave",
+  "scream-draft-file": "_onScreamDraftFile",
+  "scream-draft-withdraw": "_onScreamDraftWithdraw",
+  "scream-draft-delete": "_onScreamDraftDelete",
+  "scream-draft-accept": gm("_onScreamDraftAccept"),
+  "scream-draft-return": gm("_onScreamDraftReturn"),
+  "scream-press": gm("_onScreamPress")
 };
 
 const FROM = "DataPool";
@@ -49,6 +58,10 @@ const owns = (user, actorId) => !!game.actors.get(actorId)?.testUserPermission(u
 export const methods = {
   _clips() {
     return (this.apps.screamClips ??= {});
+  },
+
+  _screamDrafts() {
+    return (this.apps.screamDrafts ??= {});
   },
 
   _crawlRow(actorId) {
@@ -144,6 +157,13 @@ export const methods = {
     delete clip.at;
     clip.everyone = isFrontPage(clip);
     const told = [];
+    // A character's story: theirs to read in My Crawl, and their Agent tells them.
+    const filed = clip.source?.kind === "pc" ? this._screamDrafts()[clip.source.ref] : null;
+    if (filed) {
+      Object.assign(filed, { status: "published", clipId: clip.id });
+      this._screamPull(filed.actorId, [clip]);
+      told.push(this._screamAlert(filed.actorId, `Your story is on the Pool: "${summary(clip.sheet).headline}"`));
+    }
     for (const r of clip.rep ?? []) {
       const actor = game.actors.get(r.actorId);
       await this._screamRep(actor, r.delta, r.reason || summary(clip.sheet).headline);
@@ -155,12 +175,12 @@ export const methods = {
     return [...told, ...(crawl ? this._screamCrawl().alerts : [])];
   },
 
-  /** A Front Page headline: every character with signal hears of it, but those whose crawl pulls it (the crawl tells them). */
+  /** A Front Page headline: every character with signal hears of it, but those who have it or whose crawl pulls it (the crawl tells them). */
   _screamFront(clip) {
     const ctx = this._screamCtx();
     const text = `New on the Pool's front page: "${summary(clip.sheet).headline}"`;
     return playerCharacters()
-      .filter(actor => canUsePhone(actor) && !surfaced({ [clip.id]: clip }, actor.id, activeTerms(this._screamTerms(actor, ctx)), 0, ctx).length)
+      .filter(actor => canUsePhone(actor) && !(clip.actorIds ?? []).includes(actor.id) && !surfaced({ [clip.id]: clip }, actor.id, activeTerms(this._screamTerms(actor, ctx)), 0, ctx).length)
       .map(actor => this._screamAlert(actor.id, text));
   },
 
@@ -173,8 +193,7 @@ export const methods = {
   },
 
   /** A suggested clipping (a draft) and a card for the GM (unless the caller sends one card for several). */
-  _screamSuggest(data, { card = true } = {}) {
-    const id = foundry.utils.randomID();
+  _screamSuggest(data, { card = true, id = foundry.utils.randomID() } = {}) {
     this._clips()[id] = { id, ts: Date.now(), status: "draft", ...data };
     if (card) this._gmCard({ title: "DataPool: suggested clipping", body: `${summary(data.sheet).headline} (${data.source?.label ?? ""})`, icon: "fa-newspaper", open: { app: "screamsheet" } });
     return id;
@@ -302,7 +321,11 @@ export const methods = {
   },
 
   _onScreamDelete(user, { clipId }) {
-    if (!this._clips()[clipId]) return;
+    const clip = this._clips()[clipId];
+    if (!clip) return;
+    // A character's story taken off the desk or the Pool: their draft says so.
+    const filed = clip.source?.kind === "pc" ? this._screamDrafts()[clip.source.ref] : null;
+    if (filed?.clipId === clipId) Object.assign(filed, { status: "spiked", reply: clip.status === "published" ? "Taken down" : "Spiked" });
     delete this._clips()[clipId];
     for (const row of Object.values(this.apps.screamCrawls ?? {})) {
       if (row.read) delete row.read[clipId];
@@ -336,5 +359,97 @@ export const methods = {
     const ctx = this._screamCtx();
     const found = surfaced(this._clips(), actorId, activeTerms(this._screamTerms(actor, ctx)), Math.floor(Number(total) || 0), ctx);
     this._onScreamResolve(user, { actorId, clipIds: found.map(c => c.id) });
+  },
+
+  /* ---------- the characters' desk ---------- */
+
+  /** A character's draft they own, or null. */
+  _screamOwnDraft(user, draftId) {
+    const draft = this._screamDrafts()[draftId];
+    return draft && owns(user, draft.actorId) ? draft : null;
+  },
+
+  /**
+   * A character saves a story (new, with the editor's id, or a draft/sent-back one). Only the sheet and the
+   * pitch are taken: the outlet is one they may file to, its branding the outlet's, no GM field.
+   */
+  _onScreamDraftSave(user, { draft: raw }) {
+    if (!raw || typeof raw !== "object" || !/^[A-Za-z0-9]{16}$/.test(raw.id ?? "")) return;
+    const drafts = this._screamDrafts();
+    const old = drafts[raw.id];
+    const actorId = old?.actorId ?? raw.actorId;
+    const actor = game.actors.get(actorId);
+    if (!actor || actorId === DESK || !owns(user, actorId)) return;
+    if (old && !EDITABLE.has(old.status)) return;
+    if (!old && Object.values(drafts).filter(d => d.actorId === actorId && OPEN_DRAFTS.has(d.status)).length >= MAX_DRAFTS) return;
+    const draft = old ?? { id: raw.id, actorId, userId: user.id, ts: Date.now() };
+    Object.assign(draft, {
+      status: "draft", sheet: pcSheet(raw.sheet, pressOf(actor, this._crawlRow(actorId))),
+      pitch: clean(raw.pitch, 1000), saved: Date.now()
+    });
+    drafts[draft.id] = draft;
+    this._pushApps();
+    return draft.id;
+  },
+
+  /** File it with the editor: needs a signal, a headline and an outlet they may still file to. */
+  _onScreamDraftFile(user, { draftId }) {
+    const draft = this._screamOwnDraft(user, draftId);
+    const actor = game.actors.get(draft?.actorId);
+    if (!actor || !EDITABLE.has(draft.status) || !canUsePhone(actor)) return;
+    const headline = headlineOf(draft.sheet);
+    if (!headline || !pressOf(actor, this._crawlRow(actor.id)).includes(draft.sheet?.outlet)) return;
+    Object.assign(draft, { status: "filed", filed: Date.now() });
+    delete draft.reply;
+    this._gmCard({ title: `DataPool: ${displayName(actor)} filed a story`, body: `${headline} (${OUTLETS[draft.sheet.outlet]?.name ?? ""})`, icon: "fa-newspaper", open: { app: "screamsheet" } });
+    this._pushApps();
+  },
+
+  _onScreamDraftWithdraw(user, { draftId }) {
+    const draft = this._screamOwnDraft(user, draftId);
+    if (draft?.status !== "filed") return;
+    draft.status = "draft";
+    delete draft.filed;
+    this._pushApps();
+  },
+
+  _onScreamDraftDelete(user, { draftId }) {
+    const draft = this._screamOwnDraft(user, draftId);
+    if (!draft || !["draft", "returned", "spiked"].includes(draft.status)) return;
+    delete this._screamDrafts()[draftId];
+    this._pushApps();
+  },
+
+  /**
+   * GM: a filed story onto the desk, as a draft clipping (the GM's cut from here on), with the id the GM's
+   * phone picked (it opens the editor on it). Returns the clipping's id.
+   */
+  _onScreamDraftAccept(user, { draftId, clipId = null }) {
+    const draft = this._screamDrafts()[draftId];
+    const actor = game.actors.get(draft?.actorId);
+    if (!actor || draft.status !== "filed") return;
+    const id = /^[A-Za-z0-9]{16}$/.test(clipId ?? "") && !this._clips()[clipId] ? clipId : undefined;
+    clipId = this._screamSuggest(filedClip(draft, displayName(actor)), { card: false, id });
+    Object.assign(draft, { status: "accepted", clipId });
+    this._pushApps();
+    return clipId;
+  },
+
+  /** GM: send a filed story back with a note (the author may change it and file again), or spike it. */
+  _onScreamDraftReturn(user, { draftId, note = "", spike = false }) {
+    const draft = this._screamDrafts()[draftId];
+    if (!draft || draft.status !== "filed") return;
+    Object.assign(draft, { status: spike ? "spiked" : "returned", reply: clean(note, 1000) });
+    const headline = summary(draft.sheet).headline;
+    const text = spike ? `The desk spiked your story "${headline}".` : `Your story "${headline}" came back from the desk.`;
+    this._pushApps([this._screamAlert(draft.actorId, `${text}${draft.reply ? ` "${draft.reply}"` : ""}`)]);
+  },
+
+  /** GM: the outlets a Media PC may file to besides the board. */
+  _onScreamPress(user, { actorId, outlets = [] }) {
+    const actor = game.actors.get(actorId);
+    if (!actor || !mediaRole(actor) || !Array.isArray(outlets)) return;
+    this._crawlRow(actorId).press = [...new Set(outlets)].filter(k => k in OUTLETS && k !== "board" && k !== "custom");
+    this._pushApps();
   }
 };

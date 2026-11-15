@@ -6,7 +6,8 @@ import { store } from "../scripts/store.js";
 import { appsFor, emptyApps } from "../scripts/model/apps.js";
 import { emptyGarden } from "../apps/garden/model.js";
 import {
-  activeTerms, canReach, clipFields, depthOf, DESK, isFrontPage, journalDraft, matches, parseLine, repDepth, screamsheetPool, surfaced, watchTerms
+  activeTerms, canReach, clipFields, credibilityOf, depthOf, DESK, filedClip, isFrontPage, journalDraft, localSync, matches, parseLine, pcSheet, pressOf,
+  repDepth, screamsheetPool, surfaced, watchTerms
 } from "../apps/screamsheet/model.js";
 import { cleanSheet, contrast, inkOn, newBlock, newSheet, renderSheet, safeSrc, sheetText, summary, switchOutlet, teaser } from "../apps/screamsheet/render.js";
 import { clipRequest, clipSheet, clipTags, runClip } from "../apps/screamsheet/ai.js";
@@ -390,4 +391,172 @@ test("Claude drafts land on the desk as drafts with the Claude source", async ()
   assert.equal(c.status, "draft");
   assert.equal(c.source.kind, "claude");
   assert.equal(c.everyone, undefined);
+});
+
+/* ---------- the characters' desk ---------- */
+
+const draftId = n => `Draft${String(n).padStart(11, "0")}`;
+/** A story as a character's editor sends it, with GM fields slipped in. */
+const story = (over = {}) => ({
+  id: draftId(1), actorId: "pcA", sheet: { ...clip({ headline: "Lazarus on the move" }).sheet, outlet: "flickin" }, pitch: "Got footage.",
+  dv: 17, reach: "subjects", spin: "hit", tags: ["x"], subjects: ["pcB"], rep: [{ actorId: "pcA", delta: 5 }], title: "t", notes: "n", status: "published", ...over
+});
+const drafts = () => store.apps.screamDrafts;
+const media = () => addActor({ id: "flick", name: "Flick", owners: ["alice"], items: ["Agent", { name: "Media", type: "role", system: { rank: 4 } }] });
+
+test("pressOf: the board for everyone, plus the outlets the GM ticked for a Media PC", async () => {
+  const flick = media();
+  assert.deepEqual(pressOf(game.actors.get("pcA"), { press: ["flickin"] }), ["board"]);
+  assert.deepEqual(pressOf(flick, {}), ["board"]);
+  assert.equal(credibilityOf(flick), 4);
+  assert.equal(credibilityOf(game.actors.get("pcA")), null);
+  from(gm, "scream-press", { actorId: "flick", outlets: ["flickin", "board", "custom", "nope", "n54"] });
+  from(gm, "scream-press", { actorId: "pcA", outlets: ["flickin"] });
+  await settle();
+  assert.deepEqual(store.apps.screamCrawls.flick.press, ["flickin", "n54"]);
+  assert.equal(store.apps.screamCrawls.pcA?.press, undefined, "press passes are for Media PCs");
+  assert.deepEqual(pressOf(flick, store.apps.screamCrawls.flick), ["board", "flickin", "n54"]);
+});
+
+test("a character's draft: only the sheet and pitch are kept, the outlet forced, the brand reset; only the author sees it", async () => {
+  const raw = story();
+  raw.sheet.masthead = { ...raw.sheet.masthead, clock: "23:59", brand: { ...raw.sheet.masthead.brand, name: "N54 NEWS", accent: "#000000" } };
+  from(alice, "scream-draft-save", { draft: raw });
+  from(bob, "scream-draft-save", { draft: story({ id: draftId(2) }) });
+  await settle();
+  assert.deepEqual(Object.keys(drafts()), [draftId(1)], "only the owner writes a character's draft");
+  const d = drafts()[draftId(1)];
+  assert.equal(d.status, "draft");
+  assert.equal(d.pitch, "Got footage.");
+  for (const k of ["dv", "reach", "spin", "tags", "subjects", "rep", "title", "notes"]) assert.ok(!(k in d), `${k} dropped`);
+  assert.equal(d.sheet.outlet, "board", "not a Media PC: the board");
+  assert.equal(d.sheet.masthead.brand.name, "NC//UNDERPOOL");
+  assert.equal(d.sheet.masthead.clock, "");
+  assert.equal(summary(d.sheet).headline, "Lazarus on the move");
+  assert.deepEqual(Object.keys(appsFor(alice, store.apps).screamDrafts), [draftId(1)]);
+  assert.deepEqual(Object.keys(appsFor(bob, store.apps).screamDrafts), [], "another player never sees it");
+  // A Media PC with a pass keeps the ticked outlet.
+  media();
+  from(gm, "scream-press", { actorId: "flick", outlets: ["flickin"] });
+  from(alice, "scream-draft-save", { draft: story({ id: draftId(3), actorId: "flick" }) });
+  await settle();
+  assert.equal(drafts()[draftId(3)].sheet.outlet, "flickin");
+  assert.equal(drafts()[draftId(3)].sheet.masthead.brand.name, "WHAT'S FLICKIN IN NC?");
+});
+
+test("a character's draft: transitions in order only, signal to file, the 20-draft cap", async () => {
+  from(alice, "scream-draft-save", { draft: story() });
+  from(alice, "scream-draft-withdraw", { draftId: draftId(1) });
+  await settle();
+  assert.equal(drafts()[draftId(1)].status, "draft", "nothing to withdraw");
+  await game.settings.set("cpr-sam-agent", "noSignal", { pcA: 1 });
+  from(alice, "scream-draft-file", { draftId: draftId(1) });
+  await settle();
+  assert.equal(drafts()[draftId(1)].status, "draft", "no signal: can't file");
+  await game.settings.set("cpr-sam-agent", "noSignal", {});
+  from(alice, "scream-draft-save", { draft: story({ id: draftId(9), sheet: { ...newSheet("board"), blocks: [] } }) });
+  from(alice, "scream-draft-file", { draftId: draftId(9) });
+  await settle();
+  assert.equal(drafts()[draftId(9)].status, "draft", "no headline: can't file");
+  from(alice, "scream-draft-delete", { draftId: draftId(9) });
+  from(bob, "scream-draft-file", { draftId: draftId(1) });
+  await settle();
+  assert.equal(drafts()[draftId(1)].status, "draft", "only the author files it");
+  from(alice, "scream-draft-file", { draftId: draftId(1) });
+  await settle();
+  assert.equal(drafts()[draftId(1)].status, "filed");
+  assert.match(gmCards().at(-1).title, /Vex Ramos filed a story/);
+  from(alice, "scream-draft-save", { draft: story({ sheet: clip({ headline: "Changed" }).sheet }) });
+  from(alice, "scream-draft-delete", { draftId: draftId(1) });
+  await settle();
+  assert.equal(summary(drafts()[draftId(1)].sheet).headline, "Lazarus on the move", "a filed one is read-only");
+  assert.equal(drafts()[draftId(1)].status, "filed", "and can't be binned");
+  from(alice, "scream-draft-withdraw", { draftId: draftId(1) });
+  await settle();
+  assert.equal(drafts()[draftId(1)].status, "draft");
+  from(gm, "scream-draft-accept", { draftId: draftId(1) });
+  await settle();
+  assert.equal(drafts()[draftId(1)].status, "draft", "only a filed one is accepted");
+  for (let i = 2; i <= 21; i++) from(alice, "scream-draft-save", { draft: story({ id: draftId(i) }) });
+  await settle();
+  assert.equal(Object.keys(drafts()).length, 20, "at most 20 open drafts");
+  from(alice, "scream-draft-save", { draft: story({ id: "short" }) });
+  await settle();
+  assert.ok(!drafts().short, "ids are the editor's 16 characters");
+});
+
+test("the desk: send back with a note, refile, accept onto the desk, publish to the author, take down", async () => {
+  from(alice, "scream-draft-save", { draft: story() });
+  from(alice, "scream-draft-file", { draftId: draftId(1) });
+  from(gm, "scream-draft-return", { draftId: draftId(1), note: "Who's your source?" });
+  await settle();
+  let d = drafts()[draftId(1)];
+  assert.equal(d.status, "returned");
+  assert.equal(d.reply, "Who's your source?");
+  assert.match(alertsOf("pcA").at(-1).text, /came back from the desk.*Who's your source/);
+  from(alice, "scream-draft-save", { draft: story({ pitch: "A Lazarus merc, on record." }) });
+  from(alice, "scream-draft-file", { draftId: draftId(1) });
+  await settle();
+  assert.equal(d.status, "filed");
+  from(alice, "scream-draft-accept", { draftId: draftId(1) });
+  await settle();
+  assert.equal(d.status, "filed", "players can't accept");
+  const clipId = "Clip000000000001";
+  from(gm, "scream-draft-accept", { draftId: draftId(1), clipId });
+  await settle();
+  assert.equal(d.status, "accepted");
+  assert.equal(d.clipId, clipId);
+  const c = store.apps.screamClips[clipId];
+  assert.equal(c.status, "draft");
+  assert.deepEqual(c.source, { kind: "pc", ref: draftId(1), label: "Vex Ramos" });
+  assert.equal(c.notes, "Filed by Vex Ramos: A Lazarus merc, on record.");
+  assert.equal(c.title, "Lazarus on the move");
+  assert.deepEqual(c.subjects, ["pcA"]);
+  assert.ok(!(clipId in appsFor(alice, store.apps).screamClips), "the editor's cut stays on the desk until it goes out");
+  from(gm, "scream-save", { clip: { ...c, dv: 13 }, publish: true });
+  await settle();
+  assert.equal(d.status, "published");
+  assert.ok(c.actorIds.includes("pcA"), "in the author's My Crawl");
+  assert.match(alertsOf("pcA").at(-1).text, /Your story is on the Pool: "Lazarus on the move"/);
+  assert.ok(clipId in appsFor(alice, store.apps).screamClips);
+  from(gm, "scream-delete", { clipId });
+  await settle();
+  assert.equal(d.status, "spiked");
+  assert.equal(d.reply, "Taken down");
+  from(alice, "scream-draft-delete", { draftId: draftId(1) });
+  await settle();
+  assert.ok(!drafts()[draftId(1)], "a spiked one can be binned");
+});
+
+test("the desk: a filed Front Page story alerts the author once; spiking tells them", async () => {
+  from(alice, "scream-draft-save", { draft: story() });
+  from(alice, "scream-draft-file", { draftId: draftId(1) });
+  from(gm, "scream-draft-accept", { draftId: draftId(1) });
+  await settle();
+  const c = clips()[0];
+  from(gm, "scream-save", { clip: c, publish: true });
+  await settle();
+  assert.ok(c.everyone);
+  assert.equal(alertsOf("pcA").length, 1, "their own story's alert, not the Front Page one too");
+  assert.match(alertsOf("pcB").at(-1).text, /front page/);
+  from(bob, "scream-draft-save", { draft: story({ id: draftId(2), actorId: "pcB" }) });
+  from(bob, "scream-draft-file", { draftId: draftId(2) });
+  from(gm, "scream-draft-return", { draftId: draftId(2), spike: true });
+  await settle();
+  assert.equal(drafts()[draftId(2)].status, "spiked");
+  assert.match(alertsOf("pcB").at(-1).text, /spiked your story/);
+  from(bob, "scream-draft-save", { draft: story({ id: draftId(2), actorId: "pcB" }) });
+  from(bob, "scream-draft-file", { draftId: draftId(2) });
+  await settle();
+  assert.equal(drafts()[draftId(2)].status, "spiked", "spiked is final");
+});
+
+test("the device copy: newer than the host's is sent once, older or locked ones are dropped", () => {
+  const rows = { a: { status: "draft", saved: 100 }, b: { status: "draft", saved: 300 }, c: { status: "filed", saved: 100 } };
+  const copies = [{ id: "a", saved: 200 }, { id: "b", saved: 200 }, { id: "c", saved: 200 }, { id: "new", saved: 50 }];
+  const { send, drop } = localSync(copies, rows);
+  assert.deepEqual(send.map(c => c.id), ["a", "new"]);
+  assert.deepEqual(drop, ["a", "b", "c", "new"]);
+  assert.ok(pcSheet({ outlet: "n54", blocks: [] }, ["board", "flickin"]).outlet === "board");
+  assert.equal(filedClip({ id: "x", actorId: "pcA", sheet: newSheet("board"), pitch: "" }, "Vex").notes, "Filed by Vex");
 });

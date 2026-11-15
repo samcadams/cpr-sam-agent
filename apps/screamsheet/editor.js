@@ -1,7 +1,8 @@
+import { canUsePhone } from "../../scripts/model/agent.js";
 import { playerCharacters } from "../../scripts/model/contacts.js";
 import { displayName } from "../../scripts/model/threads.js";
 import { store } from "../../scripts/store.js";
-import { DEPTHS, REACHES, SPINS } from "./model.js";
+import { DEPTHS, DRAFT_STATUS, EDITABLE, headlineOf, localSync, MAX_DRAFTS, OPEN_DRAFTS, pcSheet, pressOf, REACHES, SPINS } from "./model.js";
 import { activate, BLOCK_TYPES, esc, newBlock, newSheet, OUTLETS, PAPERS, renderSheet, STYLES, switchOutlet } from "./render.js";
 
 /*
@@ -13,6 +14,8 @@ import { activate, BLOCK_TYPES, esc, newBlock, newSheet, OUTLETS, PAPERS, render
  * world time. Ported from the prototype's editor.
  * Typing redraws only the preview (focus stays in the form); the form is rebuilt only when its shape
  * changes (a block added, moved or removed, a split side's kind, the desk list, the subjects).
+ * A character's desk (`openDraft`, the `pc` mode) is the same window with the sheet only: the outlets they
+ * may file to, a note to the editor, no GM field or branding; it saves itself and files with the desk.
  */
 
 export function openEditor(clipId = null) {
@@ -20,6 +23,50 @@ export function openEditor(clipId = null) {
   if (open) return open.bringToTop();
   new ClippingEditor(clipId).render(true);
 }
+
+/** A character's story (theirs, or a new one with no id). */
+export function openDraft(actorId, draftId = null) {
+  const open = Object.values(ui.windows).find(w => w instanceof ClippingEditor && draftId && w.clip.id === draftId);
+  if (open) return open.bringToTop();
+  if (!draftId && openDrafts(actorId) >= MAX_DRAFTS) return ui.notifications.warn(`${MAX_DRAFTS} stories open on your desk: bin one first.`);
+  new ClippingEditor(null, { actorId, draftId }).render(true);
+}
+
+/*
+ * The copy on this device: a character's save while no GM is online is kept in the browser and sent up
+ * (newer than the host's only) once the store is online again.
+ */
+const LOCAL = "cpr-sam-agent.screamDraft.";
+const keepLocal = copy => {
+  try { localStorage.setItem(LOCAL + copy.id, JSON.stringify(copy)); } catch { /* full or blocked */ }
+};
+export const dropLocal = id => localStorage.removeItem(LOCAL + id);
+
+/** This device's copies for characters the user owns in this world. */
+export function localCopies() {
+  const copies = [];
+  for (const key of Object.keys(localStorage).filter(k => k.startsWith(LOCAL))) {
+    try {
+      const c = JSON.parse(localStorage.getItem(key));
+      if (c?.id && game.actors.get(c.actorId)?.isOwner) copies.push(c);
+    } catch { /* not ours */ }
+  }
+  return copies;
+}
+
+export function syncLocal() {
+  const { send, drop } = localSync(localCopies(), store.apps.screamDrafts ?? {});
+  for (const draft of send) store.request("scream-draft-save", { draft }, { quiet: true });
+  drop.forEach(dropLocal);
+}
+
+const openDrafts = actorId => {
+  const rows = store.apps.screamDrafts ?? {};
+  return Object.values(rows).filter(d => d.actorId === actorId && OPEN_DRAFTS.has(d.status)).length
+    + localCopies().filter(c => c.actorId === actorId && !rows[c.id]).length;
+};
+
+const clock = ts => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 const getPath = (o, p) => p.split(".").reduce((a, k) => a?.[k], o);
 const setPath = (o, p, v) => {
@@ -37,7 +84,7 @@ function field(f, path, val) {
     case "textarea": return `<label>${esc(f.label)}<textarea ${p} rows="4">${esc(val)}</textarea></label>`;
     case "select": return `<label>${esc(f.label)}<select ${p}>${options(f.options, val)}</select></label>`;
     case "color": return `<label>${esc(f.label)}<input type="color" ${p} value="${esc(val)}"></label>`;
-    case "image": return `<label>${esc(f.label)}<span class="scream-ed-file"><input type="text" ${p} value="${esc(val)}" placeholder="path or URL"><button type="button" data-pick="${esc(path)}" title="Browse"><i class="fas fa-file-image"></i></button></span></label>`;
+    case "image": return `<label>${esc(f.label)}<span class="scream-ed-file"><input type="text" ${p} value="${esc(val)}" placeholder="path or URL">${game.user.can("FILE_BROWSE") ? `<button type="button" data-pick="${esc(path)}" title="Browse"><i class="fas fa-file-image"></i></button>` : ""}</span></label>`;
     case "side": return `<div class="scream-ed-side-pick"><label>${esc(f.label)}<select data-path="${esc(path)}.kind" data-shape>${options({ text: "Text", image: "Image" }, val?.kind)}</select></label>`
       + (val?.kind === "image" ? field({ kind: "image", label: "Image" }, `${path}.src`, val.src) : field({ kind: "textarea", label: "Text" }, `${path}.text`, val?.text)) + "</div>";
     default: return `<label>${esc(f.label)}<input type="text" ${p} value="${esc(val)}"></label>`;
@@ -45,14 +92,29 @@ function field(f, path, val) {
 }
 
 class ClippingEditor extends Application {
-  constructor(clipId) {
-    super({ id: `agent-scream-editor-${clipId ?? foundry.utils.randomID()}` });
-    const saved = clipId ? store.apps.screamClips?.[clipId] : null;
-    this.clip = saved ? foundry.utils.deepClone(saved) : {
-      id: foundry.utils.randomID(), sheet: newSheet("n54"), subjects: [], tags: [], dv: 0, reach: "public", spin: "accurate", rep: [], title: "", notes: ""
-    };
-    this.clip.rep ??= [];
-    this.clip.subjects ??= [];
+  constructor(clipId, pc = null) {
+    const id = pc ? pc.draftId ?? foundry.utils.randomID() : clipId ?? foundry.utils.randomID();
+    super({ id: `agent-scream-editor-${id}`, ...(pc ? { title: "DataPool: your desk" } : {}) });
+    this.pc = !!pc;
+    if (pc) {
+      // The host's row, or this device's copy when it is newer (or the only one).
+      const row = store.apps.screamDrafts?.[id];
+      const local = localCopies().find(c => c.id === id);
+      const from = local && (!row || (EDITABLE.has(row.status) && local.saved > (row.saved ?? 0))) ? local : row;
+      this.clip = { id, actorId: pc.actorId, pitch: from?.pitch ?? "", sheet: foundry.utils.deepClone(from?.sheet ?? pcSheet(newSheet("board"))) };
+      this.state = row?.status ?? "draft";
+      this.seen = row?.saved;
+      this.dirty = !!local && from === local;
+      this.onStore = this.onStore.bind(this);
+      Hooks.on("cpr-sam-agent.changed", this.onStore);
+    } else {
+      const saved = clipId ? store.apps.screamClips?.[clipId] : null;
+      this.clip = saved ? foundry.utils.deepClone(saved) : {
+        id, sheet: newSheet("n54"), subjects: [], tags: [], dv: 0, reach: "public", spin: "accurate", rep: [], title: "", notes: ""
+      };
+      this.clip.rep ??= [];
+      this.clip.subjects ??= [];
+    }
     this.selected = null;
     this.dragId = null;
   }
@@ -75,6 +137,14 @@ class ClippingEditor extends Application {
     return store.apps.screamClips?.[this.clip.id]?.status === "published";
   }
 
+  get actor() {
+    return game.actors.get(this.clip.actorId);
+  }
+
+  get editable() {
+    return !this.pc || EDITABLE.has(this.state);
+  }
+
   async _renderInner() {
     return $(`<div class="scream-editor">
       <div class="scream-ed-form">
@@ -89,8 +159,10 @@ class ClippingEditor extends Application {
       <div class="scream-ed-preview" data-part="out"></div>
       <footer class="scream-ed-foot">
         <button type="button" data-ed="save"><i class="fas fa-floppy-disk"></i> Save</button>
-        <button type="button" data-ed="publish" class="scream-ed-go"><i class="fas fa-paper-plane"></i> <span data-part="go"></span></button>
-        <label class="scream-ed-hours">in <input type="number" name="hours" min="0" step="0.5" value="0" aria-label="Hours of world time from now (0: now)"> h</label>
+        ${this.pc ? `<button type="button" data-ed="file" class="scream-ed-go"><i class="fas fa-paper-plane"></i> <span data-part="go"></span></button>
+        <button type="button" data-ed="withdraw"><i class="fas fa-rotate-left"></i> Withdraw</button>`
+    : `<button type="button" data-ed="publish" class="scream-ed-go"><i class="fas fa-paper-plane"></i> <span data-part="go"></span></button>
+        <label class="scream-ed-hours">in <input type="number" name="hours" min="0" step="0.5" value="0" aria-label="Hours of world time from now (0: now)"> h</label>`}
         <span class="scream-ed-status" aria-live="polite"></span>
       </footer>
     </div>`);
@@ -118,9 +190,28 @@ class ClippingEditor extends Application {
       card?.scrollIntoView({ block: "center", behavior: "smooth" });
       card?.querySelector("input,textarea")?.focus({ preventScroll: true });
     });
+    if (this.pc) {
+      root.querySelector("[data-ed=save]").addEventListener("click", () => {
+        this.dirty = true;
+        this.saveDraft();
+      });
+      root.querySelector("[data-ed=file]").addEventListener("click", () => this.file());
+      root.querySelector("[data-ed=withdraw]").addEventListener("click", () => store.request("scream-draft-withdraw", { draftId: this.clip.id }));
+      if (this.dirty) this.setStatus("Saved on this device: it syncs when a GM is online");
+      else if (this.seen) this.setStatus(`Saved ${clock(this.seen)}`);
+      return;
+    }
     root.querySelector("[data-ed=save]").addEventListener("click", () => this.save(false));
     root.querySelector("[data-ed=publish]").addEventListener("click", () => this.save(true));
     root.querySelector("input[name=hours]").addEventListener("input", () => this.drawGo());
+  }
+
+  async close(options) {
+    if (this.pc) {
+      this.saveDraft();
+      Hooks.off("cpr-sam-agent.changed", this.onStore);
+    }
+    return super.close(options);
   }
 
   setPosition(pos) {
@@ -136,17 +227,48 @@ class ClippingEditor extends Application {
     this.drawBlocks();
     this.drawGo();
     this.preview();
+    if (!this.editable) {
+      const form = this.element[0].querySelector(".scream-ed-form");
+      form.querySelectorAll("input,select,textarea,button").forEach(x => (x.disabled = true));
+      form.querySelectorAll("[draggable]").forEach(x => (x.draggable = false));
+    }
+    this.part("palette").hidden = !this.editable;
   }
 
   drawGo() {
+    if (this.pc) return this.drawFile();
     const hours = Number(this.element[0].querySelector("input[name=hours]")?.value) || 0;
     const go = this.part("go");
     if (go) go.textContent = this.published ? "Update" : hours > 0 ? "Schedule" : "Publish now";
     this.element[0].querySelector(".scream-ed-hours")?.toggleAttribute("hidden", this.published);
   }
 
+  /** A character's footer: file it (with signal), withdraw a filed one; nothing once the desk has it. */
+  drawFile() {
+    const foot = this.element[0].querySelector(".scream-ed-foot");
+    const signal = canUsePhone(this.actor);
+    const go = foot.querySelector("[data-ed=file]");
+    this.part("go").textContent = signal ? "File with the editor" : "No signal: can't file";
+    go.disabled = !signal;
+    go.hidden = foot.querySelector("[data-ed=save]").hidden = !this.editable;
+    foot.querySelector("[data-ed=withdraw]").hidden = this.state !== "filed";
+  }
+
+  /** A character's story: where it goes, a note to the editor, and the desk's answer. */
+  drawPcMeta() {
+    const row = store.apps.screamDrafts?.[this.clip.id];
+    const outlets = pressOf(this.actor, store.apps.screamCrawls?.[this.clip.actorId]);
+    const locked = { filed: "Filed: the desk has it. Withdraw it to make changes.", accepted: "Accepted: it's the editor's cut now.", published: "Published." }[this.state];
+    this.part("meta").innerHTML = `<h3>Your story <small>${esc(DRAFT_STATUS[this.state] ?? "")}</small></h3>
+      ${locked ? `<p class="scream-ed-hint">${esc(locked)}</p>` : ""}
+      ${row?.reply && ["returned", "spiked"].includes(this.state) ? `<p class="scream-ed-reply"><b>From the desk:</b> ${esc(row.reply)}</p>` : ""}
+      <label>Outlet<select data-outlet>${options(Object.fromEntries(outlets.map(k => [k, OUTLETS[k].label])), this.sheet.outlet)}</select></label>
+      <label>Note to the editor (optional)<textarea data-path="pitch" rows="2" maxlength="1000" placeholder="Sources, angle, what you want out of it">${esc(this.clip.pitch)}</textarea></label>`;
+  }
+
   /** The clipping itself: what it is to the crawl, who it's about. */
   drawMeta() {
+    if (this.pc) return this.drawPcMeta();
     const c = this.clip;
     const pcs = new Set(playerCharacters().map(a => a.id));
     const actors = [...playerCharacters(), ...game.actors.filter(a => !pcs.has(a.id) && a.type !== "container")];
@@ -179,20 +301,20 @@ class ClippingEditor extends Application {
     const m = this.sheet.masthead;
     const br = m.brand;
     const layout = (OUTLETS[this.sheet.outlet] ?? OUTLETS.custom).layout;
-    this.part("mast").innerHTML = `<div class="scream-ed-grid">${field({ label: "Clock" }, "sheet.masthead.clock", m.clock)}
+    this.part("mast").innerHTML = `<div class="scream-ed-grid">${this.pc ? "" : field({ label: "Clock" }, "sheet.masthead.clock", m.clock)}
       ${layout !== "tabloid" ? `<label>${layout === "board" ? "Section" : "Active desk"}<select data-path="sheet.masthead.desk">${br.desks.map(d => `<option${d === m.desk ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>` : "<span></span>"}</div>
       ${field({ label: "Breaking ticker (optional)" }, "sheet.masthead.ticker", m.ticker)}
       <div class="scream-ed-grid">${field({ kind: "select", label: "Body columns", options: { 1: "One column", 2: "Two columns", 3: "Three columns" } }, "sheet.masthead.columns", String(m.columns))}
       ${field({ kind: "select", label: "Paper", options: PAPERS }, "sheet.masthead.paper", m.paper)}</div>
-      ${layout === "desks" ? field({ kind: "select", label: "Masthead style", options: Object.fromEntries(Object.entries(STYLES).map(([k, s]) => [k, s.label])) }, "sheet.masthead.brand.style", br.style) : ""}
+      ${layout === "desks" && !this.pc ? field({ kind: "select", label: "Masthead style", options: Object.fromEntries(Object.entries(STYLES).map(([k, s]) => [k, s.label])) }, "sheet.masthead.brand.style", br.style) : ""}
       ${field({ kind: "image", label: "Background image (lies over the paper, text on top)" }, "sheet.background", this.sheet.background)}
-      <details><summary>Branding</summary>
+      ${this.pc ? "" : `<details><summary>Branding</summary>
         <div class="scream-ed-grid">${field({ label: "Outlet name" }, "sheet.masthead.brand.name", br.name)}${field({ label: "Tagline" }, "sheet.masthead.brand.tagline", br.tagline)}
         ${field({ kind: "color", label: "Accent" }, "sheet.masthead.brand.accent", br.accent)}${field({ kind: "color", label: "Header background" }, "sheet.masthead.brand.headerBg", br.headerBg)}
         ${field({ kind: "color", label: "Header text" }, "sheet.masthead.brand.headerText", br.headerText)}${field({ kind: "image", label: "Logo" }, "sheet.masthead.brand.logo", br.logo)}</div>
         <label>Desks (comma separated)<input type="text" data-path="sheet.masthead.brand.desks" data-list data-desks value="${esc(br.desks.join(", "))}"></label>
         <label class="scream-ed-check"><input type="checkbox" data-path="sheet.masthead.brand.showNav"${br.showNav ? " checked" : ""}> Show the desk tabs</label>
-      </details>
+      </details>`}
       <label class="scream-ed-check"><input type="checkbox" data-path="sheet.masthead.credit"${m.credit ? " checked" : ""}> Credit line</label>`;
   }
 
@@ -234,6 +356,7 @@ class ClippingEditor extends Application {
     if ("shape" in t.dataset) this.drawBlocks();
     if (path === "dv") this.drawMeta();
     this.preview();
+    this.touch();
   }
 
   onChange(e) {
@@ -243,6 +366,7 @@ class ClippingEditor extends Application {
       this.clip.sheet = switchOutlet(this.sheet, t.value);
       this.drawMast();
       this.preview();
+      this.touch();
     }
     if ("subject" in t.dataset && t.value.trim()) {
       const name = t.value.trim();
@@ -271,6 +395,7 @@ class ClippingEditor extends Application {
           const input = this.element[0].querySelector(`input[data-path="${CSS.escape(path)}"]`);
           if (input) input.value = file;
           this.preview();
+          this.touch();
         }
       }).render(true);
     }
@@ -281,7 +406,7 @@ class ClippingEditor extends Application {
       this.drawBlocks();
       this.preview();
       this.element[0].querySelector(`.scream-ed-block[data-id="${CSS.escape(block.id)}"]`)?.scrollIntoView({ block: "center" });
-      return;
+      return this.touch(true);
     }
     if (el.dataset.move) {
       const B = this.sheet.blocks;
@@ -295,6 +420,7 @@ class ClippingEditor extends Application {
       })[el.dataset.move]();
       this.drawBlocks();
       this.preview();
+      this.touch(true);
     }
   }
 
@@ -328,11 +454,62 @@ class ClippingEditor extends Application {
       this.dragId = null;
       this.drawBlocks();
       this.preview();
+      this.touch(true);
     });
     list.addEventListener("dragend", () => {
       this.dragId = null;
       clear();
     });
+  }
+
+  /** A character's edit: saved 3 s after the last keystroke, at once for a block added, moved or removed. */
+  touch(now = false) {
+    if (!this.pc) return;
+    clearTimeout(this.timer);
+    this.dirty = true;
+    if (now) this.saveDraft();
+    else this.timer = setTimeout(() => this.saveDraft(), 3000);
+  }
+
+  setStatus(text) {
+    const status = this.element?.[0]?.querySelector(".scream-ed-status");
+    if (status) status.textContent = text;
+  }
+
+  /** To the host (its row's new `saved` says it's done), or this device while no GM is online. */
+  saveDraft() {
+    clearTimeout(this.timer);
+    if (!this.dirty || !this.editable) return;
+    this.dirty = false;
+    const draft = { id: this.clip.id, actorId: this.clip.actorId, sheet: this.sheet, pitch: this.clip.pitch };
+    if (store.request("scream-draft-save", { draft }, { quiet: true })) {
+      dropLocal(draft.id);
+      return this.setStatus("Saving…");
+    }
+    keepLocal({ ...draft, saved: Date.now() });
+    Hooks.callAll("cpr-sam-agent.screamLocal"); // My Desk lists it (client.js)
+    this.setStatus("Saved on this device: it syncs when a GM is online");
+  }
+
+  file() {
+    if (!headlineOf(this.sheet)) return ui.notifications.warn("Give it a headline first.");
+    this.dirty = true;
+    this.saveDraft();
+    if (store.request("scream-draft-file", { draftId: this.clip.id })) this.close();
+  }
+
+  /** The row changed on the host: saved, filed, sent back, accepted… */
+  onStore() {
+    const row = store.apps.screamDrafts?.[this.clip.id];
+    if (!row || !this.rendered) return;
+    if (row.saved !== this.seen) {
+      this.seen = row.saved;
+      this.setStatus(`Saved ${clock(row.saved)}`);
+    }
+    if (row.status === this.state) return;
+    if (!this.editable) Object.assign(this.clip, { sheet: foundry.utils.deepClone(row.sheet), pitch: row.pitch ?? "" });
+    this.state = row.status;
+    this.redraw();
   }
 
   save(publish) {

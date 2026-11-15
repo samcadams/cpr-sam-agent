@@ -11,30 +11,74 @@ import { anthropicOn } from "../../scripts/model/features.js";
 import { addSpend, aiSettings, overCap } from "../alex/page.js";
 import { reputationOf } from "../garden/model.js";
 import { fieldsDialog } from "../../scripts/ui/dialogs/forms.js";
-import { activeTerms, clipRow, DEPTHS, DESK, REACHES, screamsheetPool, SOURCES, SPINS, watchTerms } from "./model.js";
+import {
+  activeTerms, clipRow, credibilityOf, DEPTHS, DESK, DRAFT_STATUS, EDITABLE, MAX_DRAFTS, mediaRole, OPEN_DRAFTS, REACHES, screamsheetPool, SOURCES, SPINS, watchTerms
+} from "./model.js";
 import { clipRequest, clipSheet, clipTags, runClip } from "./ai.js";
-import { OUTLETS, sheetText } from "./render.js";
-import { openEditor } from "./editor.js";
+import { OUTLETS, sheetText, summary } from "./render.js";
+import { dropLocal, localCopies, openDraft, openEditor } from "./editor.js";
 import { openReader } from "./reader.js";
 
 /*
  * Phone page: DataPool (see apps/screamsheet/model.js). Players: the Front Page (public headlines) and My
  * Crawl: what their Agent pulled about them (unread marked), what it watches for (the automatic terms,
- * which a tap mutes; what they added in "Look for something", which a tap drops) and the deep crawl.
- * A clipping opens in its own window, page sized (apps/screamsheet/reader.js).
- * The GM Phone is the desk: deep crawls to confirm, suggested clippings, drafts, scheduled, journal
- * entries prepared as screamsheets, and what's out. Writing and editing happen in the editor window
- * (apps/screamsheet/editor.js).
+ * which a tap mutes; what they added in "Monitor for something", which a tap drops) and the deep crawl.
+ * A clipping opens in its own window, page sized (apps/screamsheet/reader.js). My Desk: the stories the
+ * character writes (editor.js `openDraft`) and files with the GM, and what the desk did with them.
+ * The GM Phone is the desk: deep crawls to confirm, stories characters filed, suggested clippings, drafts,
+ * scheduled, journal entries prepared as screamsheets, what's out, and the Media PCs' press passes. Writing and
+ * editing happen in the editor window (apps/screamsheet/editor.js).
  * Methods, click actions (data-action), inputs and dropdowns are installed onto AgentPhone.
  */
 
-const TABS = { crawl: "My Crawl", front: "Front Page" };
+const TABS = { crawl: "My Crawl", front: "Front Page", desk: "My Desk" };
 const GM_TABS = { desk: "Desk", front: "Published" };
 
 /** Drafts the module made (the rest are the GM's own or a macro's). */
-const SUGGESTED = new Set(["rep", "garden", "journal"]);
+const SUGGESTED = new Set(["rep", "garden", "journal", "pc"]);
 
 const newest = (a, b) => (b.pub ?? b.ts ?? 0) - (a.pub ?? a.ts ?? 0);
+
+const clock = ts => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** The outlets a press pass can add (the board is everyone's; custom has no brand to file under). */
+const PRESS = Object.keys(OUTLETS).filter(k => k !== "board" && k !== "custom");
+
+/** A character's stories: the host's rows and this device's copies (newer, or never synced). */
+function storiesOf(actorId) {
+  const rows = Object.values(store.apps.screamDrafts ?? {}).filter(d => d.actorId === actorId);
+  const local = new Map(localCopies().filter(c => c.actorId === actorId).map(c => [c.id, c]));
+  const list = rows.map(d => {
+    const copy = local.get(d.id);
+    local.delete(d.id);
+    return copy && EDITABLE.has(d.status) && copy.saved > (d.saved ?? 0) ? { ...d, ...copy, local: true } : d;
+  });
+  for (const c of local.values()) list.push({ ...c, status: "draft", local: true });
+  return list.sort((a, b) => (b.saved ?? b.ts ?? 0) - (a.saved ?? a.ts ?? 0));
+}
+
+/** The stories characters filed, oldest first (the phone's desk and the Director). */
+export function filedStories() {
+  return Object.values(store.apps.screamDrafts ?? {}).filter(d => d.status === "filed").sort((a, b) => (a.filed ?? 0) - (b.filed ?? 0)).map(d => {
+    const actor = game.actors.get(d.actorId);
+    const s = summary(d.sheet);
+    return {
+      id: d.id, author: actor ? displayName(actor) : "Someone", outlet: s.outlet, headline: s.headline, snippet: s.snippet, pitch: d.pitch ?? "",
+      filed: d.filed ? clock(d.filed) : "", credibility: credibilityOf(actor)
+    };
+  });
+}
+
+/** The Media PCs and the outlets each may file to (the board always). */
+export function pressPasses() {
+  return playerCharacters().filter(mediaRole).map(actor => {
+    const press = new Set(store.apps.screamCrawls?.[actor.id]?.press ?? []);
+    return {
+      actorId: actor.id, name: displayName(actor), rank: credibilityOf(actor),
+      outlets: [{ key: "board", label: OUTLETS.board.label, on: true, fixed: true }, ...PRESS.map(key => ({ key, label: OUTLETS[key].label, on: press.has(key) }))]
+    };
+  });
+}
 
 const handleOf = actor => Object.values(store.garden?.accounts ?? {}).find(a => a.actorId === actor.id && a.kind === "pc")?.handle ?? null;
 const crewsOf = actor => (hqApi()?.crewHQsOf ? hqApi().crewHQsOf(actor).map(e => e.name) : []);
@@ -110,12 +154,12 @@ export const actions = {
       store.request("scream-terms", { actorId: actor.id, extra: drop(row.extra), aliases: drop(row.aliases) });
     }
   },
-  /** "Look for something": one thing to watch for, and whether it's a name the character goes by. */
+  /** "Monitor for something": one thing to watch for, and whether it's a name the character goes by. */
   async "scream-look"() {
     const actor = this.screamSubject();
     if (!actor) return;
     const asked = await fieldsDialog({
-      title: "DataPool: look for something",
+      title: "DataPool: monitor for something",
       fields: [
         { name: "term", label: "Look for", placeholder: "A fixer, a gang, a corp, a place…" },
         { name: "kind", label: "It's", type: "select", value: "extra", options: [
@@ -146,7 +190,54 @@ export const actions = {
     }
   },
 
+  /** My Desk: write a story (no id) or open one. */
+  "scream-story"({ id }) {
+    const actor = this.screamSubject();
+    if (actor) openDraft(actor.id, id || null);
+  },
+  "scream-story-bin"({ id }) {
+    const row = store.apps.screamDrafts?.[id];
+    Dialog.confirm({
+      title: "DataPool",
+      content: "<p>Bin this story? It can't be brought back.</p>",
+      yes: () => {
+        dropLocal(id);
+        if (row) store.request("scream-draft-delete", { draftId: id });
+        else this.render();
+      }
+    });
+  },
+
   /* ---------- GM ---------- */
+  "scream-filed-read"({ id }) {
+    openReader(id, { draft: true });
+  },
+  /** Onto the desk as a draft clipping with an id picked here, and the editor opens on it once it's in. */
+  async "scream-filed-accept"({ id }) {
+    const clipId = foundry.utils.randomID();
+    if (!store.request("scream-draft-accept", { draftId: id, clipId })) return;
+    for (let i = 0; i < 25 && !store.apps.screamClips?.[clipId]; i++) await new Promise(r => setTimeout(r, 200));
+    if (store.apps.screamClips?.[clipId]) openEditor(clipId);
+  },
+  async "scream-filed-return"({ id, spike }) {
+    const draft = store.apps.screamDrafts?.[id];
+    if (!draft) return;
+    const kill = spike === "true";
+    const asked = await fieldsDialog({
+      title: `${kill ? "Spike" : "Send back"}: "${summary(draft.sheet).headline}"`,
+      fields: [{ name: "note", label: "Note to the author", type: "textarea", rows: 3, placeholder: kill ? "Optional: why it won't run" : "What to change before you'll take it" }],
+      label: kill ? "Spike it" : "Send it back",
+      note: kill ? "A spiked story is final: the author can only bin it." : "The author can change it and file it again."
+    });
+    if (asked) store.request("scream-draft-return", { draftId: id, note: asked.note.trim(), spike: kill });
+  },
+  /** Press passes: tick an outlet a Media PC may file to (the board is everyone's). */
+  "scream-press"({ actor, outlet }) {
+    const press = new Set(store.apps.screamCrawls?.[actor]?.press ?? []);
+    if (press.has(outlet)) press.delete(outlet);
+    else press.add(outlet);
+    store.request("scream-press", { actorId: actor, outlets: [...press] });
+  },
   "scream-write"() {
     openEditor(null);
   },
@@ -280,9 +371,10 @@ export const methods = {
     const terms = termsOf(actor);
     const deep = row.deep ? { ...row.deep, review: row.deep.status === "review", done: row.deep.status === "done", nothing: row.deep.status === "done" && !row.deep.n } : null;
     const offline = !canUsePhone(actor);
+    const stories = storiesOf(actor.id);
     return {
       bar, gm: false,
-      tabs: this._screamTabs(TABS, tab, { crawl: unread }),
+      tabs: this._screamTabs(TABS, tab, { crawl: unread, desk: stories.filter(d => d.status === "returned").length }),
       tab: { [tab]: true },
       offline, last: row.last ?? null,
       watching: activeTerms(terms).join(", "),
@@ -292,7 +384,17 @@ export const methods = {
       terms: terms.map(t => ({ ...t, auto: String(t.auto), icon: { name: "fa-user", handle: "fa-at", crew: "fa-users", alias: "fa-mask", extra: "fa-magnifying-glass" }[t.kind] })),
       deep,
       canDeep: !offline && !deep?.review,
-      bonus: librarySearchBase(actor, hasAddon(store.apps.installs, actor.id, BIG_SAAI)).bonus
+      bonus: librarySearchBase(actor, hasAddon(store.apps.installs, actor.id, BIG_SAAI)).bonus,
+      stories: stories.map(d => {
+        const s = summary(d.sheet);
+        return {
+          id: d.id, headline: s.headline, outlet: s.outlet, status: d.status, label: DRAFT_STATUS[d.status] ?? d.status,
+          reply: ["returned", "spiked"].includes(d.status) ? d.reply ?? "" : "", when: d.saved ? clock(d.saved) : "", local: !!d.local,
+          canBin: ["draft", "returned", "spiked"].includes(d.status)
+        };
+      }),
+      canWrite: stories.filter(d => OPEN_DRAFTS.has(d.status)).length < MAX_DRAFTS,
+      maxDrafts: MAX_DRAFTS
     };
   },
 
@@ -326,12 +428,15 @@ export const methods = {
       others: this._screamOthers(actor.id, published.filter(c => !(r.found ?? []).includes(c.id) && !(c.actorIds ?? []).includes(actor.id)))
     }));
     const made = new Set(desk.journal ?? []);
+    const filed = filedStories();
     return {
       bar, gm: true, anthropic,
       writing: !!this.screamAi?.new?.busy,
-      tabs: this._screamTabs(GM_TABS, tab, { desk: deep.length }),
+      tabs: this._screamTabs(GM_TABS, tab, { desk: deep.length + filed.length }),
       tab: { [tab]: true },
       deep,
+      filed,
+      press: pressPasses(),
       suggested: drafts.filter(c => SUGGESTED.has(c.source?.kind)).map(row),
       drafts: drafts.filter(c => !SUGGESTED.has(c.source?.kind)).map(row),
       scheduled: clips.filter(c => c.status === "scheduled").sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map(row),

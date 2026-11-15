@@ -2,11 +2,14 @@
  * DataPool (id "screamsheet"): the GM writes a clipping in the desk's editor and publishes it; the player's
  * Front Page and My Crawl get it (with the badge), and the reader opens it page sized. A crew clipping
  * about a crewmate reaches the player through the crew's name, while drafts, buried clippings and the GM's
- * fields stay off their phone. My Crawl's "Look for something" adds a term or an alias, a tap drops it. A deep crawl
- * ("Send your Agent digging deeper") is the sheet's Library Search; the GM confirms what it finds. The reader's
+ * fields stay off their phone. My Crawl's "Monitor for something" adds a term or an alias, a tap drops it. A deep crawl
+ * ("Deep Search") is the sheet's Library Search; the GM confirms what it finds. The reader's
  * "Send to…" opens a contact's conversation with the clipping typed in.
  * A Reputation event on a sheet becomes a suggested clipping on the desk. Claude drafts and redrafts on the desk
- * (Anthropic's API stubbed in the page: no key, no cost).
+ * (Anthropic's API stubbed in the page: no key, no cost). My Desk: a Media character with a press pass writes a story,
+ * closes and reopens it (autosaved) and files it; another character's story never reaches them; the GM sends it back,
+ * then accepts and publishes it, and the author gets the alert and the clipping. Written with no host, it saves on
+ * the device and syncs when one is back.
  */
 
 import { check, same, test } from "./lib.mjs";
@@ -110,6 +113,11 @@ test("a crewmate's clipping reaches the player through the crew; drafts, buried 
 test("a deep crawl: the sheet's Library Search, the GM confirms, the player gets what it found", async ({ gm, pl, pc, tag, prefix }) => {
   await ready(gm, pc, prefix);
   const id = await gm.run(async a => {
+    // The sheet roll needs the skill item: a bare lane character borrows it from a full one (a core item,
+    // which the system only adds as a migration).
+    const library = x => x.items.find(i => i.type === "skill" && /^library search$/i.test(i.name));
+    const actor = game.actors.get(a.pc);
+    if (!library(actor)) await actor.createEmbeddedDocuments("Item", [library(game.actors.find(x => x.type === "character" && library(x))).toObject()], { cprIsMigrating: true });
     const id = await api.screamsheet.publish({ headline: `${a.tag} scrubbed`, body: `${a.name} paid somebody off.`, dv: 13 });
     // An earlier run's crawl still waiting: confirm it empty first.
     if (store.apps.screamCrawls?.[a.pc]?.deep?.status === "review") store.request("scream-resolve", { actorId: a.pc, clipIds: [] });
@@ -121,7 +129,7 @@ test("a deep crawl: the sheet's Library Search, the GM confirms, the player gets
     const dig = await until(() => el('[data-action="scream-deep"]'), "the dig button on My Crawl");
     return { watch: !!el('.agent-tab[data-tab="watch"]'), dig: dig.textContent.trim(), time: !!el(".agent-scream .agent-dropdown") };
   });
-  same(ui, { watch: false, dig: "Send your Agent digging deeper", time: false }, "no Watchlist tab; the dig button on My Crawl, no time to pick");
+  same(ui, { watch: false, dig: "Deep Search", time: false }, "no Watchlist tab; the dig button on My Crawl, no time to pick");
   await pl.run(async () => {
     await tap('[data-action="scream-deep"]');
     const d = await dialog("Library Search");
@@ -144,14 +152,14 @@ test("a deep crawl: the sheet's Library Search, the GM confirms, the player gets
   check(got, "the confirmed clipping reaches the player");
 });
 
-test("My Crawl: Look for something adds a term or an alias, a tap drops it", async ({ gm, pl, pc, tag, prefix }) => {
+test("My Crawl: Monitor for something adds a term or an alias, a tap drops it", async ({ gm, pl, pc, tag, prefix }) => {
   await ready(gm, pc, prefix);
   await open(pl, "crawl");
   const out = await pl.run(async a => {
     const chip = t => els(".agent-scream-chip").find(c => c.dataset.term === t);
     const look = async (term, kind) => {
       await tap('[data-action="scream-look"]');
-      const d = await dialog("look for something");
+      const d = await dialog("monitor for something");
       inDialog(d, "[name=term]", term);
       inDialog(d, "[name=kind]", kind);
       await press(d, "Watch for it");
@@ -261,3 +269,171 @@ test("Draft with Claude: the outlet's voice and the spin go out, a draft comes b
   check(!out.body.includes("\u2014") && out.body.startsWith("Witnesses, three of them, saw it."), "em dashes are taken out");
   check(/Invented the witnesses/.test(out.notes), "Claude's note for the GM is in the clipping's notes");
 }, { player: false });
+
+/** The lane's character as a Media PC (Credibility 4) with a press pass for Flick's blog, ticked on the GM's desk. */
+const media = async (gm, pc, prefix) => {
+  await ready(gm, pc, prefix);
+  return gm.run(async a => {
+    const actor = game.actors.get(a.pc);
+    if (!actor.items.some(i => i.type === "role" && /^media/i.test(i.name))) await actor.createEmbeddedDocuments("Item", [{ name: "Media", type: "role", system: { rank: 4 } }]);
+    await go("screamsheet");
+    const chip = () => el(`[data-action="scream-press"][data-actor="${a.pc}"][data-outlet="flickin"]`);
+    if ((await until(chip, "the press pass on the desk")).getAttribute("aria-pressed") !== "true") hit(chip());
+    await until(() => store.apps.screamCrawls?.[a.pc]?.press?.includes("flickin") && chip()?.getAttribute("aria-pressed") === "true", "Flick's blog ticked");
+  }, { pc: pc.id });
+};
+
+/** In the player's page: type into the character's open editor. */
+const write = (pl, fields) => pl.run(async a => {
+  const w = await until(() => document.querySelector("[id^=agent-scream-editor]"), "the editor");
+  for (const [sel, v] of Object.entries(a.fields)) {
+    const f = await until(() => w.querySelector(sel), sel);
+    f.value = v;
+    f.dispatchEvent(new Event("input", { bubbles: true }));
+    f.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  return w.id.replace("agent-scream-editor-", "");
+}, { fields });
+
+test("My Desk: a Media character writes, closes, reopens (autosaved) and files; another character's story never reaches them", async ({ gm, pl, pc, tag, prefix }) => {
+  await media(gm, pc, prefix);
+  const { mate } = await ready(gm, pc, prefix);
+  const headline = `${tag} what the underpool won't say`;
+  const other = await gm.run(async a => {
+    const id = foundry.utils.randomID();
+    store.request("scream-draft-save", { draft: { id, actorId: a.mate, sheet: { outlet: "board", blocks: [{ type: "headline", text: `${a.tag} not yours` }] } } });
+    await until(() => store.apps.screamDrafts?.[id], "the crewmate's story on the host");
+    return id;
+  }, { mate, tag });
+  await open(pl, "desk");
+  const first = await pl.run(async () => {
+    await tap('[data-action="scream-story"]:not([data-id])');
+    const w = await until(() => document.querySelector("[id^=agent-scream-editor]"), "the editor");
+    return {
+      outlets: [...w.querySelectorAll("[data-outlet] option")].map(o => o.value),
+      gmParts: ["[data-ed=publish]", 'input[name=hours]', "[data-path=dv]", "[data-path=title]", "[data-path=notes]"].filter(s => w.querySelector(s)),
+      file: w.querySelector("[data-ed=file]")?.textContent.trim()
+    };
+  });
+  same(first.outlets, ["board", "flickin"], "a Media character files to the board and the outlets ticked for them");
+  same(first.gmParts, [], "no publish, schedule, depth, title or GM notes in the character's editor");
+  same(first.file, "File with the editor", "the button files it");
+  const id = await write(pl, { "[data-outlet]": "flickin", '[data-path="sheet.blocks.0.text"]': headline, '[data-path="sheet.blocks.2.text"]': "Somebody paid to keep it quiet.", '[data-path="pitch"]': "I have the footage." });
+  const saved = await pl.run(async a => {
+    const w = document.getElementById(`agent-scream-editor-${a.id}`);
+    await until(() => /^Saved \d/.test(w.querySelector(".scream-ed-status")?.textContent ?? ""), "Saved HH:MM after the autosave", 10000);
+    w.querySelector(".header-button.close")?.click();
+    await until(() => !document.getElementById(`agent-scream-editor-${a.id}`), "the editor closed");
+    const row = await until(() => els(".agent-scream-story").find(r => r.textContent.includes(a.headline)), "the story on My Desk");
+    hit(row.querySelector('[data-action="scream-story"]'));
+    const again = await until(() => document.getElementById(`agent-scream-editor-${a.id}`), "the editor again");
+    const back = { headline: again.querySelector('[data-path="sheet.blocks.0.text"]').value, pitch: again.querySelector('[data-path="pitch"]').value, outlet: again.querySelector("[data-outlet]").value };
+    again.querySelector("[data-ed=file]").click();
+    await until(() => !document.getElementById(`agent-scream-editor-${a.id}`) && store.apps.screamDrafts?.[a.id]?.status === "filed", "filed");
+    await until(() => els(".agent-scream-story .agent-scream-status").some(s => s.dataset.status === "filed"), "the Filed chip");
+    return { back, theirs: !!store.apps.screamDrafts?.[a.other], ids: Object.values(store.apps.screamDrafts).map(d => d.actorId).filter(x => x !== a.pc) };
+  }, { id, headline, other, pc: pc.id });
+  same(saved.back, { headline, pitch: "I have the footage.", outlet: "flickin" }, "reopened, the story is as it was left");
+  same([saved.theirs, saved.ids], [false, []], "the player's client has only their own character's stories");
+  const desk = await gm.run(async a => {
+    await go("screamsheet");
+    const card = await until(() => els(".agent-scream-filed").find(c => c.textContent.includes(a.headline)), "the story under Filed");
+    return { pitch: card.querySelector(".agent-scream-pitch")?.textContent, guide: /Credibility 4 \(Media\)/.test(card.textContent), badge: Number(el('.agent-tab[data-tab="desk"] .agent-tab-count')?.textContent) || 0 };
+  }, { headline });
+  same(desk.pitch, "I have the footage.", "the desk shows the note to the editor");
+  check(desk.guide && desk.badge >= 1, "with the author's Credibility as guidance, counted on the Desk tab");
+});
+
+test("My Desk: the GM sends a story back with a note, then accepts it and publishes; the author's alert and My Crawl", async ({ gm, pl, pc, tag, prefix }) => {
+  await media(gm, pc, prefix);
+  const headline = `${tag} the footage nobody ran`;
+  await open(pl, "desk");
+  await pl.run(async () => tap('[data-action="scream-story"]:not([data-id])'));
+  const id = await write(pl, { '[data-path="sheet.blocks.0.text"]': headline, '[data-path="sheet.blocks.2.text"]': "Lazarus was there." });
+  await pl.run(async a => {
+    document.getElementById(`agent-scream-editor-${a.id}`).querySelector("[data-ed=file]").click();
+    await until(() => store.apps.screamDrafts?.[a.id]?.status === "filed", "filed");
+  }, { id });
+  await gm.run(async a => {
+    await go("screamsheet");
+    await tap(`[data-action="scream-filed-return"][data-id="${a.id}"][data-spike="false"]`);
+    const d = await dialog("Send back");
+    inDialog(d, "[name=note]", "Name a source.");
+    await press(d, "Send it back");
+    await until(() => store.apps.screamDrafts[a.id]?.status === "returned", "sent back");
+  }, { id });
+  const back = await pl.run(async a => {
+    const row = await until(() => els(".agent-scream-story").find(r => r.textContent.includes(a.headline) && r.querySelector('[data-status="returned"]')), "Sent back on My Desk");
+    const out = { reply: row.querySelector(".agent-scream-pitch")?.textContent.trim(), badge: Number(el('.agent-tab[data-tab="desk"] .agent-tab-count')?.textContent) || 0 };
+    hit(row.querySelector('[data-action="scream-story"]'));
+    const w = await until(() => document.getElementById(`agent-scream-editor-${a.id}`), "the editor");
+    out.note = w.querySelector(".scream-ed-reply")?.textContent ?? "";
+    const p = w.querySelector('[data-path="sheet.blocks.2.text"]');
+    p.value = "Lazarus was there, says a medtech.";
+    p.dispatchEvent(new Event("input", { bubbles: true }));
+    w.querySelector("[data-ed=file]").click();
+    await until(() => store.apps.screamDrafts[a.id]?.status === "filed", "filed again");
+    return out;
+  }, { id, headline });
+  same(back.reply, "From the desk: Name a source.", "My Desk shows the desk's note");
+  check(back.badge >= 1 && back.note.includes("Name a source."), "the tab counts it and the editor shows the note on top");
+  const clip = await gm.run(async a => {
+    await go("screamsheet");
+    await tap(`[data-action="scream-filed-accept"][data-id="${a.id}"]`);
+    const w = await until(() => [...document.querySelectorAll("[id^=agent-scream-editor]")].find(x => store.apps.screamClips[x.id.replace("agent-scream-editor-", "")]?.source?.ref === a.id), "the GM's editor on the accepted story");
+    const clipId = w.id.replace("agent-scream-editor-", "");
+    const made = store.apps.screamClips[clipId];
+    const dv = w.querySelector("[data-path=dv]");
+    if (dv) { dv.value = "0"; dv.dispatchEvent(new Event("change", { bubbles: true })); }
+    w.querySelector("[data-ed=publish]").click();
+    await until(() => store.apps.screamClips[clipId]?.status === "published", "published");
+    return { clipId, source: made.source.kind, notes: made.notes, body: made.sheet.blocks.find(b => b.type === "paragraph")?.text, row: store.apps.screamDrafts[a.id].status };
+  }, { id });
+  same([clip.source, clip.row], ["pc", "published"], "accepted as a pc clipping; the author's row is published");
+  check(clip.body.includes("says a medtech") && /Filed by/.test(clip.notes), "the refiled text, with the filing in the GM's notes");
+  const got = await pl.run(async a => {
+    await until(() => store.apps.screamClips?.[a.clipId]?.actorIds?.includes(a.pc), "the clipping pulled for the author");
+    const alert = await until(() => Object.values(store.apps.alerts ?? {}).find(x => x.actorId === a.pc && x.text.includes(a.headline) && /^Your story is on the Pool/.test(x.text)), "the author's alert");
+    return !!alert;
+  }, { clipId: clip.clipId, pc: pc.id, headline });
+  await open(pl, "crawl");
+  const row = await pl.run(async a => !!await until(() => els(".agent-scream-row").find(r => r.dataset.id === a.clipId), "the clipping on My Crawl"), { clipId: clip.clipId });
+  same({ alert: got, row }, { alert: true, row: true }, "the author gets the alert and the clipping in My Crawl");
+});
+
+test("My Desk: written with no host, a story saves on the device and syncs when a GM is back", async ({ gm, pl, pc, tag, prefix }) => {
+  await ready(gm, pc, prefix);
+  const headline = `${tag} written in the dark`;
+  await open(pl, "desk");
+  const out = await pl.run(async a => {
+    // No GM online, as far as this client knows (the host still runs: nothing is sent while it's out).
+    const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(store), "online");
+    Object.defineProperty(store, "online", { get: () => false, configurable: true });
+    let id;
+    try {
+      await tap('[data-action="scream-story"]:not([data-id])');
+      const w = await until(() => document.querySelector("[id^=agent-scream-editor]"), "the editor");
+      id = w.id.replace("agent-scream-editor-", "");
+      const h = w.querySelector('[data-path="sheet.blocks.0.text"]');
+      h.value = a.headline;
+      h.dispatchEvent(new Event("input", { bubbles: true }));
+      w.querySelector("[data-ed=save]").click();
+      const status = await until(() => /on this device/.test(w.querySelector(".scream-ed-status")?.textContent ?? "") && w.querySelector(".scream-ed-status").textContent, "Saved on this device");
+      w.querySelector(".header-button.close")?.click();
+      const local = !!localStorage.getItem(`cpr-sam-agent.screamDraft.${id}`);
+      const row = await until(() => els(".agent-scream-story").find(r => r.textContent.includes(a.headline)), "the story on My Desk");
+      return { id, status, local, onDevice: /on this device/.test(row.textContent), host: !!store.apps.screamDrafts?.[id] };
+    } finally {
+      delete store.online;
+      if (!desc) throw new Error("store.online getter not found");
+      Hooks.callAll("cpr-sam-agent.changed", { all: true });
+    }
+  }, { headline });
+  check(/syncs when a GM is online/.test(out.status), "the editor says it saved on the device");
+  same([out.local, out.onDevice, out.host], [true, true, false], "kept on the device, shown on My Desk, not on the host");
+  const synced = await pl.run(async a => {
+    await until(() => store.apps.screamDrafts?.[a.id]?.sheet?.blocks?.[0]?.text === a.headline, "the story on the host", 10000);
+    return !localStorage.getItem(`cpr-sam-agent.screamDraft.${a.id}`);
+  }, { id: out.id, headline });
+  check(synced, "once a GM is back the story syncs up and the device's copy is dropped");
+});

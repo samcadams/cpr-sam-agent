@@ -618,25 +618,39 @@ function screamPageHtml(director, d) {
       ${x.others ? `<label class="director-setting"><span>You also find</span>${select(x.others, "You also find")}</label>` : ""}
       <div class="director-toolbar">${phoneBtn("scream-resolve", "Confirm", { data: { actor: x.actorId }, icon: "fa-check", cls: "primary" })}</div>
     </article>`).join("");
+  const filed = d.filed.map(f => `<article class="director-order pending">
+      <header><span class="director-tag">${esc(f.outlet)} · filed by ${esc(f.author)}${f.filed ? ` at ${esc(f.filed)}` : ""}</span></header>
+      <strong>${esc(f.headline)}</strong>
+      ${f.snippet ? `<p class="director-sub">${esc(f.snippet)}</p>` : ""}${f.pitch ? `<p class="director-note">${esc(f.pitch)}</p>` : ""}
+      ${f.credibility != null ? `<p class="director-sub"><i>Credibility ${f.credibility} (Media): guidance only. Higher ranks reach further and are believed more; you set depth and reach.</i></p>` : ""}
+      <div class="director-toolbar">${phoneBtn("scream-filed-read", "Read", { data: { id: f.id }, icon: "fa-book-open" })}
+        ${phoneBtn("scream-filed-accept", "Accept to desk", { data: { id: f.id }, icon: "fa-check", cls: "primary" })}
+        ${phoneBtn("scream-filed-return", "Send back", { data: { id: f.id, spike: "false" }, icon: "fa-reply" })}
+        ${phoneBtn("scream-filed-return", "Spike", { data: { id: f.id, spike: "true" }, icon: "fa-ban", cls: "danger" })}</div>
+    </article>`).join("");
+  const press = d.press.length ? label("Press passes") + listOf(d.press.map(p => row({
+    main: `<strong>${esc(p.name)}</strong>${p.rank ? ` <small>Credibility ${p.rank}</small>` : ""}`,
+    tools: p.outlets.filter(o => !o.fixed).map(o => phoneBtn("scream-press", o.label, { data: { actor: p.actorId, outlet: o.key }, icon: o.on ? "fa-check" : "fa-plus", cls: o.on ? "primary" : "" })).join("")
+  })), "") : "";
   const journals = d.journals.length ? label("From journals") + listOf(d.journals.map(j => row({
     main: `<strong>${esc(j.name)}</strong> <small>${esc(j.outlet ?? "")}${j.dv ? ` · DV ${j.dv}` : ""}</small>`,
     tools: phoneBtn("scream-open-entry", "Open", { data: { id: j.id }, icon: "fa-book-open" }) + phoneBtn("scream-journal", "Make a draft", { data: { id: j.id }, icon: "fa-file-import" })
   })), "") : "";
   return `<div class="director-toolbar">${phoneBtn("scream-write", "Write one", { icon: "fa-pen-nib", cls: "primary" })}
       ${d.anthropic ? phoneBtn("scream-claude", d.writing ? "Writing…" : "Draft with Claude", { icon: d.writing ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles", title: "Claude writes a draft in an outlet's voice, with your spin (your Ask Alex key)" }) : ""}
-      ${phoneBtn("scream-crawl-now", "Crawl now", { icon: "fa-rotate", title: "Every character's Agent crawls the Pool for Headlines now" })}</div>
+      ${phoneBtn("scream-crawl-now", "Force PC passive crawl", { icon: "fa-rotate", title: "Every character's Agent crawls the Pool for Headlines now" })}</div>
     <div class="director-bangme">
-      <div>${deep ? label("Deep crawls") + deep : ""}${d.suggested.length ? label("Suggested") + d.suggested.map(clipHtml).join("") : ""}
+      <div>${deep ? label("Deep crawls") + deep : ""}${filed ? label("Filed") + filed : ""}${d.suggested.length ? label("Suggested") + d.suggested.map(clipHtml).join("") : ""}
         ${label("Drafts")}${d.drafts.map(clipHtml).join("") || `<p class="director-empty">No drafts. "Write one" starts a sheet.</p>`}</div>
-      <div>${label("Scheduled")}${d.scheduled.map(clipHtml).join("") || `<p class="director-empty">Nothing scheduled.</p>`}${journals}</div>
+      <div>${label("Scheduled")}${d.scheduled.map(clipHtml).join("") || `<p class="director-empty">Nothing scheduled.</p>`}${journals}${press}</div>
       <div>${label(`Published (${d.published.length})`)}${d.published.map(clipHtml).join("") || `<p class="director-empty">Nothing published yet.</p>`}</div>
     </div>`;
 }
 
 const screamsheet = {
   data: screamData,
-  count: d => d.deep.length + d.suggested.length,
-  head: () => pageHead("DataPool", "The screamsheet desk: drafts, the schedule and what's published"),
+  count: d => d.deep.length + d.filed.length + d.suggested.length,
+  head: () => pageHead("DataPool", "The screamsheet desk: filed stories, drafts, the schedule and what's published"),
   page: screamPageHtml,
   shape: () => "screamsheet"
 };

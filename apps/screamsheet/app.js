@@ -11,12 +11,13 @@ export default {
   citinet: true, offline: "browse",
   off: true,
   newApp: true,
-  refreshOn: ["screamJournal"],
+  refreshOn: ["screamJournal", "screamLocal"],
   tick: { method: "_tickScream" },
   load: "_screamLoad",
   tables: {
     screamClips: { monthly: true, owner: "listed", secret: ["title", "notes", "source", "spin", "at", "rep"] },
-    screamCrawls: { owner: "key", secret: ["found"] }
+    screamCrawls: { owner: "key", secret: ["found"] },
+    screamDrafts: { owner: "actorId" }
   },
   partials: { "agent-scream-row": "row.hbs", "agent-scream-desk": "desk.hbs" }
 };
