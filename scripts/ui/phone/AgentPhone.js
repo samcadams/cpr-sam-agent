@@ -98,6 +98,10 @@ export class AgentPhone extends Application {
     this.subjectKey = null;
     this._redraw = foundry.utils.debounce(() => this.rendered && this.render(), 50);
     this._held = false; // a redraw waiting until the user finishes typing or picking
+    this._pressed = false; // a pointer is down in the phone (a redraw now would swallow the click)
+    this._touched = new Set(); // fields the user changed on this page (core/fields.js)
+    this._ownFields = new WeakSet(); // fields a page tracks itself (an input or change handler)
+    this._toggled = new Set(); // <details> the user opened or closed on this page (core/fields.js)
     this._typed = new Set(); // messages already typed out (skins with typeOut)
   }
 
@@ -149,10 +153,11 @@ export class AgentPhone extends Application {
     return v.threadId === id || this.resolveDirect()?.id === id || !store.threads.has(id);
   }
 
-  /** Mid-action: typing in a field (other than the message box and search), or a menu is open. */
+  /** Mid-action: a press (until it's let go), typing or picking in a field (other than the message box and search), or a menu is open. */
   _busy() {
     const el = this.element?.[0];
     if (!el) return false;
+    if (this._pressed) return true;
     if (el.querySelector(".agent-dropdown-menu:not([hidden]), .agent-emoji-picker:not([hidden])")) return true;
     // Text is selected (to copy): a redraw would throw the selection away.
     const sel = window.getSelection();
@@ -164,7 +169,8 @@ export class AgentPhone extends Application {
     // The message box, searches and one-line boxes that send on Enter ([data-live]) redraw right away
     // (the redraw puts the cursor back, see _render).
     if (active.closest(".agent-compose") || active.type === "search" || active.hasAttribute("data-live")) return false;
-    return active.matches("textarea, input[type=text], input:not([type])");
+    // (not ticks, sliders and buttons: they stay focused after use, and would hold every update)
+    return active.matches("textarea, select, input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=reset], [type=image])");
   }
 
   /** Run a redraw that was held back, once the user is done. */
@@ -509,6 +515,7 @@ export class AgentPhone extends Application {
       refocus.focus();
       refocus.setSelectionRange?.(refocus.value.length, refocus.value.length);
     }
+    this._refocusField(html); // (values were put back as the page was swapped in, see _replaceHTML)
     describeControls(html);
     // A page can ask for focus on something once it's drawn (Achieve!'s popup, and its badge after).
     if (this._focusNext) {
@@ -536,6 +543,13 @@ export class AgentPhone extends Application {
     if (v?.kind === "direct") store.markRead(this.resolveDirect());
     else if (v?.kind === "group") store.markRead(store.threads.get(v.groupId), ctx.perspective === "pc" ? ctx.actorId : null);
     else if (v?.kind === "service") store.markRead(store.findServiceThread(v.actorId, v.serviceId));
+  }
+
+  /** Swap the new draw in, keeping what the user typed in the old one up to the last moment (core/fields.js). */
+  _replaceHTML(element, html) {
+    const kept = this._keepFields();
+    super._replaceHTML(element, html);
+    this._restoreFields(kept);
   }
 
   async close(options) {
@@ -588,17 +602,35 @@ export class AgentPhone extends Application {
     super.activateListeners(html);
     // A held redraw runs once focus leaves the field the user was typing in.
     html.on("focusout", () => setTimeout(() => this._flush(), 0));
-    // ...and one held while text was selected runs when the selection is let go.
-    html.on("pointerup", () => setTimeout(() => this._flush(), 0));
+    // ...and one held while pressing (a redraw between press and release would swallow the click) or
+    // selecting text runs when the pointer is let go, wherever that is.
+    html.on("pointerdown", () => {
+      this._pressed = true;
+      const release = () => {
+        window.removeEventListener("pointerup", release, true);
+        window.removeEventListener("pointercancel", release, true);
+        this._pressed = false;
+        setTimeout(() => this._flush(), 0);
+      };
+      window.addEventListener("pointerup", release, true);
+      window.addEventListener("pointercancel", release, true);
+    });
+    html.on("input change", "input, textarea, select", event => this._fieldTouched(event.currentTarget));
+    html.on("click", "details > summary", event => this._toggled.add(event.currentTarget.parentElement));
     clickOnEnter(html[0]);
     html.on("click", "[data-action]", event => {
       const action = ACTIONS.get(event.currentTarget.dataset.action);
+      // An action submits or cancels what's typed (a dropdown is only picking).
+      if (!event.currentTarget.dataset.action.startsWith("dropdown-")) this._touched.clear();
       action?.call(this, event.currentTarget.dataset, event);
     });
     for (const [selector, events] of INPUTS) {
       // `html` is the template's root (.agent-phone), which a selector may target too.
       const targets = html.filter(selector).add(html.find(selector));
-      for (const [type, handler] of Object.entries(events)) targets.on(type, event => handler.call(this, event));
+      for (const [type, handler] of Object.entries(events)) {
+        targets.on(type, event => handler.call(this, event));
+        if (type === "input" || type === "change") targets.each((_, el) => this._ownFields.add(el));
+      }
     }
   }
 

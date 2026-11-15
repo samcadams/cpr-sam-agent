@@ -957,9 +957,14 @@ export const phone = {
     else this._navMap?.detach();
     this._mapEmbeds(html);
   },
-  /** Being dragged (a redraw would drop it). */
+  /**
+   * Being dragged (a redraw would drop it), or the filter's search typed in: the panel draws itself after the
+   * phone (navFilter.js), so the phone's redraw can't put the cursor back as it does for its own searches.
+   */
   busy() {
-    return !!this._navMap?.dragging;
+    if (this._navMap?.dragging) return true;
+    const active = document.activeElement;
+    return !!active?.matches?.("input[name=mapfSearch]") && !!this.element?.[0]?.contains(active);
   },
   /** An apps change the Map doesn't show (an alert, someone's game score...) leaves it as it is. */
   keep(change, ctx) {

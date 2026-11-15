@@ -182,6 +182,91 @@ test("Notes: a new note is saved as a page in the character's journal", async ({
   same(html, "<p>line one</p><p>line two</p>", "the page holds the note's lines");
 });
 
+test("Phone: a redraw mid-entry keeps the typed fields, focus and caret, and a slow press on Save still lands", async ({ gm, pl, prefix, tag }) => {
+  await skipUnless(gm, "notes");
+  const title = `${prefix}Redraw ${tag}`;
+  await pl.run(async () => {
+    await go("notes");
+    if (el("[data-action=note-back]")) await tap("[data-action=note-back]");
+    await tap("[data-action=note-new]");
+    await until(() => el("[name=noteTitle]")?.value, "the new note's editor");
+    await sleep(500);
+  });
+  // Typed as a user does (the focus moves from the title to the text), then the caret moved back one.
+  await pl.pw(async (page, title) => {
+    await page.fill("#ctp-phone [name=noteTitle]", title);
+    await page.click("#ctp-phone [name=noteText]");
+    await page.keyboard.type("abc");
+    await page.keyboard.press("ArrowLeft");
+  }, title);
+  const after = await pl.run(async () => {
+    const p = await phone();
+    p.refresh({ all: true });
+    const held = p._held;
+    await p.render(); // a redraw anyway (as a page's own would)
+    await sleep(150);
+    const text = el("[name=noteText]");
+    return { held, title: el("[name=noteTitle]").value, text: text.value, focused: document.activeElement === text, caret: text.selectionStart };
+  });
+  same(after, { held: true, title, text: "abc", focused: true, caret: 2 }, "the redraw kept both fields, the focus and the caret");
+  // An update arrives while typing (held), then Save is pressed at a person's speed: the held redraw
+  // waits for the release, so the click isn't swallowed.
+  await pl.run(async () => (await phone()).refresh({ all: true }));
+  await pl.pw(page => page.click("#ctp-phone [data-action=note-save]", { delay: 150 }));
+  await pl.run(a => until(() => root().innerText.toLowerCase().includes(a.title.toLowerCase()) && el("[data-action=note-edit]"), "the saved note"), { title });
+  const html = await gm.run(a => until(() => game.journal.contents.flatMap(j => j.pages.contents).find(p => p.name === a.title)?.text.content, "the journal page"), { title });
+  same(html, "<p>abc</p>", "the page holds what was typed");
+});
+
+test("Phone: a redraw keeps an app's own scrolling panes and the <details> the user opened (Gladiator's shop, Ask Alex's terms)", async ({ gm, pl }) => {
+  await skipUnless(gm, "gladiator");
+  await skipUnless(gm, "alex");
+  const shop = await pl.run(async () => {
+    const p = await go("gladiator").then(() => phone());
+    if (!el("[data-action=gladiator-tab]")) await tap("[data-action=gladiator-edit]");
+    await tap("[data-action=gladiator-tab][data-tab=gear]");
+    await tap('[data-action=gladiator-shop][data-kind="weapon"]');
+    const list = () => el(".agent-gladiator-shop");
+    list().scrollTop = 300;
+    const kept = list().scrollTop;
+    const add = [...list().querySelectorAll("[data-action=gladiator-add]:not([disabled])")].find(b => b.getBoundingClientRect().top >= list().getBoundingClientRect().top);
+    hit(add); // a click that redraws the page
+    await sleep(300);
+    const afterAdd = list().scrollTop;
+    await p.render();
+    await sleep(300);
+    const afterRender = list().scrollTop;
+    await tap('[data-action=gladiator-shop][data-kind="armor"]'); // another tab's list starts at the top
+    const otherTab = list().scrollTop;
+    await tap("[data-action=gladiator-cancel]");
+    return { scrolled: kept > 0, afterAdd: afterAdd === kept, afterRender: afterRender === kept, otherTab };
+  });
+  same(shop, { scrolled: true, afterAdd: true, afterRender: true, otherTab: 0 }, "the shop kept its place through an add and a redraw, and a new tab starts at the top");
+  const terms = await pl.run(async () => {
+    const p = await go("alex").then(() => phone());
+    p.alexSaaiOpen = true;
+    await p.render();
+    await until(() => el(".agent-alex-eula"), "Big SAAI's terms");
+    hit(el(".agent-alex-eula summary"));
+    await sleep(100);
+    el(".agent-alex-eula-text").scrollTop = 200;
+    p.refresh({ all: true });
+    await sleep(300);
+    await p.render();
+    await sleep(300);
+    const now = { open: el(".agent-alex-eula").open, top: el(".agent-alex-eula-text").scrollTop };
+    await tap('.agent-alex-saai-sheet [data-action="alex-saai-details"]'); // back
+    await until(() => !el(".agent-alex-eula"), "the sheet closed");
+    p.alexSaaiOpen = true;
+    await p.render();
+    const reopened = (await until(() => el(".agent-alex-eula"), "Big SAAI's terms again")).open;
+    p.alexSaaiOpen = false;
+    await p.render();
+    return { ...now, reopened };
+  });
+  same(terms, { open: true, top: 200, reopened: false }, "the terms stayed open and scrolled through redraws, and start folded on the next visit");
+});
+
 test("Notes: a player given the character after its journal was made becomes an owner and can write", async ({ gm, pl, pc, lane }) => {
   await skipUnless(gm, "notes");
   await pl.run(async () => {

@@ -429,6 +429,7 @@ export const methods = {
         allSkills: !!this._gladiatorAllSkills,
         cart: d.gear.map(g => ({ ...g, many: g.qty > 1, detail: gearDetail(g), cost: formatMoney(g.price * g.qty) })),
         kinds: Object.entries(KINDS).map(([id, label]) => ({ id, label, on: id === shopKind })),
+        shopKind,
         shop: cat.gear.filter(g => g.kind === shopKind).map(g => ({ ...g, detail: gearDetail(g), cost: formatMoney(g.price), canAdd: g.price <= left.eb })),
         problems: gladiatorProblems(d, cat.skills)
       }

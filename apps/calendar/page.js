@@ -103,6 +103,13 @@ export const phone = {
     const form = html.querySelector(".agent-cal-form");
     form?.scrollIntoView({ block: "nearest" });
     form?.querySelector("[name=calTitle]")?.focus({ preventScroll: true });
+  },
+  /**
+   * The note form is open: a redraw would empty it. (Moving from the title to the time, or pressing Add,
+   * would otherwise run a redraw held while typing.) Add and Cancel redraw it themselves.
+   */
+  busy() {
+    return this.app === "calendar" && !!this.calAdding;
   }
 };
 

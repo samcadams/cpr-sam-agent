@@ -1,5 +1,6 @@
 import * as bezel from "./bezel.js";
 import * as dock from "./dock.js";
+import * as fields from "./fields.js";
 import * as lists from "./lists.js";
 import * as scroll from "./scroll.js";
 import * as shade from "./shade.js";
@@ -33,13 +34,13 @@ import { DROPDOWNS } from "../pages/dropdown.js";
  */
 
 const PAGES = {
-  bezel, dock, lists, scroll, shade, skins, threads, dropdown, lock, blood, inbox, conversation, card, compose, contacts, quests, settings, call, control,
+  bezel, dock, fields, lists, scroll, shade, skins, threads, dropdown, lock, blood, inbox, conversation, card, compose, contacts, quests, settings, call, control,
   home, appSettings,
   ...appPages // each app's (apps/pages.js)
 };
 
 /** Where a page's code is, for errors. */
-const fileOf = page => (page in appPages ? `apps/${page}/page.js` : `ui/phone/${page in { bezel, dock, lists, scroll, shade, skins, threads } ? "core" : "pages"}/${page}.js`);
+const fileOf = page => (page in appPages ? `apps/${page}/page.js` : `ui/phone/${page in { bezel, dock, fields, lists, scroll, shade, skins, threads } ? "core" : "pages"}/${page}.js`);
 
 /**
  * The pages' `phone` hooks, in app order:

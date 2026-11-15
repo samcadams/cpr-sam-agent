@@ -223,7 +223,7 @@
       <div class="agent-gladiator-tabs">
         {{#each kinds}}<button type="button" class="{{#if on}}on{{/if}}" aria-pressed="{{on}}" data-action="gladiator-shop" data-kind="{{id}}">{{label}}</button>{{/each}}
       </div>
-      <ol class="agent-app-list agent-gladiator-shop">
+      <ol class="agent-app-list agent-gladiator-shop" data-kind="{{shopKind}}">
         {{#each shop}}
           <li class="agent-app-item compact" data-shop="{{uuid}}">
             <div class="agent-app-item-main"><span>{{name}}</span><small>{{cost}} · {{detail}}</small></div>
