@@ -38,6 +38,13 @@ export const actions = {
   "quick-reply"({ text }) {
     this._sendMessage(text);
   },
+  /** The + button left of the message box: opens or closes the attachments menu. */
+  "attach-menu"(_data, event) {
+    const menu = this.element.find(".agent-attach-menu")[0];
+    if (!menu) return;
+    menu.hidden = !menu.hidden;
+    event.currentTarget.setAttribute("aria-expanded", String(!menu.hidden));
+  },
   "attach-location"() {
     this._attachLocation();
   },
@@ -120,12 +127,17 @@ export const inputs = {
       }
     }
   },
-  // Clicking anywhere else closes the emoji picker and the phone-line list.
+  // Clicking anywhere else closes the emoji picker and the phone-line list; any click but the + closes the attach menu.
   ".agent-phone": {
     click(event) {
       for (const [popover, opener] of [[".agent-emoji-picker", "react-open"], [".agent-line-picker", "service-call"]]) {
         const el = this.element.find(popover)[0];
         if (el && !el.hidden && !event.target.closest(`${popover}, [data-action=${opener}]`)) el.hidden = true;
+      }
+      const attach = this.element.find(".agent-attach-menu")[0];
+      if (attach && !attach.hidden && !event.target.closest("[data-action=attach-menu]")) {
+        attach.hidden = true;
+        this.element.find("[data-action=attach-menu]").attr("aria-expanded", "false");
       }
       this._flush();
     }

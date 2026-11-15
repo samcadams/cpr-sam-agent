@@ -126,6 +126,7 @@ export function registerSettings() {
     onChange: on => {
       if (!on) Director.instance?.close();
       updateButtons();
+      ui.controls?.initialize(); // the Director tool, with the buttons on Token Controls
     }
   });
 
@@ -152,6 +153,18 @@ export function registerSettings() {
     default: 0.8,
     onChange: () => {
       for (const phone of AgentPhone.all()) phone.refresh();
+    }
+  });
+  // Floating buttons, or tools on the Token Controls toolbar (ui/buttons.js controlTools).
+  client("agentButton", {
+    name: "Phone buttons",
+    hint: "Where the Agent button (and the GM's GM Phone and Director buttons) go: floating on screen, or in Token Controls at the top left.",
+    type: String,
+    choices: { floating: "On-screen buttons", controls: "Token Controls toolbar" },
+    default: "floating",
+    onChange: () => {
+      updateButtons();
+      ui.controls?.initialize();
     }
   });
   client("directorCalls", {

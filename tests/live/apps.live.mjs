@@ -656,6 +656,8 @@ test("Combat Cabb: the player books a ride to a place; the GM gets the booking; 
     // A ride is live while en route, waiting or riding (then arrived, cancelled or declined).
     const ride = await gm.run(a => until(() => Object.values(store.apps.rides ?? {}).find(r => r.actorId === a.pc.id && ["enroute", "waiting", "riding"].includes(r.status)), "the ride at the host"), { pc });
     check(ride, "the host has the booking");
+    const page = await pl.run(() => until(() => el(".agent-cabb-status") && { map: !!el(".agent-cabb-navmap"), book: !!el("[data-action=cabb-book]"), whole: !!el(".agent-cabb.agent-cabb-active") }, "the ride's page"));
+    same(page, { map: false, book: false, whole: true }, "a ride on takes the whole page: no map, no booking");
     await pl.run(async () => {
       await tap("[data-action=cabb-cancel]");
       const d = await until(() => [...document.querySelectorAll(".app.dialog")].at(-1), "the cancel confirm", 2000).catch(() => null);

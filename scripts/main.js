@@ -11,7 +11,7 @@ import * as clients from "../apps/clients.js";
 import { CallAudio } from "./ui/CallAudio.js";
 import { CallWidget } from "./ui/CallWidget.js";
 import { WorldSounds } from "./ui/WorldSounds.js";
-import { DirectorButton, GmButton, TokenButton, updateButtons } from "./ui/buttons.js";
+import { controlTools, DirectorButton, GmButton, inControls, TokenButton, updateButtons } from "./ui/buttons.js";
 import { ContactsManager } from "./ui/managers/ContactsManager.js";
 import { AgentPhone } from "./ui/phone/AgentPhone.js";
 import { applyReduceMotion } from "./ui/a11y.js";
@@ -166,6 +166,12 @@ for (const hook of ["createActor", "deleteActor"]) Hooks.on(hook, refreshSubject
 // Rings and text tones heard around tokens.
 Hooks.on(`${MODULE_ID}.worldSound`, data => WorldSounds.play(data));
 Hooks.on(`${MODULE_ID}.worldSoundStop`, id => WorldSounds.stop(id));
+
+// The phone buttons on the Token Controls toolbar instead of floating (Configure Settings → Phone buttons).
+Hooks.on("getSceneControlButtons", controls => {
+  if (!inControls()) return;
+  controls.find(c => c.name === "token")?.tools.push(...controlTools());
+});
 
 // GM-only "Contacts" button on actor sheets (while Communications are on).
 Hooks.on("getActorSheetHeaderButtons", (sheet, buttons) => {

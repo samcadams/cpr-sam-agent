@@ -22,6 +22,12 @@ export const actions = {
   "alert-dismiss"({ alertId }) {
     store.request("alert-dismiss", { alertId });
   },
+  /** Clear all: every notification but those still waiting for an answer. */
+  "alert-dismiss-all"() {
+    const actorId = this.context()?.actorId;
+    const alertIds = Object.values(store.apps.alerts).filter(a => a.actorId === actorId && !(a.choices.length && !a.answer)).map(a => a.id);
+    if (alertIds.length) store.request("alert-dismiss", { alertIds });
+  },
   /** GM: pick who the alert goes to. */
   "alert-target"({ actorId }) {
     const set = new Set(this.alertTargets ?? []);
@@ -132,6 +138,7 @@ export const methods = {
     const s = getPhoneSettings(actor);
     const bio = hasBiomonitor(actor);
     const v = bio ? vitalsOf(actor) : null;
+    const rows = alerts.filter(a => a.actorId === actor.id).map(a => this._alertRow(a, apps));
     return {
       bar: appBar("agent", { owner: ctx.subject.name }),
       name: s.agentName ?? "",
@@ -145,7 +152,8 @@ export const methods = {
       biomonitor: bio,
       biometrics: s.biometrics !== false,
       vitals: v ? { ...v, stateLabel: v.state ? WOUND_LABELS[v.state] : "Stable" } : null,
-      alerts: alerts.filter(a => a.actorId === actor.id).map(a => this._alertRow(a, apps))
+      alerts: rows,
+      canClear: rows.some(a => !a.open)
     };
   },
 

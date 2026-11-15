@@ -64,9 +64,9 @@
   </ol>
 
   <h3 class="agent-info-label">Ledger</h3>
-  <div class="agent-app-chips">
+  {{#if bangme.filters.length}}<div class="agent-app-chips">
     {{#each bangme.filters}}<a class="agent-app-chip{{#if active}} active{{/if}}" data-action="bang-filter" data-filter="{{id}}">{{label}}</a>{{/each}}
-  </div>
+  </div>{{/if}}
   <ol class="agent-app-list agent-ledger" data-short-list="bangme-ledger">
     {{#each bangme.rows}}
       <li class="agent-app-item compact">

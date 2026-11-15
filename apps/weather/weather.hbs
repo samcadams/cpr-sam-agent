@@ -63,7 +63,7 @@
       {{!-- The rules (not on a day with no effect, unless there's something about the character to show) --}}
       {{#if showRules}}
       <section class="agent-wx-card">
-        <h3 class="agent-wx-head" data-action="wx-fold" data-fold="rules"><i class="fas fa-chevron-{{#if open.rules}}down{{else}}right{{/if}}"></i> <i class="{{today.rules.icon}}"></i> {{today.rules.name}}: the rules{{#if today.rules.page}} <small>NCW p. {{today.rules.page}}</small>{{/if}}</h3>
+        <h3 class="agent-wx-head" data-action="wx-fold" data-fold="rules"><i class="fas fa-chevron-{{#if open.rules}}down{{else}}right{{/if}}"></i> <i class="{{today.rules.icon}}"></i> {{today.rules.name}}{{#if today.rules.page}} <small>NCW p. {{today.rules.page}}</small>{{/if}}</h3>
         {{#if open.rules}}
           <ul class="agent-wx-rules">
             {{#each today.rules.lines}}<li>{{this}}</li>{{/each}}

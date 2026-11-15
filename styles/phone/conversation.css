@@ -415,6 +415,43 @@
   color: var(--agent-yellow);
 }
 
+/* The + button's menu of attachments, opening upwards from the compose bar. */
+.ctp-phone-app .agent-attach-menu {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 6px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--agent-panel);
+  border: 1px solid rgba(var(--agent-cyan-rgb), 0.6);
+  border-radius: 8px;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.6);
+}
+
+.ctp-phone-app .agent-attach-menu[hidden] {
+  display: none;
+}
+
+.ctp-phone-app .agent-compose .agent-attach-menu a {
+  padding: 5px 8px;
+  border-radius: 4px;
+  align-self: stretch;
+  white-space: nowrap;
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-attach-menu a i {
+  width: 16px;
+  margin-right: 4px;
+  text-align: center;
+}
+
+.ctp-phone-app .agent-attach-menu a:hover {
+  background: rgba(var(--agent-cyan-rgb), 0.12);
+}
+
 .ctp-phone-app .agent-photo {
   display: block;
   max-width: 100%;

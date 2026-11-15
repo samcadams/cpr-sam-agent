@@ -185,8 +185,14 @@ export const methods = {
     const pcs = playerCharacters().filter(hasWallet);
     if (gm && !pcs.some(a => a.id === this.bangActor)) this.bangActor = pcs[0]?.id ?? null;
     const actor = gm ? game.actors.get(this.bangActor) : ctx.subject.actor;
-    const filter = this.bangFilter in FILTERS ? this.bangFilter : "all";
     const { rows, held } = actor ? ledgerOf(actor.id, [...store.threads.values()], store.apps.ledger) : { rows: [], held: [] };
+    // Only the filters that would hide something and show something (none at all when no filter would).
+    const kinds = Object.keys(FILTERS).filter(id => {
+      const n = rows.filter(r => r.kind === id).length;
+      return n > 0 && n < rows.length;
+    });
+    const shown = kinds.length ? ["all", ...kinds] : [];
+    const filter = shown.includes(this.bangFilter) ? this.bangFilter : "all";
     const points = payPoints();
     const me = gm ? null : ctx.subject.actor?.id;
     return {
@@ -201,7 +207,7 @@ export const methods = {
       wallet: hasWallet(actor),
       balance: hasWallet(actor) ? formatMoney(actor.system.wealth.value) : null,
       held: held.map(h => ({ ...h, amountLabel: formatMoney(h.amount) })),
-      filters: Object.entries(FILTERS).map(([id, label]) => ({ id, label, active: id === filter })),
+      filters: shown.map(id => ({ id, label: FILTERS[id], active: id === filter })),
       rows: rows.filter(r => filter === "all" || r.kind === filter).slice(0, 60).map(r => ({
         ...r, kindLabel: LEDGER_KINDS[r.kind] ?? r.kind, amountLabel: `${r.amount > 0 ? "+" : "−"}${formatMoney(Math.abs(r.amount))}`, credit: r.amount > 0
       })),

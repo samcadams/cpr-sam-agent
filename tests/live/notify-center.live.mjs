@@ -62,3 +62,21 @@ test("a GM card shows on the open GM Phone as a banner, waits in its center, and
   }, { tag });
   check(r.banner, "the GM card shows as a banner on the GM Phone");
 }, { player: false });
+
+test("the Agent app's Clear all deletes its notifications but keeps those waiting for an answer", async ({ gm, pl, pc, tag }) => {
+  await gm.run(a => {
+    api.alert({ to: a.pc.id, text: `plain ${a.tag}` });
+    api.alert({ to: a.pc.id, text: `ask ${a.tag}`, choices: ["Yes", "No"] });
+  }, { pc, tag });
+  const r = await pl.run(async a => {
+    await go("agent");
+    const has = t => els(".agent-alert").some(e => e.textContent.includes(t));
+    await until(() => has(`plain ${a.tag}`) && has(`ask ${a.tag}`), "both alerts in the Agent app");
+    await tap('[data-action="alert-dismiss-all"]');
+    await until(() => !has(`plain ${a.tag}`), "the plain alert to go");
+    return { ask: has(`ask ${a.tag}`), rows: els(".agent-alert").length, open: els(".agent-alert.open").length, link: !!el('[data-action="alert-dismiss-all"]') };
+  }, { tag });
+  check(r.ask, "the alert waiting for an answer stays");
+  same(r.rows, r.open, "only alerts waiting for an answer are left");
+  check(!r.link, "Clear all hides when nothing is left to clear");
+});

@@ -37,11 +37,16 @@
   </div>
 {{/if}}
 <div class="agent-compose">
-  {{#if canLocation}}<a class="agent-icon-btn agent-attach" data-action="attach-location" title="Share a location"><i class="{{appearance.icons.location}}"></i></a>{{/if}}
-  {{#if canMoney}}<a class="agent-icon-btn agent-attach agent-money-btn" data-action="money" title="Send or request eurobucks"><i class="{{appearance.icons.money}}"></i></a>{{/if}}
-  {{#if canJob}}<a class="agent-icon-btn agent-attach" data-action="attach-job" title="Offer a job"><i class="{{appearance.icons.jobs}}"></i></a>{{/if}}
-  {{#if canPhoto}}<a class="agent-icon-btn agent-attach" data-action="attach-photo" title="Send a photo"><i class="{{appearance.icons.photo}}"></i></a>{{/if}}
+  {{#if canAttach}}
+    <a class="agent-icon-btn agent-attach" data-action="attach-menu" title="Attach" aria-label="Attach" aria-haspopup="menu" aria-expanded="false"><i class="fas fa-plus"></i></a>
+    <span class="agent-attach-menu" role="menu" hidden>
+      {{#if canLocation}}<a class="agent-attach" role="menuitem" data-action="attach-location"><i class="{{appearance.icons.location}}"></i> Share a location</a>{{/if}}
+      {{#if canMoney}}<a class="agent-attach agent-money-btn" role="menuitem" data-action="money"><i class="{{appearance.icons.money}}"></i> Send or request eurobucks</a>{{/if}}
+      {{#if canJob}}<a class="agent-attach" role="menuitem" data-action="attach-job"><i class="{{appearance.icons.jobs}}"></i> Offer a job</a>{{/if}}
+      {{#if canPhoto}}<a class="agent-attach" role="menuitem" data-action="attach-photo"><i class="{{appearance.icons.photo}}"></i> Send a photo</a>{{/if}}
+      {{#if canSchedule}}<a class="agent-attach agent-schedule-btn" role="menuitem" data-action="schedule"><i class="fas fa-clock"></i> Schedule this text</a>{{/if}}
+    </span>
+  {{/if}}
   <textarea rows="2" placeholder="{{placeholder}}" {{#unless canSend}}disabled{{/unless}}></textarea>
-  {{#if canSchedule}}<a class="agent-icon-btn agent-attach agent-schedule-btn" data-action="schedule" title="Schedule this text" aria-label="Schedule this text"><i class="fas fa-clock"></i></a>{{/if}}
   <button type="button" data-action="send" title="Send" {{#unless canSend}}disabled{{/unless}}><i class="fas fa-paper-plane"></i></button>
 </div>

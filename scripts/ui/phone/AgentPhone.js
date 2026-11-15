@@ -158,7 +158,7 @@ export class AgentPhone extends Application {
     const el = this.element?.[0];
     if (!el) return false;
     if (this._pressed) return true;
-    if (el.querySelector(".agent-dropdown-menu:not([hidden]), .agent-emoji-picker:not([hidden])")) return true;
+    if (el.querySelector(".agent-dropdown-menu:not([hidden]), .agent-emoji-picker:not([hidden]), .agent-attach-menu:not([hidden])")) return true;
     // Text is selected (to copy): a redraw would throw the selection away.
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed && el.contains(sel.anchorNode)) return true;
@@ -437,6 +437,8 @@ export class AgentPhone extends Application {
     data.canEditTexts = this.isGM && this.online && !this.share;
     const canSend = data.thread?.canSend || data.group?.canSend || data.service?.canReply || data.service?.canText;
     data.canMoney = !!(data.thread?.canSend || (data.service?.canMoney && data.service?.canCompose));
+    // The compose bar's + menu (parts/compose.hbs) holds these.
+    data.canAttach = data.canLocation || data.canMoney || data.canJob || data.canPhoto || data.canSchedule;
     data.quickReplies = canSend ? ctx.settings.quickReplies : [];
     // GM Phone: who the GM is speaking as, shown at the top of the page.
     data.actingAs = data.thread?.actingAs ?? data.card?.actingAs ?? data.group?.actingAs ?? data.service?.actingAs ?? null;

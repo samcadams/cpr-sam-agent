@@ -111,7 +111,7 @@ export function groups() {
       hint: "Your own phone and GM tools, in this browser only.",
       sections: [section("This browser", [
         "volume", "worldVolume", "fontScale", "hudOpacity", "gmPopupSeconds", "gmPopupAnswers",
-        "directorCalls", "monitorOpacity", "reduceMotion", "keepPopups"
+        "agentButton", "directorCalls", "monitorOpacity", "reduceMotion", "keepPopups"
       ])]
     }
   ];

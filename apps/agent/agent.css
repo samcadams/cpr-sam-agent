@@ -67,3 +67,43 @@
 .ctp-phone-app .agent-vitals-injury {
   flex-basis: 100%;
 }
+
+/* What SAAI is, at the top of a player's Agent app. */
+.ctp-phone-app .agent-saai-intro {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--agent-cyan-rgb), 0.35);
+  border-radius: 8px;
+  background: rgba(var(--agent-cyan-rgb), 0.06);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-saai-intro p {
+  margin: 0 0 4px;
+}
+
+.ctp-phone-app .agent-saai-intro p:last-child {
+  margin: 0;
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app .agent-saai-intro i {
+  color: var(--agent-cyan);
+}
+
+/* Notifications, with Clear all on the right. */
+.ctp-phone-app .agent-alerts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ctp-phone-app .agent-alerts-clear {
+  color: var(--agent-cyan);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-alerts-clear:hover,
+.ctp-phone-app .agent-alerts-clear:focus-visible {
+  text-decoration: underline;
+}

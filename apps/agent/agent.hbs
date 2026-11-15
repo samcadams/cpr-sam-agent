@@ -38,6 +38,10 @@
     {{/if}}
     <h3 class="agent-info-label">Sent</h3>
   {{else}}
+    <div class="agent-saai-intro">
+      <p><i class="fas fa-robot" aria-hidden="true"></i> <b>SAAI</b> (Self-Adaptive AI, say "sigh") runs your Agent. It isn't a true AI: it's a set of programs that learn your habits the more you use it.</p>
+      <p>It screens and places your calls, keeps your texts and contacts, watches the Data Pool for news about you, handles your money, and tells you here what it's done and what needs your answer. Its voice and manners come from its personality: the better ones cost extra.</p>
+    </div>
     <h3 class="agent-info-label">Your Agent</h3>
     <div class="agent-setting-row"><span>Name</span><input type="text" name="agentName" value="{{agentApp.name}}" placeholder="{{agentApp.placeholder}}" maxlength="24"></div>
     <div class="agent-setting-row"><span>Personality</span>{{> agent-dropdown agentApp.personality}}</div>
@@ -59,7 +63,7 @@
       {{/if}}
       <label class="agent-radio"><input type="checkbox" name="biometrics" {{#if agentApp.biometrics}}checked{{/if}}> Warn me when I'm badly hurt</label>
     {{/if}}
-    <h3 class="agent-info-label">Notifications</h3>
+    <h3 class="agent-info-label agent-alerts-head">Notifications{{#if agentApp.canClear}} <a class="agent-alerts-clear" data-action="alert-dismiss-all">Clear all notifications</a>{{/if}}</h3>
   {{/if}}
 
   <ol class="agent-app-list" data-short-list="agent-alerts">

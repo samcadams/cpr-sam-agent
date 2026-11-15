@@ -139,10 +139,13 @@ export const methods = {
   },
 
   /** Players clear alerts from their Agent's log. */
-  _onAlertDismiss(user, { alertId }) {
-    const alert = this.apps.alerts[alertId];
-    if (!alert || (!user.isGM && !owns(user, alert.actorId))) return;
-    delete this.apps.alerts[alertId];
+  /** Deleted from the Agent app's log: one (`alertId`) or several (`alertIds`, its Clear all). */
+  _onAlertDismiss(user, { alertId, alertIds = [alertId] }) {
+    if (!Array.isArray(alertIds)) return;
+    for (const id of alertIds) {
+      const alert = this.apps.alerts[id];
+      if (alert && (user.isGM || owns(user, alert.actorId))) delete this.apps.alerts[id];
+    }
     this._pushApps();
   },
 

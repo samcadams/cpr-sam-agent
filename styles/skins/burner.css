@@ -491,6 +491,23 @@
   text-shadow: none;
 }
 
+/* The + menu: a square LCD box; the row under the pointer inverts. */
+.ctp-phone-app.skin-burner .agent-attach-menu {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--lcd);
+  box-shadow: none;
+}
+
+.ctp-phone-app.skin-burner .agent-compose .agent-attach-menu a {
+  border-radius: 0;
+}
+
+.ctp-phone-app.skin-burner .agent-compose .agent-attach-menu a:hover {
+  background: var(--ink);
+  color: var(--lcd);
+}
+
 /* Declined or cancelled requests stay legible: struck through instead of faded. */
 .ctp-phone-app.skin-burner .agent-money.declined,
 .ctp-phone-app.skin-burner .agent-money.cancelled,

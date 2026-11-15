@@ -871,6 +871,11 @@
   margin-right: 10px;
 }
 
+/* A wide button's 100% width doesn't leave room for those margins. */
+.ctp-phone-app .agent-section > .agent-wide-btn {
+  width: calc(100% - 20px);
+}
+
 .ctp-phone-app .agent-section > :last-child {
   margin-bottom: 10px;
 }

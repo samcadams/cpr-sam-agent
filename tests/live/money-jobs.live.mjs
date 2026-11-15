@@ -98,3 +98,27 @@ test("a job offered in a text: the player Accepts it and it's In Progress for ev
   const status = await gm.run(a => until(() => store.quests.get(a.id)?.status === "active" && !store.quests.get(a.id).hidden && "active", "In Progress at the host"), { id });
   same(status, "active", "the job is revealed and In Progress");
 });
+
+test("BangMe!: the Ledger shows only filters that would hide some rows and keep others", async ({ gm, pl, pc, tag }) => {
+  await gm.run(a => {
+    store._ledger(a.pc.id, 1, `Claude3 ${a.tag}`, "paypoint", "Claude3 stall");
+    store._ledger(a.pc.id, -1, `Claude3 ${a.tag}`, "invoice", "Claude3 fixer");
+    store._pushApps();
+  }, { pc, tag });
+  const r = await pl.run(async a => {
+    await go("bangme");
+    const rows = () => els(".agent-ledger .agent-app-item").length;
+    await until(() => els(".agent-ledger .agent-app-item").some(e => e.textContent.includes(a.tag)), "the new rows in the Ledger");
+    const chips = els('[data-action="bang-filter"]').map(c => c.dataset.filter);
+    const all = rows();
+    const counts = {};
+    for (const id of chips.filter(c => c !== "all")) {
+      await tap(`[data-action="bang-filter"][data-filter="${id}"]`);
+      counts[id] = await until(() => el(`[data-action="bang-filter"][data-filter="${id}"].active`) && rows(), `the ${id} filter`);
+    }
+    await tap('[data-action="bang-filter"][data-filter="all"]');
+    return { chips, all, counts };
+  }, { tag });
+  check(r.chips[0] === "all" && r.chips.includes("paypoint") && r.chips.includes("invoice"), `All, Pay points and Invoices show: ${r.chips}`);
+  for (const [id, n] of Object.entries(r.counts)) check(n > 0 && n < r.all, `${id} keeps some rows and hides others (${n} of ${r.all})`);
+});

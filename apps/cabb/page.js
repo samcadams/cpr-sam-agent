@@ -380,7 +380,8 @@ export const methods = {
       gm,
       bar: appBar("cabb", { owner: ctx.subject.name }),
       ride: open ? this._cabbRide(open) : null,
-      map: this._cabbMapView(cfg, map, places, open ? places.find(p => p.id === open.from.id) ?? from : from, open ? places.find(p => p.id === open.to.id) : to, false),
+      // A ride on takes the whole page: no map.
+      map: open ? null : this._cabbMapView(cfg, map, places, from, to, false),
       party: party ? { name: party.name } : null,
       fromDropdown: party ? null : dropdown("cabbFrom", [
         { value: "", label: "Pick up at…", selected: !from },

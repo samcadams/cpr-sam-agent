@@ -115,11 +115,28 @@ export const DirectorButton = new FloatingButton({
   onClick: () => Director.toggle()
 });
 
+/** The "Phone buttons" setting: on the Token Controls toolbar instead of floating. */
+export const inControls = () => game.settings.get(MODULE_ID, "agentButton") === "controls";
+
+/** The same buttons as Token Controls tools (getSceneControlButtons in main.js), without badges or ringing. */
+export function controlTools() {
+  const tool = (name, button, visible = true) =>
+    ({ name, title: button.title, icon: `fas ${button.icon}`, button: true, visible, onClick: () => button.onClick() });
+  if (game.user.isGM) return [tool("ctp-gm-phone", GmButton), tool("ctp-director", DirectorButton, directorOn())];
+  return [{
+    ...tool("ctp-agent", TokenButton),
+    title: "Open Agent",
+    // The floating button only shows with an Agent in hand (or a call up).
+    onClick: () => (phoneSubject() || store.myCall() ? TokenButton.onClick() : ui.notifications.warn("Select a character carrying an Agent."))
+  }];
+}
+
 /**
  * Show/hide buttons for the phone in hand, with unread counts and ringing state. Players get the
  * token button (their Agent); GMs get the GM Phone button, which speaks for every NPC.
  */
 export function updateButtons() {
+  const floating = !inControls();
   const subject = phoneSubject();
   // Communications off: no calls, and no unread badges.
   const comms = commsOn();
@@ -129,7 +146,7 @@ export function updateButtons() {
 
   const playerCall = !game.user.isGM && !!role;
   TokenButton.update({
-    visible: !!subject || playerCall,
+    visible: floating && (!!subject || playerCall),
     unread,
     offline: !store.online || (!!subject && !!noSignalSince(subject.actor.id)),
     ringing: !game.user.isGM && incoming,
@@ -138,8 +155,8 @@ export function updateButtons() {
 
   if (game.user.isGM) {
     const director = directorTakesCalls(); // calls ring on the Director instead
-    GmButton.update({ visible: true, unread: comms ? store.totalUnread() : 0, offline: !store.online, ringing: incoming && !director });
-    DirectorButton.update({ visible: directorOn(), offline: !store.online, ringing: incoming && director });
+    GmButton.update({ visible: floating, unread: comms ? store.totalUnread() : 0, offline: !store.online, ringing: incoming && !director });
+    DirectorButton.update({ visible: floating && directorOn(), offline: !store.online, ringing: incoming && director });
   }
 
   // The token phone closes when the Agent is put away (unless a call is up on it).

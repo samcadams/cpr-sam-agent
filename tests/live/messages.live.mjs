@@ -264,3 +264,30 @@ test("sharing texts posts a chat card with them", async ({ pl, pc, contact, tag 
   }, { pc, contact, tag });
   check(card.html, "the chat card carries the shared text");
 });
+
+test("the compose bar's + opens a menu of attachments left of the box, and any other click closes it", async ({ gm, pc, contact }) => {
+  const r = await gm.run(async a => {
+    api.openConversation({ to: a.pc.id, from: a.contact });
+    const plus = await until(() => el('.agent-compose [data-action="attach-menu"]'), "the + button");
+    const menu = () => el(".agent-attach-menu");
+    const outside = els(".agent-compose [data-action]").filter(e => !e.closest(".agent-attach-menu")).map(e => e.dataset.action);
+    const closed = menu().hidden;
+    await tap('[data-action="attach-menu"]');
+    const open = !menu().hidden;
+    const items = els(".agent-attach-menu [data-action]").map(e => e.dataset.action);
+    const box = el(".agent-compose textarea").getBoundingClientRect();
+    const where = { left: el('[data-action="attach-menu"]').getBoundingClientRect().right <= box.left, above: menu().getBoundingClientRect().bottom <= el(".agent-compose").getBoundingClientRect().top };
+    el(".agent-compose textarea").click();
+    const closedByBox = menu().hidden;
+    await tap('[data-action="attach-menu"]');
+    await tap('.agent-attach-menu [data-action="schedule"]'); // empty box: only a warning
+    return { plus: !!plus, outside, closed, open, items, where, closedByBox, closedByItem: menu().hidden };
+  }, { pc, contact });
+  same(r.outside.sort(), ["attach-menu", "send"], "only + and Send sit in the bar itself");
+  check(r.closed && r.open, "the menu starts closed and + opens it");
+  for (const action of ["attach-location", "money", "attach-photo", "schedule"]) check(r.items.includes(action), `the menu has ${action}`);
+  check(r.where.left, "+ sits left of the message box");
+  check(r.where.above, "the menu opens above the bar");
+  check(r.closedByBox, "clicking the box closes the menu");
+  check(r.closedByItem, "choosing an item closes the menu");
+});

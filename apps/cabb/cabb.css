@@ -199,15 +199,46 @@
   font-weight: bold;
 }
 
-.ctp-phone-app .agent-cabb-status {
+/* A ride on: its status fills the page. */
+.ctp-phone-app .agent-cabb.agent-cabb-active {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 6px 0 10px;
-  padding: 12px;
+}
+
+.ctp-phone-app .agent-cabb-status {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 12px;
   border: 2px solid #f5c400;
   background: rgba(245, 196, 0, 0.12);
+  text-align: center;
   text-transform: uppercase;
+}
+
+.ctp-phone-app .agent-cabb-status > b {
+  font-size: calc(18px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-cabb-status-icon {
+  color: #f5c400;
+  font-size: calc(40px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-cabb-trip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-transform: none;
+}
+
+.ctp-phone-app .agent-cabb-trip i {
+  color: var(--agent-muted);
+  font-size: 0.8em;
 }
 
 .ctp-phone-app .agent-cabb-status small {
@@ -220,8 +251,8 @@
 }
 
 .ctp-phone-app .agent-cabb-eta {
-  float: right;
   color: #f5c400;
+  font-size: calc(24px * var(--agent-font-scale, 1));
   font-family: "Share Tech Mono", monospace;
 }
 

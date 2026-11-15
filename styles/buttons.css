@@ -1,4 +1,4 @@
-/* The floating Agent and GM Phone buttons. */
+/* The floating Agent and GM Phone buttons, and their Token Controls tools. */
 
 .ctp-float-button {
   position: fixed;
@@ -64,4 +64,13 @@
 
 #ctp-gm-phone-button {
   --agent-cyan-rgb: 245, 230, 99;
+}
+
+/* The same buttons on the Token Controls toolbar ("Phone buttons" setting): the GM Phone yellow, the Agent cyan. */
+#controls .control-tool[data-tool="ctp-gm-phone"] i {
+  color: rgb(245, 230, 99);
+}
+
+#controls .control-tool[data-tool="ctp-agent"] i {
+  color: rgb(0, 240, 255);
 }

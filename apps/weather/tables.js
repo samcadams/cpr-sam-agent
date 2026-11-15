@@ -167,65 +167,125 @@ export const WACKY = {
   clear: [
     "Clear skies over Night City! {f}°F, so the only thing raining on you today is your landlord.",
     "Not a cloud in sight, chooms. Get out there before something on fire changes that.",
-    "Clear and {f}°F. Perfect weather for a drive-by: of the tourist sights, I mean!"
+    "Clear and {f}°F. Perfect weather for a drive-by: of the tourist sights, I mean!",
+    "Sunshine on the Bay, chooms! {f}°F and clear: somebody check the sky's credentials.",
+    "Clear all day. Great visibility for you, great visibility for the snipers. Balance in all things!",
+    "{f}°F under a clean sky. Enjoy it, Night City, it's on a free trial.",
+    "Blue skies! Shades on, chrome polished, and try not to get shot in the nice weather."
   ],
   overcast: [
     "Grey, grey, grey. {f}°F and overcast: you won't need shades, but you'll wear 'em anyway.",
     "Clouds all day, Night City. The smog's taking a breather, so the sky's covering for it.",
-    "Overcast and {f}°F. Moody lighting, free of charge, courtesy of Mother Nature."
+    "Overcast and {f}°F. Moody lighting, free of charge, courtesy of Mother Nature.",
+    "Overcast, {f}°F. The sky's the colour of a dead screen and twice as cheerful.",
+    "Cloud cover all day, chooms. Good news for vampires, bad news for solar panels.",
+    "Grey lid on the city today. No sun, no rain, no excuses: go to work.",
+    "Overcast and {f}°F. Basically the weather equivalent of a shrug."
   ],
   lightRain: [
     "A little drizzle today, {f}°F. Watch your step on those fire escapes!",
     "Light rain, Night City! Your neon's gonna look gorgeous and your shoes are gonna hate you.",
-    "Spitting rain all day. Drive slow, or at least drive slow-ish."
+    "Spitting rain all day. Drive slow, or at least drive slow-ish.",
+    "Drizzle on and off, {f}°F. Not enough to wash the streets, just enough to make 'em sticky.",
+    "Light rain all day! Perfect for brooding on rooftops. You know who you are.",
+    "A soft rain over Night City. Romantic, if you don't think about what's in it.",
+    "Sprinkles, chooms. Hood up, collar up, eyes up."
   ],
   heavyRain: [
     "It's coming down in buckets! Heavy rain all day: if you can't see the other guy, he can't see you.",
     "Big rain, Night City. Stay in, order noodles, tip your delivery guy, he's drowning out there.",
-    "Heavy rain and {f}°F. Roads are slick and so is everyone on them."
+    "Heavy rain and {f}°F. Roads are slick and so is everyone on them.",
+    "Downpour, Night City! The gutters are rivers and the rivers are, well, also rivers.",
+    "Heavy rain, {f}°F. Your car's a boat now. Captain it responsibly.",
+    "Sheets of rain all day. Great for washing off evidence. Allegedly. I'm a weatherman, not a lawyer.",
+    "It's pouring, chooms! If your roof leaks, congratulations: you've got an indoor water feature."
   ],
   radioactive: [
     "Winds off the Hot Zone today! Radiation suit if you've got one, a very long nap if you don't.",
-    "Radioactive windstorm, folks. Your Geiger counter's gonna sing. Don't sing along."
+    "Radioactive windstorm, folks. Your Geiger counter's gonna sing. Don't sing along.",
+    "Hot wind from the Hot Zone, chooms! Stay inside and keep the windows shut. Yes, even that one.",
+    "Radiation's riding the breeze today. If you start to glow, that's not a filter.",
+    "Radioactive windstorm warning! Ten minutes of bad air. Hold your breath, or better yet, hold it indoors.",
+    "The Hot Zone's sending its regards on the wind. Return to sender: stay under cover."
   ],
   ashStorm: [
     "Fires up north blew an ash storm our way! Nasal filters in, chooms, or you'll be coughing up the Badlands.",
-    "Ash storm! Everything's grey, everything's gritty, and that's not just the economy."
+    "Ash storm! Everything's grey, everything's gritty, and that's not just the economy.",
+    "Ash coming down like snow, minus the fun! Filters in, wipers on, mouth shut.",
+    "Ash storm, Night City! The Badlands are burning and we're getting the leftovers.",
+    "Grey skies, grey streets, grey lungs if you skip the nasal filters. Don't skip 'em.",
+    "Ash in the air today. Every car's the same colour now. Good luck finding yours."
   ],
   flooding: [
     "Water's coming up through the cracks again! Street level's a puddle, the basements are a swimming pool.",
-    "Flooding downtown, Night City. Bring boots, leave the good chrome at home."
+    "Flooding downtown, Night City. Bring boots, leave the good chrome at home.",
+    "The Bay wants back in, chooms! Street level's underwater, so think twice about the subway.",
+    "Flooding today! If your apartment's below ground, it's a submarine now.",
+    "Water in the streets, water in the tunnels, water in your shoes. Stay high and dry, Night City.",
+    "Flood warning! Wade slow, watch for open drains, and don't touch anything floating."
   ],
   bloodRain: [
     "Blood rain! Greasy, pink and smells like a corpo's conscience. Umbrellas up!",
-    "The sky is crying blood, Night City! Don't drink it, don't bathe in it, don't ask what's in it."
+    "The sky is crying blood, Night City! Don't drink it, don't bathe in it, don't ask what's in it.",
+    "Pink rain today, Night City. Nobody knows what's in it and nobody wants to.",
+    "Blood rain again! It stains, it stinks, and it ruins a perfectly good jacket. Cover up.",
+    "Red skies, red rain, red everything. Keep it off your skin, chooms.",
+    "It's raining something pink and greasy! Wipers on full and windows up."
   ],
   acidRain: [
     "Acid rain today! Your armor's gonna lose a few layers, so get under an umbrella, choom.",
-    "Acid rain, Night City. Leave the leather at home unless you like it extra distressed."
+    "Acid rain, Night City. Leave the leather at home unless you like it extra distressed.",
+    "Acid rain! Your umbrella's a hero today. Treat it right.",
+    "Acid in the rain, chooms. Your armor's gonna feel it, and so will your paint job.",
+    "Corrosive drizzle all day! Stay under cover unless you want to look like a melted candle.",
+    "Acid rain over Night City. Great day to finally fix that hole in the roof."
   ],
   thunderstorm: [
     "Thunderstorm warning! If you're the tallest thing around, now's a great time to sit down.",
-    "Lightning over Night City! Put down the big metal sword, and I mean right now."
+    "Lightning over Night City! Put down the big metal sword, and I mean right now.",
+    "Thunder and lightning, chooms! Stay off the rooftops and away from anything metal and tall.",
+    "Storm's rolling in! Lights might flicker, Net might hiccup. Back up your stuff.",
+    "Lightning's out hunting today. Don't be the tallest thing in the room, or the street.",
+    "Big storm over the Bay! Unplug the expensive chrome and ride it out."
   ],
   smog: [
     "Inversion smog, thick as pea soup! You can't see it coming and neither can the guy with the gun.",
-    "Smog day, Night City! Masks on. If you can taste the air, it's already too late."
+    "Smog day, Night City! Masks on. If you can taste the air, it's already too late.",
+    "Smog so thick you could chew it! Masks on, chooms, and don't trust anything you can't see.",
+    "Inversion day! The air's sitting on the city like a fat guy on a bus seat.",
+    "Thick smog all over Night City. Breathe light, drive slower, see less.",
+    "Smog warning! Your lungs called. They want a vacation."
   ],
   coldSnap: [
     "Cold snap! Below freezing and black ice on every street. Walk like a penguin, chooms.",
-    "It's freezing out there! Bundle up, and don't lick any lampposts."
+    "It's freezing out there! Bundle up, and don't lick any lampposts.",
+    "Freezing out there, chooms! The sidewalks are ice rinks and nobody's selling skates.",
+    "Cold snap, Night City! Layers on, heaters up, and check on your neighbours.",
+    "Below freezing today. If your car won't start, it's not personal. Probably.",
+    "Black ice everywhere! Walk slow, drive slower, and don't trust the puddles."
   ],
   heatWave: [
     "Heat wave, Night City! It's gonna be hot, hot, hot: leave the heavy armor home or cook in it.",
-    "Low hundreds and climbing! Your local food truck's frying on the sidewalk today."
+    "Low hundreds and climbing! Your local food truck's frying on the sidewalk today.",
+    "Scorcher today, Night City! Drink water, find shade, and leave the heavy jacket at home.",
+    "Heat wave! The asphalt's soft, tempers are short, and the AC's on strike. Stay cool, chooms.",
+    "It's an oven out there! If your armor's heavy, you're gonna feel every pound of it.",
+    "Hot enough to fry chrome today. Hydrate or die-drate, chooms."
   ],
   dustStorm: [
     "Dust storm blowing in off the Badlands! Nasal filters, goggles, and keep your mouth shut. Good advice anyway.",
-    "Dust storm! Visibility's garbage and so's your sinus. Mask up."
+    "Dust storm! Visibility's garbage and so's your sinus. Mask up.",
+    "Dust off the Badlands today! Goggles on or you'll be crying grit all afternoon.",
+    "Dust storm, Night City! Can't see the street, can't see the sky, can barely see your own hand.",
+    "Brown-out today, and not the power kind. Masks and goggles, chooms.",
+    "Wind's carrying half the desert into town. Close your windows and your mouth."
   ],
   blackout: [
     "Grid's down in parts of town! If you're hearing this, you're on batteries. Enjoy it while it lasts.",
-    "Blackout, Night City! No power, no Net, no calls. Just you and your thoughts. Scary, right?"
+    "Blackout, Night City! No power, no Net, no calls. Just you and your thoughts. Scary, right?",
+    "Lights out, chooms! Grid's down, so charge what you can and lock what you can't.",
+    "Blackout across town! No Net, no signal, no streetlights. Watch your back out there.",
+    "Power's gone, Night City! Candles, flashlights, and maybe a little neighbourly trust.",
+    "Grid failure! If your Agent's quiet, that's why. Talk to a real human for once."
   ]
 };

@@ -24,7 +24,7 @@
   <span aria-hidden="true">COMBAT</span><b aria-hidden="true">CABB</b><small aria-hidden="true">Armored. Armed. On time.</small>
   {{#if cabb.bar.owner}}<small class="agent-cabb-owner" aria-hidden="true">{{cabb.bar.owner}}</small>{{/if}}
 </div>
-<div class="agent-info agent-app agent-cabb">
+<div class="agent-info agent-app agent-cabb{{#if cabb.ride}} agent-cabb-active{{/if}}">
   {{#if cabb.gm}}
     {{#if cabb.open.length}}
       <h3 class="agent-info-label">Rides</h3>
@@ -130,18 +130,22 @@
         {{#each cabb.recent}}<li class="agent-app-item compact"><div class="agent-app-item-main">{{who}} · {{time}}<small>{{from.name}} → {{to.name}} · {{fareLabel}} · {{statusLabel}}</small></div></li>{{/each}}
       </ol>
     {{/if}}
+  {{else if cabb.ride}}
+    {{!-- A ride on: it takes the whole page (no map, no booking, no history) until it's over. --}}
+    {{#with cabb.ride}}
+      <div class="agent-cabb-status status-{{status}}">
+        <i class="fas fa-taxi agent-cabb-status-icon" aria-hidden="true"></i>
+        <b>{{statusLabel}}</b>
+        {{#if countdown}}<span class="agent-cabb-eta" {{#if etaAt}}data-eta="{{etaAt}}"{{/if}}>{{countdown}}</span>{{/if}}
+        <span class="agent-cabb-trip">{{from.name}} <i class="fas fa-arrow-down" aria-hidden="true"></i> {{to.name}}</span>
+        <small>Cabb {{cab}} · {{mi}} mi · {{fareLabel}}{{#if paid}} (paid){{/if}}</small>
+        {{#if enroute}}<a class="decline" data-action="cabb-cancel" data-ride-id="{{id}}">Cancel</a>{{/if}}
+      </div>
+    {{/with}}
   {{else}}
     {{#if cabb.map}}{{> cabb-map cabb.map}}{{/if}}
 
-    {{#if cabb.ride}}
-      {{#with cabb.ride}}
-        <div class="agent-cabb-status status-{{status}}">
-          <div><b>{{statusLabel}}</b>{{#if countdown}} <span class="agent-cabb-eta" {{#if etaAt}}data-eta="{{etaAt}}"{{/if}}>{{countdown}}</span>{{/if}}</div>
-          <small>Cabb {{cab}} · {{from.name}} → {{to.name}} · {{mi}} mi · {{fareLabel}}{{#if paid}} (paid){{/if}}</small>
-          {{#if enroute}}<a class="decline" data-action="cabb-cancel" data-ride-id="{{id}}">Cancel</a>{{/if}}
-        </div>
-      {{/with}}
-    {{else if cabb.noPlaces}}
+    {{#if cabb.noPlaces}}
       <p class="agent-empty">Combat Cabb doesn't know this city yet. Ask your GM.</p>
     {{else}}
       {{#if cabb.party}}
