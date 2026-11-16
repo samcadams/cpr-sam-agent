@@ -1,9 +1,29 @@
 {{!-- DataPool (apps/screamsheet/page.js). Players: My Crawl (with what their Agent watches for and the deep crawl), Front Page, My Desk (the stories they write and file). The GM: the desk (filed stories, press passes) and what's published. --}}
 {{> agent-app-bar screamsheet.bar}}
+{{#if screamsheet.display}}<div class="agent-tabs"><span class="agent-tab active">Screamsheets</span></div>{{/if}}
 <div class="agent-info agent-app agent-scream{{#if screamsheet.gm}} agent-scream-gm{{/if}}">
   {{#with screamsheet}}
     {{#if none}}
       <p class="agent-empty">Pick a character to read their DataPool.</p>
+    {{else if display}}
+      {{!-- The big screen (MountedApp display): the Front Page, and the character's own crawl beside it. --}}
+      <div class="agent-scream-display{{#if crawl}} two{{/if}}">
+        <section class="agent-scream-column" aria-label="Front Page">
+          <h3 class="agent-scream-h">Front Page</h3>
+          <div class="agent-scream-list">
+            {{#each front}}{{> agent-scream-row this}}{{else}}<p class="agent-empty">The kiosks are quiet.</p>{{/each}}
+          </div>
+        </section>
+        {{#if crawl}}
+          <section class="agent-scream-column" aria-label="My Crawl">
+            <h3 class="agent-scream-h">My Crawl{{#if unread}} <span class="agent-tab-count">{{unread}}</span>{{/if}}</h3>
+            {{#if unread}}<a class="agent-scream-readall" data-action="scream-read-all"><i class="fas fa-check-double"></i> Mark all read</a>{{/if}}
+            <div class="agent-scream-list">
+              {{#each mine}}{{> agent-scream-row this}}{{else}}<p class="agent-empty">Nothing about you on the Pool. Yet.</p>{{/each}}
+            </div>
+          </section>
+        {{/if}}
+      </div>
     {{else}}
       <div class="agent-tabs agent-scream-tabs">
         {{#each tabs}}

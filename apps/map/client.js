@@ -6,9 +6,10 @@ import { CREW_PICK } from "./host.js";
 
 export function install({ store, refreshPhones }) {
   // A world that got the default Night City: a GM is asked about its journals (journals.js), once its pins are in.
+  // (a write with options { [MODULE_ID]: { noAsk: true } } asks no one: the live spec asks only its own GM)
   const ask = () => setTimeout(() => askJournals(store), 1500);
   Hooks.once("ready", ask);
-  Hooks.on("updateSetting", setting => setting.key === `${MODULE_ID}.mapConfig` && ask());
+  Hooks.on("updateSetting", (setting, changes, options) => setting.key === `${MODULE_ID}.mapConfig` && !options?.[MODULE_ID]?.noAsk && ask());
   // A scene linked to a NAV pin was activated: the crew is there now (host.js).
   Hooks.on("updateScene", (scene, changes) => changes.active && store.isHost && store._mapSceneActivated(scene));
   // A scene linked to several pins: the GM's chat card "Where is the crew?" puts the crew at the pin picked (or

@@ -354,3 +354,10 @@
 .scream-ed-palette button { flex: none; width: auto; font-size: 12px; line-height: 22px; }
 @media (max-width: 800px) { .scream-editor { grid-template-columns: 1fr; grid-template-rows: auto auto auto; } }
 
+/* The big screen (api.apps.mount's `display`): the Front Page, and the character's crawl beside it. */
+.agent-scream-display.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}

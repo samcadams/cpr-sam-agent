@@ -801,10 +801,12 @@ test("Map (GM): the first popup's Populate empty journal pages makes a journal p
       if (pins.length < 3) throw new Error("the Map needs 3 linked pins with a district");
       store.request("map-pin", { op: "set-many", changes: Object.fromEntries(pins.map(p => [p.id, { page: null }])) });
       await until(() => pins.every(p => !store.apps.mapPins[p.id].page) && "cleared", "the pages cleared");
-      const { patchSetting } = await import("/modules/cpr-sam-agent/scripts/util/settings.js");
-      await patchSetting("mapConfig", c => {
-        c.seeded = { ...c.seeded, journals: "ask" };
-      });
+      // (noAsk: no GM's client asks on this write, Sam's included; only this client asks, below)
+      const cfg = foundry.utils.deepClone(game.settings.get("cpr-sam-agent", "mapConfig"));
+      cfg.seeded = { ...cfg.seeded, journals: "ask" };
+      await game.settings.set("cpr-sam-agent", "mapConfig", cfg, { "cpr-sam-agent": { noAsk: true } });
+      const { askJournals } = await import("/modules/cpr-sam-agent/apps/map/journals.js");
+      askJournals(store);
       await press(await dialog("Map: journals for its places?"), "Populate empty journal pages");
       await until(() => game.settings.get("cpr-sam-agent", "mapConfig").seeded?.journals === "populated" && "populated", "the answer kept", 20000);
       return pins.map(p => ({ id: p.id, name: p.name, district: p.district }));

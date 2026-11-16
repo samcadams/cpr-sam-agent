@@ -7,7 +7,7 @@ import { cabbConfig, cabbMap, cabbPlaces, OPEN_RIDE, partyPickup, ZONES } from "
 import { isLapsed, poolOn } from "../pool/model.js";
 import { phoneApps } from "../../scripts/model/apps.js";
 import { store } from "../../scripts/store.js";
-import { mapCategories, mapConfig, mapReady, mapScene, MAX_PIN_SCENES, navPlayers, ownLists, ownPicture, ownPins, ownRoute, pinsBox, pinScenes, seedNav, UNCATEGORISED } from "./model.js";
+import { mapCategories, mapConfig, mapReady, mapRows, mapScene, MAX_PIN_SCENES, navPlayers, ownLists, ownPicture, ownPins, ownRoute, pinsBox, pinScenes, seedNav, UNCATEGORISED } from "./model.js";
 import { formatMinutes } from "./route.js";
 import { loadGraph } from "./sidecars.js";
 import { patchSetting } from "../../scripts/util/settings.js";
@@ -140,21 +140,29 @@ function pinJournal(row) {
   return entry ? { entry, page } : null;
 }
 
+/** What players get of a page by default (its own, else its entry's): what a GM's big screen goes by. */
+const playersLevel = page => {
+  const level = page.ownership?.default ?? CONST.DOCUMENT_OWNERSHIP_LEVELS.INHERIT;
+  return level === CONST.DOCUMENT_OWNERSHIP_LEVELS.INHERIT ? page.parent?.ownership?.default ?? 0 : level;
+};
+
 /**
- * A pin's journal page to show on its card: its own page, or the first page of its entry this user may read.
- * Null when there's none (or only Limited). `journal`: pinJournal's.
+ * A pin's journal page to show on its card: its own page, or the first page of its entry this user may read
+ * (`safe`, a GM's big screen: that every player may read). Null when there's none (or only Limited). `journal`:
+ * pinJournal's.
  */
-function previewPage(journal) {
-  const can = page => page.testUserPermission(game.user, "OBSERVER");
+function previewPage(journal, safe = false) {
+  const can = safe ? page => playersLevel(page) >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER : page => page.testUserPermission(game.user, "OBSERVER");
   if (journal.page) return can(journal.page) ? journal.page : null;
   return journal.entry.pages.contents.sort((a, b) => a.sort - b.sort).find(can) ?? null;
 }
 
-/** A page as the card shows it: its text (players: without unrevealed secrets), or its picture. */
-async function previewHtml(page) {
+/** A page as the card shows it: its text (players, and `safe`: without unrevealed secrets), or its picture. */
+async function previewHtml(page, safe = false) {
   if (page.type === "text") {
-    const html = await TextEditor.enrichHTML(page.text?.content ?? "", { secrets: page.isOwner, relativeTo: page, async: true });
-    if (page.isOwner) return html;
+    const owner = page.isOwner && !safe;
+    const html = await TextEditor.enrichHTML(page.text?.content ?? "", { secrets: owner, relativeTo: page, async: true });
+    if (owner) return html;
     // (enrichHTML already drops them; this makes sure)
     const div = document.createElement("div");
     div.innerHTML = html;
@@ -478,8 +486,21 @@ export const dropdowns = {
 };
 
 export const methods = {
+  /**
+   * The pins this map shows: this user's (ownPins), but on a GM's big screen (MountedApp display) only those
+   * everyone sees.
+   */
+  _mapPins(ctx = this._ctx ?? this.context()) {
+    const pins = ownPins();
+    if (!(ctx?.display && ctx.perspective === "gm")) return pins;
+    const rows = mapRows();
+    return pins.filter(p => rows[p.id]?.everyone);
+  },
+
   mapData(ctx) {
-    const gm = ctx.perspective === "gm";
+    // A big screen is never the GM's side (no editing, crew, scenes or others' routes); on a GM's client it's `safe`.
+    const gm = ctx.perspective === "gm" && !ctx.display;
+    const safe = !!ctx.display && ctx.perspective === "gm";
     const cfg = cabbConfig();
     const own = mapConfig();
     // Nothing imported yet: the GM's Import from NAV is the way in.
@@ -489,7 +510,7 @@ export const methods = {
     }
     this._mapRestoreRoute(ctx);
     this._mapAppsKey = this._mapKeyOf(ctx);
-    const pins = ownPins();
+    const pins = this._mapPins(ctx);
     const picture = ownPicture(own);
     const bounds = { x: 0, y: 0, w: picture.w, h: picture.h };
     const crew = crewOn(cfg);
@@ -505,7 +526,7 @@ export const methods = {
     this._mapCardShown = pin?.id ?? null;
     const row = pin ? rowOf(pin.id) : null;
     const journal = pinJournal(row);
-    const page = journal ? previewPage(journal) : null;
+    const page = journal ? previewPage(journal, safe) : null;
     const crewPin = crew?.noteId ? pins.find(p => p.id === crew.noteId) : null;
     // GM: the scenes linked to it, as chips (the label, else the scene's name; one that's gone, struck through).
     const sceneChips = gm && row ? pinScenes(row).map(s => {
@@ -527,8 +548,8 @@ export const methods = {
         fresh,
         // What it is, and where: "Bar · Little China"
         line: [pin.typeLabel, pin.place && pin.place !== pin.name ? pin.place : null, pin.district && pin.district !== pin.name ? pin.district : null].filter(Boolean).join(" · "),
-        readable: !!journal && !!(journal.page ?? page ?? journal.entry).testUserPermission(game.user, "LIMITED"),
-        preview: page ? this._mapPreview(page) : null,
+        readable: !safe && !!journal && !!(journal.page ?? page ?? journal.entry).testUserPermission(game.user, "LIMITED"),
+        preview: page ? this._mapPreview(page, safe) : null,
         crewHere: crew?.noteId === pin.id,
         // Routes: "Route here" needs a start (picked, or the crew's spot); "Start here" unless it's the start already.
         canRouteTo: !!(this.mapRoute?.from || crew),
@@ -783,13 +804,13 @@ export const methods = {
    * A page's preview for the card: { html } once ready; { loading } while it's being read (it redraws the
    * phone when done). Kept until the page changes.
    */
-  _mapPreview(page) {
+  _mapPreview(page, safe = false) {
     this._mapPreviews ??= new Map();
-    const key = `${page.uuid}@${page._stats?.modifiedTime ?? 0}@${game.user.isGM}`;
+    const key = `${page.uuid}@${page._stats?.modifiedTime ?? 0}@${game.user.isGM && !safe}`;
     const have = this._mapPreviews.get(key);
     if (have) return have;
     this._mapPreviews.set(key, { loading: true });
-    previewHtml(page).then(html => {
+    previewHtml(page, safe).then(html => {
       this._mapPreviews.set(key, { html, empty: !html?.trim() });
       if (this.app === "map") this._redraw();
     }).catch(() => this._mapPreviews.set(key, { empty: true }));
@@ -830,7 +851,7 @@ export const methods = {
     }
     const filter = new NavFilter({
       state: this.mapFilter, pins: model.pins, categories: mapCategories(model.pins, lists), groups: lists.groups,
-      isGM: game.user.isGM, map: this._navMap,
+      isGM: game.user.isGM && !this.display, map: this._navMap,
       onChange: () => {
         const { hidden, showGm, collapsed, showPins } = this.mapFilter;
         save(FILTER_KEY, { hidden: [...hidden], showGm, collapsed, showPins });
@@ -873,7 +894,7 @@ export const methods = {
     if (!phoneApps({ internal: ctx?.internal, installed: this.installedApps(ctx) }).some(a => a.id === "map")) return false;
     const at = embedPlace(place);
     if (!at) return false;
-    const pin = at.row && ownPins().find(p => p.id === at.row.id);
+    const pin = at.row && this._mapPins(ctx).find(p => p.id === at.row.id);
     this.app = "map";
     this.mapPick = pin ? pin.id : null;
     this.mapSpot = pin ? null : { id: "__spot", name: place.label || "Shared spot", x: at.x, y: at.y, type: "__spot", icon: null, color: "#00e5ff", label: true };
@@ -899,7 +920,7 @@ export const methods = {
 
   /** GM: the map's menu at a point of the picture (right-click or a long press). */
   _mapMenu(at) {
-    if (!game.user.isGM) return [];
+    if (!game.user.isGM || this.display) return [];
     const temps = ownPins().filter(p => p.temp).length;
     return [
       { id: "temp", label: "Drop a temporary pin here", icon: "fa-thumbtack" },

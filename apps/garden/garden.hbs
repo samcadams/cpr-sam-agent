@@ -97,7 +97,7 @@
             <button type="button" class="agent-garden-post-btn" data-action="garden-post" {{#unless garden.online}}disabled{{/unless}}><i class="fas fa-seedling"></i> Post</button>
           </div>
         </div>
-      {{else}}
+      {{else if garden.canJoin}}
         <div class="agent-garden-join">
           <span>Everyone can read the Garden. To post, sprout and reply, you need a Patch.</span>
           <button type="button" class="agent-wide-btn agent-garden-cta" data-action="garden-join" {{#unless garden.online}}disabled{{/unless}}><i class="fas fa-seedling"></i> Make an account</button>

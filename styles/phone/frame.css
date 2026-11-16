@@ -698,3 +698,33 @@
   left: auto;
   right: -8px;
 }
+
+/* An app mounted in another module's element (api.apps.mount, ui/MountedApp.js): fills it, no phone chrome. */
+.ctp-app-mount {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.ctp-app-mount .window-content {
+  flex: 1;
+  min-height: 0;
+}
+
+.ctp-app-mount .agent-statusbar,
+.ctp-app-mount .agent-date,
+.ctp-app-mount .agent-vitals {
+  display: none;
+}
+
+/* A big screen (api.apps.mount's `display`, a hub's Garden, DataPool or Map): no app header, the feed in cards. */
+.ctp-app-display .agent-app-bar {
+  display: none;
+}
+
+.ctp-app-display.app-garden .agent-garden-feed {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 10px;
+  align-items: start;
+}

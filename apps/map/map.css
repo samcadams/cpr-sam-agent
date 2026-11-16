@@ -1253,7 +1253,7 @@
 /* -------------------------------------------- */
 
 /* Each layer its own stack, so the picture's tile levels never cover the roads. */
-.ctp-phone-app :is(.agent-navmap-tiles, .agent-navmap-roads) {
+.ctp-phone-app :is(.agent-navmap-tiles, .agent-navmap-lens, .agent-navmap-roads) {
   position: absolute;
   left: 0;
   top: 0;
@@ -1264,8 +1264,15 @@
   transition: opacity 0.2s, filter 0.2s;
 }
 
-.ctp-phone-app .agent-navmap-roads {
+/* The road lens's circle (navMap.js _applyLens sizes it); the roads layer inside it. */
+.ctp-phone-app .agent-navmap-lens {
   z-index: 2;
+  overflow: hidden;
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+}
+
+.ctp-phone-app .agent-navmap:not(.road-lens) .agent-navmap-lens {
+  display: none;
 }
 
 /* -------------------------------------------- */
@@ -1424,7 +1431,7 @@
 
 /* The road lens: the lit roads in a circle around the mouse (apps/map/navMap.js _applyLens), glowing; held back a
    quarter so the map's own text stays readable under it. */
-.ctp-phone-app .agent-navmap.road-lens .agent-navmap-roads {
+.ctp-phone-app .agent-navmap.road-lens .agent-navmap-lens {
   opacity: 0.75;
   filter: drop-shadow(0 0 calc(4px * var(--navmap-inv, 1)) rgba(255, 230, 120, 0.45));
 }

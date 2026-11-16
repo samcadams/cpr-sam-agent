@@ -92,12 +92,13 @@ export class NavMap {
   attach(root) {
     this.detach();
     this.root = root;
-    root.innerHTML = `<div class="agent-navmap-stage"><div class="agent-navmap-tiles"></div><div class="agent-navmap-roads"></div><div class="agent-navmap-areas"></div><div class="agent-navmap-route"></div><div class="agent-navmap-pins"></div></div>`;
+    root.innerHTML = `<div class="agent-navmap-stage"><div class="agent-navmap-tiles"></div><div class="agent-navmap-lens"><div class="agent-navmap-roads"></div></div><div class="agent-navmap-areas"></div><div class="agent-navmap-route"></div><div class="agent-navmap-pins"></div></div>`;
     this.stage = root.firstElementChild;
     this.tileLayer = this.stage.firstElementChild;
     this._drawPins(this.stage.lastElementChild);
     this._countGroups();
     this._culledAt = null;
+    this.lensBox = this.stage.querySelector(".agent-navmap-lens");
     this.roadLayer = this.stage.querySelector(".agent-navmap-roads");
     for (const img of this.tiles.values()) this.tileLayer.append(img);
     for (const img of this.roadTiles.values()) this.roadLayer.append(img);
@@ -220,7 +221,7 @@ export class NavMap {
 
   /** Zoom in on a group until it opens (its count tapped). */
   _openGroup(g) {
-    const r = this.root.getBoundingClientRect();
+    const r = this._rect();
     const { x0, y0, x1, y1 } = g.box;
     const expand = this.expand ?? EXPAND;
     this.centreOn((x0 + x1) / 2, (y0 + y1) / 2, Math.min(expandedAt(g, r.width, r.height, expand), NAMES_AT * expand / EXPAND) * 1.05);
@@ -328,7 +329,7 @@ export class NavMap {
 
   /** The scale that shows the whole of a box (default: the whole map, as far out as it goes). */
   _fitScale(box = this.bounds) {
-    const r = this.root.getBoundingClientRect();
+    const r = this._rect();
     return Math.min(r.width / box.w, r.height / box.h) || 1;
   }
 
@@ -382,11 +383,21 @@ export class NavMap {
     v.cy = b.h <= halfH * 2 ? b.y + b.h / 2 : Math.min(b.y + b.h - halfH, Math.max(b.y + halfH, v.cy));
   }
 
+  /**
+   * The map's box: left/top on screen, width/height in its own CSS px, and k (screen px per CSS px: below 1
+   * when a host scales it down with a transform, e.g. a hub laid out at 1600×900 and fitted to the window).
+   */
+  _rect() {
+    const b = this.root.getBoundingClientRect();
+    const width = this.root.offsetWidth, height = this.root.offsetHeight;
+    return { left: b.left, top: b.top, width, height, k: (width && b.width / width) || 1 };
+  }
+
   /** A screen point → the scene. */
   toScene(clientX, clientY) {
-    const r = this.root.getBoundingClientRect();
+    const r = this._rect();
     const v = this.view;
-    return { x: v.cx + (clientX - r.left - r.width / 2) / v.scale, y: v.cy + (clientY - r.top - r.height / 2) / v.scale };
+    return { x: v.cx + ((clientX - r.left) / r.k - r.width / 2) / v.scale, y: v.cy + ((clientY - r.top) / r.k - r.height / 2) / v.scale };
   }
 
   /** Redraw on the next frame (at most once a frame, however fast the pointer moves). */
@@ -400,7 +411,7 @@ export class NavMap {
 
   _apply() {
     if (!this.root?.isConnected) return;
-    const r = this.root.getBoundingClientRect();
+    const r = this._rect();
     if (!r.width || !r.height) return;
     // A different map (another scene) or a first look: the home view. Until it's moved, the home view
     // stays in view as the window changes size (turning the phone).
@@ -571,25 +582,20 @@ export class NavMap {
 
   /**
    * The road lens: the roads overlay seen only through a circle around the mouse (this._lens: its screen
-   * point), drawn as a mask in the stage's scene px. Its radius on screen is LENS zoomed all the way out and
-   * shrinks (by the zoom's log) to LENS × LENS_MIN at the closest.
+   * point). The circle is its own box (lensBox, 2r across in the stage's scene px) holding the roads layer
+   * shifted back into place, so its mask stays small: Firefox draws a mask over the whole scene-sized layer
+   * at a size cap and the circle blew up when zoomed in. Its radius on screen is LENS zoomed all the way out
+   * and shrinks (by the zoom's log) to LENS × LENS_MIN at the closest.
    */
   _applyLens() {
-    const layer = this.roadLayer;
-    if (!layer) return;
-    const b = this.bounds;
-    // The layer must cover the scene for its mask to.
-    Object.assign(layer.style, { width: `${b.x + b.w}px`, height: `${b.y + b.h}px` });
-    if (!this._lens || !this.root?.classList.contains("road-lens")) {
-      layer.style.maskImage = layer.style.webkitMaskImage = "";
-      return;
-    }
+    const box = this.lensBox;
+    if (!box || !this._lens || !this.root?.classList.contains("road-lens")) return;
     const at = this.toScene(this._lens.x, this._lens.y);
     const fit = this._fitScale(), max = this._maxScale();
     const t = max > fit ? Math.min(1, Math.max(0, Math.log(this.view.scale / fit) / Math.log(max / fit))) : 0;
     const r = LENS * (1 - (1 - LENS_MIN) * t) / this.view.scale;
-    const mask = `radial-gradient(circle ${r}px at ${at.x}px ${at.y}px, #000 55%, transparent 100%)`;
-    layer.style.maskImage = layer.style.webkitMaskImage = mask;
+    Object.assign(box.style, { left: `${at.x - r}px`, top: `${at.y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
+    Object.assign(this.roadLayer.style, { left: `${r - at.x}px`, top: `${r - at.y}px` });
   }
 
   /** A spot the crew was dropped on: the shown pin within SNAP screen px (the closest), or the spot itself. */
@@ -618,13 +624,13 @@ export class NavMap {
     const at = this.toScene(client.x, client.y);
     const items = this.menu?.(at) ?? [];
     if (!items.length) return;
-    const r = this.root.getBoundingClientRect();
+    const r = this._rect();
     const el = document.createElement("div");
     el.className = "agent-navmap-menu";
     el.setAttribute("role", "menu");
     el.innerHTML = items.map(i => `<button type="button" role="menuitem" data-item="${esc(i.id)}"><i class="fas ${esc(i.icon ?? "fa-location-dot")}"></i> ${esc(i.label)}</button>`).join("");
-    el.style.left = `${Math.min(client.x - r.left, r.width - 210)}px`;
-    el.style.top = `${Math.min(client.y - r.top, r.height - items.length * 30 - 10)}px`;
+    el.style.left = `${Math.min((client.x - r.left) / r.k, r.width - 210)}px`;
+    el.style.top = `${Math.min((client.y - r.top) / r.k, r.height - items.length * 30 - 10)}px`;
     // (the map's own pointer handling stays out of it)
     el.addEventListener("pointerdown", event => event.stopPropagation());
     el.addEventListener("click", event => {
@@ -760,7 +766,10 @@ export class NavMap {
         const now = spread();
         if (pinch.d > 0) this.zoomBy(now.d / pinch.d, pinch.mid);
         pinch = { ...now, mid: pinch.mid };
-      } else if (pointers.size === 1 && moved > TAP) this.panBy(dx, dy);
+      } else if (pointers.size === 1 && moved > TAP) {
+        const { k } = this._rect();
+        this.panBy(dx / k, dy / k);
+      }
     });
     const up = event => {
       if (crewDrag?.id === event.pointerId) {

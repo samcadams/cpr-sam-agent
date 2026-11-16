@@ -38,12 +38,16 @@ const seenSent = new Map();
 /** Which feed posts show a peek at their replies (subPosts): new each time the page loads, steady while browsing. */
 const PEEK_SEED = Math.random().toString(36).slice(2);
 
-/** The tabs this phone has: News only when it's apart from the Feed, Dating only when it's on. */
-function gardenTabs(gm) {
+/**
+ * The tabs this phone has: News only when it's apart from the Feed, Dating only when it's on (and someone's: not
+ * on a GM's big screen, `watching`). A big screen (`display`) names the Feed after the app: "The Garden".
+ */
+function gardenTabs(gm, watching = false, display = false) {
   const { mergeNews, dating } = gardenConfig();
   const tabs = { ...(gm ? GM_TABS : TABS) };
+  if (display) tabs.feed = "The Garden";
   if (mergeNews) delete tabs.news;
-  if (!dating) delete tabs.dating;
+  if (!dating || watching) delete tabs.dating;
   const writer = gm && gardenWriterOn();
   if (!writer) {
     delete tabs.drafts;
@@ -717,11 +721,13 @@ export const methods = {
   },
 
   gardenData(ctx) {
-    const gm = ctx.perspective === "gm";
+    // A big screen (MountedApp display) is never the GM's side: on a GM's client it's everyone's feed, read only.
+    const watching = !!ctx.display && ctx.perspective === "gm";
+    const gm = ctx.perspective === "gm" && !ctx.display;
     const garden = store.garden;
     const accounts = Object.values(garden.accounts);
-    const me = gm ? null : accounts.find(a => a.actorId === ctx.actorId) ?? null;
-    const tabs = gardenTabs(gm);
+    const me = gm || watching ? null : accounts.find(a => a.actorId === ctx.actorId) ?? null;
+    const tabs = gardenTabs(gm, watching, !!ctx.display);
     if (!(this.gardenTab in tabs)) this.gardenTab = "feed";
     // For the writer only: when this character last opened the Garden (not shown anywhere).
     if (!gm && ctx.actorId && this.online && Date.now() - (seenSent.get(ctx.actorId) ?? 0) > SEEN_EVERY_MS) {
@@ -730,10 +736,11 @@ export const methods = {
     }
     const data = {
       gm,
-      bar: appBar("garden", { owner: gm ? null : me?.handle ?? ctx.subject.name }),
+      bar: appBar("garden", { owner: gm || watching ? null : me?.handle ?? ctx.subject.name }),
       tabs: Object.entries(tabs).map(([id, label]) => ({ id, label, active: id === this.gardenTab })),
       me: me ? this._gardenAccountRow(me) : null,
       canPost: gm || !!me,
+      canJoin: !watching,
       online: this.online
     };
     const posts = Object.values(garden.posts).sort(byNewest);
@@ -773,7 +780,7 @@ export const methods = {
         mine: !!me && me.id === account.id,
         canPicture: feature("images") && !!account.actorId && (gm || (!!me && me.id === account.id)),
         writerEdit: gm && gardenWriterOn(),
-        canMessage: commsOn() && !gm && (!me || me.id !== account.id) && (!!account.npc || (!!account.actorId && account.actorId !== ctx.actorId)),
+        canMessage: commsOn() && !gm && !watching && (!me || me.id !== account.id) && (!!account.npc || (!!account.actorId && account.actorId !== ctx.actorId)),
         reputation: actor ? reputationOf(actor) : null,
         // What they posted, and what they grafted (shared) from others.
         posts: posts.filter(p => p.accountId === account.id || p.graftedBy.includes(account.id)).slice(0, 30).map(p => ({

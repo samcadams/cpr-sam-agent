@@ -18,9 +18,11 @@ import { Director } from "./ui/director/Director.js";
 import { detach } from "./ui/director/detach.js";
 import { directorOn } from "./ui/director/state.js";
 import { AgentPhone } from "./ui/phone/AgentPhone.js";
+import { MountedApp } from "./ui/MountedApp.js";
 import { openLocation } from "./ui/location.js";
 import { fields, getSetting, groups, setSetting } from "./ui/settings/groups.js";
 import { embedPlace, mapEmbed } from "../apps/map/embed.js";
+import { ownPins, mapConfig, mapRows } from "../apps/map/model.js";
 import { plainSheet } from "../apps/screamsheet/model.js";
 import { patchSetting } from "./util/settings.js";
 
@@ -496,16 +498,44 @@ async function watchTrigger(actor) {
 
 /** This user's phone: the GM Phone for GMs, else their character's Agent. */
 const phone = {
-  open() {
+  /** Take it out (onto its lock screen). With `app` (an app id, "market"), open on that app, past the lock screen. */
+  open({ app = null } = {}) {
     const p = AgentPhone.primary();
-    if (!p.rendered) AgentPhone.toggle(game.user.isGM ? "console" : "token");
+    if (app) {
+      // Set before the one render: a render started on the lock screen would drop a second one.
+      Object.assign(p, { app, view: null, locked: false, openedFresh: false });
+      p.render(true);
+    } else if (!p.rendered) AgentPhone.toggle(game.user.isGM ? "console" : "token");
     return p;
   },
+  /** Unread texts on a character's Agent for this user (0 while Communications are off). */
+  unread(actor) {
+    const a = resolveActor(actor);
+    return featureOn("comms") ? store.totalUnread(store.threadsFor(a.id), game.user, a.id) : 0;
+  },
   close() {
-    for (const p of AgentPhone.all()) if (p.rendered) p.close();
+    for (const p of AgentPhone.all()) if (p.rendered && !p.mounted) p.close();
   },
   toggle() {
     AgentPhone.toggle(game.user.isGM ? "console" : "token");
+  }
+};
+
+/* ---------------- Mounted apps ---------------- */
+
+/**
+ * A phone app drawn inside your own element (a landing page's DataPool or Garden panel): its real page, live,
+ * as on this user's phone, without the phone around it (ui/MountedApp.js). `mount(element, appId, { display })`
+ * gives { app, destroy() }, or null when `canMount(appId)` is false (no such app, switched off, not installed).
+ * `display: true`, a big screen: no app header and never the GM's side. A GM sees what everyone sees (Garden: the
+ * feed, read only; DataPool: the Front Page; Map: pins everyone sees), a player what their phone shows (DataPool:
+ * the Front Page and their crawl, without terms, deep crawl or desk).
+ */
+const apps = {
+  canMount: appId => MountedApp.canMount(appId),
+  mount(element, appId, { display = false } = {}) {
+    const app = MountedApp.mount(element, appId, { display });
+    return app && { app, destroy: () => app.destroy() };
   }
 };
 
@@ -520,13 +550,49 @@ const phone = {
 const map = {
   async open(place = {}) {
     const p = phone.open();
-    if (!p.rendered) await new Promise(resolve => Hooks.once("renderAgentPhone", resolve));
+    // (a mounted app is an AgentPhone too: wait for this one)
+    if (!p.rendered) await new Promise(resolve => {
+      const id = Hooks.on("renderAgentPhone", app => app === p && (Hooks.off("renderAgentPhone", id), resolve()));
+    });
+    // Opened on a place: past the lock screen, as a conversation is (AgentPhone.openThread).
+    const wasLocked = p.locked;
+    p.locked = false;
     if (p.mapOpen(place)) return true;
+    p.locked = wasLocked;
     if (place.sceneId) await openLocation(place);
     return false;
   },
   embed: (element, place, options = {}) => mapEmbed(element, place, { onOpen: to => map.open(to), ...options }),
-  canShow: place => !!embedPlace(place)
+  /**
+   * The whole Map drawn in your element, as a big screen (apps.mount's `display`): its picture, the pins this
+   * user sees (a GM: those everyone sees), their cards. { app, show(place), destroy() } (`show` centres it on a
+   * place and picks its pin: false when the Map can't show it), or null when this user's phone has no Map.
+   */
+  mount(element, place = null) {
+    const app = MountedApp.mount(element, "map", { display: true });
+    if (!app) return null;
+    if (place) app.mapOpen(place);
+    return { app, show: to => app.mapOpen(to ?? {}), destroy: () => app.destroy() };
+  },
+  canShow: place => !!embedPlace(place),
+  /**
+   * The Map pins this user has (a GM: all), `[{ id, name, district, x, y }]`, districts last: an `id` is a place's
+   * `noteId`, x/y its Map px (a place for someone who doesn't have the pin). `{ actor }`: only the pins that
+   * character sees on their Map (everyone's and those listing them; a GM's client has every pin's list).
+   */
+  pins: ({ actor } = {}) => {
+    let rows = mapRows();
+    if (actor) {
+      const id = resolveActor(actor).id;
+      rows = Object.fromEntries(Object.entries(rows).filter(([, r]) => r.everyone || (r.actorIds ?? []).includes(id)));
+    }
+    return ownPins(rows).map(({ id, name, district, x, y }) => ({ id, name, district, x, y }));
+  },
+  /** The Map picture, `{ src, width, height }` (pin x/y are in its px), or null when the Map has none. */
+  picture: () => {
+    const { src, width, height } = mapConfig().picture ?? {};
+    return width > 0 && height > 0 ? { src: src ?? null, width, height } : null;
+  }
 };
 
 /**
@@ -653,6 +719,7 @@ export const api = Object.freeze({
   subscriptions: Object.freeze(subscriptions),
   phone: Object.freeze(phone),
   map: Object.freeze(map),
+  apps: Object.freeze(apps),
   monitor: Object.freeze(monitor),
   screamsheet: Object.freeze(screamsheet),
   director: Object.freeze(director),

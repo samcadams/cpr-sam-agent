@@ -353,7 +353,24 @@ export const methods = {
     const gm = ctx.perspective === "gm";
     const clips = Object.values(store.apps.screamClips ?? {});
     const bar = appBar("screamsheet", { owner: gm ? null : ctx.subject?.name });
+    if (ctx.display) return this._screamDisplay(ctx, clips, bar);
     return gm ? this._screamGm(clips, bar) : this._screamPlayer(ctx, clips, bar);
+  },
+
+  /**
+   * The big screen (MountedApp display): the Front Page, and beside it the character's own crawl (on a GM's
+   * client: the Front Page only). Reading, nothing else: no tabs, terms, deep crawl or desk.
+   */
+  _screamDisplay(ctx, clips, bar) {
+    const actor = ctx.perspective === "gm" ? null : ctx.subject?.actor ?? null;
+    const read = actor ? store.apps.screamCrawls?.[actor.id]?.read ?? {} : {};
+    const mine = actor ? clips.filter(c => (c.actorIds ?? []).includes(actor.id)).sort(newest).map(c => ({ ...clipRow(c), unread: !read[c.id] })) : null;
+    return {
+      bar, gm: false, display: true,
+      front: clips.filter(c => c.everyone && c.status === "published").sort(newest).map(c => ({ ...clipRow(c), unread: false })),
+      mine, crawl: !!actor,
+      unread: mine?.filter(c => c.unread).length ?? 0
+    };
   },
 
   _screamTabs(tabs, active, counts = {}) {
