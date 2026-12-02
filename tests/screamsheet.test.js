@@ -250,6 +250,25 @@ test("publishing with a Reputation event puts it on the sheet, marked so it isn'
   assert.deepEqual(clips()[0].actorIds, ["pcA"], "a subject always pulls it");
 });
 
+test("leads: a new clipping may come flagged, saving again keeps the GM's flag, only the GM flags, players see it", async () => {
+  from(gm, "scream-save", { clip: { ...clip(), lead: true }, publish: true });
+  from(gm, "scream-save", { clip: clip({ headline: "Plain" }), publish: true });
+  await settle();
+  const find = text => clips().find(c => summary(c.sheet).headline === text);
+  const [lead, plain] = [find("Gang war in Watson"), find("Plain")];
+  assert.deepEqual([lead.lead, "lead" in plain], [true, false]);
+  assert.equal(appsFor(alice, store.apps).screamClips[lead.id].lead, true);
+  // A stale copy (an editor opened before the flag changed) doesn't bring the old flag back.
+  const stale = structuredClone(lead);
+  from(gm, "scream-lead", { clipId: lead.id, lead: false });
+  from(gm, "scream-save", { clip: stale });
+  from(gm, "scream-lead", { clipId: plain.id, lead: true });
+  from(gm, "scream-save", { clip: clip({ id: plain.id, headline: "Plain, edited" }) });
+  from(alice, "scream-lead", { clipId: lead.id, lead: true });
+  await settle();
+  assert.deepEqual([!!find("Gang war in Watson").lead, find("Plain, edited").lead], [false, true]);
+});
+
 test("scheduling: out when world time gets there, then everyone crawls", async () => {
   from(alice, "scream-terms", { actorId: "pcA", extra: ["Watson"] });
   from(gm, "scream-save", { clip: clip(), publish: true, hours: 2 });

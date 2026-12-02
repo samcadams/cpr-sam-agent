@@ -437,3 +437,26 @@ test("My Desk: written with no host, a story saves on the device and syncs when 
   }, { id: out.id, headline });
   check(synced, "once a GM is back the story syncs up and the device's copy is dropped");
 });
+
+test("Leads: the GM flags a clipping on the desk; the player sees it highlighted on the Front Page", async ({ gm, pl, pc, tag, prefix }) => {
+  await ready(gm, pc, prefix);
+  const id = await gm.run(async a => {
+    const clip = await api.screamsheet.publish({ headline: `${a.tag} humming arm on the loose`, body: "It hums." });
+    await go("screamsheet");
+    await tap('[data-action="scream-tab"][data-tab="front"]');
+    await until(() => el(`[data-action="scream-lead"][data-id="${clip}"]`), "the flag button on the desk card");
+    await tap(`[data-action="scream-lead"][data-id="${clip}"]`);
+    await until(() => store.apps.screamClips[clip].lead, "the flag");
+    await until(() => el(`.agent-scream-desk.lead [data-action="scream-lead"][data-id="${clip}"]`), "the desk card marked");
+    return clip;
+  }, { tag });
+  await pl.run(async a => until(() => store.apps.screamClips?.[a.id]?.lead, "the flag on the player's client"), { id });
+  await open(pl, "front");
+  const seen = await pl.run(async a => {
+    const row = await until(() => el(`.agent-scream-row.lead[data-id="${a.id}"]`), "the flagged row");
+    const bg = r => getComputedStyle(r.querySelector(".agent-scream-head span")).backgroundColor;
+    const plain = el(".agent-scream-row:not(.lead)");
+    return { highlighted: !plain || bg(row) !== bg(plain), said: /\blead\b|flagged/i.test(row.textContent) };
+  }, { id });
+  same(seen, { highlighted: true, said: false }, "the headline is highlighted, with no label");
+});

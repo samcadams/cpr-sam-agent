@@ -55,6 +55,10 @@ test("a batch in the inbox shows in the Drafts tab; approving sends what's due, 
     const cut = b.items.find(i => i.label === "cut");
     await tap(`[data-action="garden-draft-toggle"][data-key="${cut.key}"]`);
     await until(() => el(`.agent-garden-draft.faded[data-key="${cut.key}"]`), "the cut draft faded");
+    // Flag the reply as a lead, beside the batch's own (the later headline).
+    const ghost = b.items.find(i => i.kind === "reply");
+    await tap(`[data-action="garden-draft-lead"][data-key="${ghost.key}"]`);
+    await until(() => el(`.agent-garden-draft[data-key="${ghost.key}"] .agent-garden-badge.hook`), "the reply's lead badge");
     r.shotReady = true;
     return r;
   }, { id, tag });
@@ -73,7 +77,17 @@ test("a batch in the inbox shows in the Drafts tab; approving sends what's due, 
     const post = await until(() => Object.values(store.garden.posts).find(p => p.text === `${a.tag} Claws came by for tea again`), "the due post", 15000);
     const reply = post.replies.find(r => r.text === `${a.tag} they're mapping the block`);
     const thread = store.findThread(a.pc.id, `${a.tag} Roach`);
+    // The Queue's flag: the later headline came in as a lead, a tap takes it off.
+    const later = () => store.garden.queue.find(q => q.text === `${a.tag} later headline`);
+    const leads = { post: !!post.lead, reply: !!reply?.lead, queued: !!later().lead };
+    const p = await go("garden");
+    p.gardenTab = "queue";
+    p.render();
+    await until(() => el(`[data-action="garden-queue"][data-op="lead"][data-id="${later().id}"]`), "the Queue's flag button");
+    await tap(`[data-action="garden-queue"][data-op="lead"][data-id="${later().id}"]`);
+    await until(() => !later().lead, "unflagged in the Queue");
     return {
+      leads,
       postAge: a.base - post.wt, replyAge: reply ? a.base - reply.wt : null,
       queued: store.garden.queue.filter(q => q.text?.startsWith(a.tag)).map(q => q.text),
       cutOut: Object.values(store.garden.posts).some(p => p.text === `${a.tag} this one gets cut`),
@@ -85,6 +99,7 @@ test("a batch in the inbox shows in the Drafts tab; approving sends what's due, 
   check(Math.abs(done.postAge - 7200) < 120, `the due post is dated 2h back (${done.postAge}s)`);
   check(done.replyAge !== null && Math.abs(done.replyAge - 6600) < 120, `its reply is attached, dated 1h50m back (${done.replyAge}s)`);
   same(done.queued, [`${tag} later headline`], "the later post waits in the queue; the cut one doesn't");
+  same(done.leads, { post: false, reply: true, queued: true }, "the reply the GM flagged and the writer's hook are leads, the post isn't");
   same(done.cutOut, false, "the cut post never went out");
   same(done.text, `${tag} HEY. JOB AT THE DOCKS. 明天.`, "the private text reached the character");
   same(done.dating, true, "the Dating profile was made");

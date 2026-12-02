@@ -324,6 +324,11 @@ test("subPosts: at most a reply and an answer under it, mostly written ones, sta
   assert.ok(crowd > 25 && crowd < 100, `about 15% shown (${crowd})`);
 });
 
+test("subPosts: replies flagged as leads always show, each with the reply it answers", () => {
+  const replies = [{ id: "a" }, { id: "b" }, { id: "a1", parentId: "a" }, { id: "a2", parentId: "a", lead: true }, { id: "c", lead: true }];
+  for (let i = 0; i < 50; i++) assert.deepEqual(subPosts({ id: `p${i}`, replies }, "s").map(r => r.id), ["a", "a2", "c"]);
+});
+
 test("replyParent: a reply to a top-level reply answers it; a reply to an answer joins its discussion", () => {
   const post = { replies: [{ id: "a" }, { id: "a1", parentId: "a" }, { id: "x1", parentId: "gone" }] };
   assert.equal(replyParent(post, "a"), "a");

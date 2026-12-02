@@ -10,13 +10,13 @@
     <ol class="agent-garden-feed">{{> agent-garden-post garden.post}}</ol>
     <ol class="agent-garden-replies">
       {{#each garden.post.replies}}
-        <li class="agent-garden-reply">
+        <li class="agent-garden-reply{{#if lead}} lead{{/if}}">
           {{> agent-garden-reply-row}}
           {{#if answers.length}}
             <a class="agent-garden-thread-toggle" data-action="garden-thread" data-reply-id="{{id}}">{{#if open}}Hide replies{{else}}View {{answers.length}} {{#if (eq answers.length 1)}}reply{{else}}replies{{/if}}{{/if}}</a>
             {{#if open}}
               <ol class="agent-garden-answers">
-                {{#each answers}}<li class="agent-garden-reply">{{> agent-garden-reply-row}}</li>{{/each}}
+                {{#each answers}}<li class="agent-garden-reply{{#if lead}} lead{{/if}}">{{> agent-garden-reply-row}}</li>{{/each}}
               </ol>
             {{/if}}
           {{/if}}
@@ -63,10 +63,10 @@
       <h3 class="agent-info-label">Replies</h3>
       <ol class="agent-garden-replies" data-short-list="garden-patch-replies">
         {{#each garden.patch.replies}}
-          <li class="agent-garden-reply">
+          <li class="agent-garden-reply{{#if lead}} lead{{/if}}">
             <a data-action="garden-open" data-post-id="{{postId}}"><span class="agent-garden-handle">Replying to {{to}}</span></a>
             <span class="agent-row-time">{{ago}}</span>
-            {{#if canDelete}}<a class="agent-garden-reply-delete" data-action="garden-reply-delete" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Delete reply"><i class="fas fa-trash"></i></a>{{/if}}{{#if canEdit}}<a class="agent-garden-reply-delete" data-action="garden-reply-edit" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Edit reply"><i class="fas fa-pen"></i></a>{{/if}}
+            {{#if canDelete}}<a class="agent-garden-reply-delete" data-action="garden-reply-delete" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Delete reply"><i class="fas fa-trash"></i></a>{{/if}}{{#if canEdit}}<a class="agent-garden-reply-delete" data-action="garden-reply-edit" data-post-id="{{postId}}" data-reply-id="{{id}}" title="Edit reply"><i class="fas fa-pen"></i></a>{{/if}}{{#if canDelete}}<a class="agent-garden-reply-delete agent-garden-lead-btn{{#if lead}} on{{/if}}" data-action="garden-lead" data-post-id="{{postId}}" data-reply-id="{{id}}" data-lead="{{#if lead}}false{{else}}true{{/if}}" title="{{#if lead}}A lead: tap to unflag{{else}}Flag as a lead{{/if}}" aria-pressed="{{#if lead}}true{{else}}false{{/if}}"><i class="fas fa-highlighter"></i></a>{{/if}}
             <div class="agent-garden-reply-to" data-action="garden-open" data-post-id="{{postId}}">{{toText}}</div>
             <div>{{text}}</div>
           </li>
@@ -80,7 +80,7 @@
   </div>
   {{#if garden.show.feed}}
     <div class="agent-info agent-garden">
-      {{#if garden.canPost}}
+      {{#if garden.show.compose}}{{#if garden.canPost}}
         <div class="agent-garden-composer">
           {{#if garden.gm}}<div class="agent-setting-row"><span>As</span>{{> agent-dropdown garden.as}}</div>{{/if}}
           <textarea name="gardenPost" rows="2" aria-label="New post" placeholder="{{#if garden.gm}}What's Night City talking about?{{else}}Post as {{garden.me.handle}}…{{/if}}" {{#unless garden.online}}disabled{{/unless}}>{{garden.draft}}</textarea>
@@ -102,9 +102,9 @@
           <span>Everyone can read the Garden. To post, sprout and reply, you need a Patch.</span>
           <button type="button" class="agent-wide-btn agent-garden-cta" data-action="garden-join" {{#unless garden.online}}disabled{{/unless}}><i class="fas fa-seedling"></i> Make an account</button>
         </div>
-      {{/if}}
+      {{/if}}{{/if}}
       <ol class="agent-garden-feed">
-        {{#each garden.feed}}{{> agent-garden-post}}{{else}}<li class="agent-empty">Nothing here yet.</li>{{/each}}
+        {{#each garden.feed}}{{> agent-garden-post}}{{else}}<li class="agent-empty">{{@root.garden.empty}}</li>{{/each}}
       </ol>
     </div>
   {{/if}}
@@ -358,8 +358,9 @@
             <a class="agent-icon-btn" data-action="garden-queue-reply" data-post="{{postId}}" data-reply="{{replyId}}" title="Queue a reply under this"><i class="fas fa-reply"></i></a>
           </li>
           {{else}}
-          <li class="agent-app-item compact agent-garden-thread-row depth-{{depth}}{{#if gone}} faded{{/if}}">
+          <li class="agent-app-item compact agent-garden-thread-row depth-{{depth}}{{#if gone}} faded{{/if}}{{#if lead}} lead{{/if}}">
             <div class="agent-app-item-main"><b><i class="fas {{kindIcon}}"></i> {{author.handle}}</b> <span class="agent-row-time">{{inLabel}}</span><small>{{#if image}}<i class="fas fa-image" title="{{image}}"></i> {{/if}}{{text}}{{#if outcome}} · <em>{{outcome}}</em>{{/if}}{{#if why}}<br><em>why: {{why}}</em>{{/if}}{{#if gone}}<br><span class="agent-garden-problem"><i class="fas fa-triangle-exclamation"></i> What it's under is gone: it'll be dropped.</span>{{/if}}</small></div>
+            {{#if canLead}}<a class="agent-icon-btn{{#if lead}} active{{/if}}" data-action="garden-queue" data-op="lead" data-id="{{id}}" title="{{#if lead}}A lead: tap to unflag{{else}}Flag as a lead{{/if}}" aria-pressed="{{#if lead}}true{{else}}false{{/if}}"><i class="fas fa-highlighter"></i></a>{{/if}}
             <a class="agent-icon-btn" data-action="garden-queue-edit" data-id="{{id}}" title="Edit"><i class="fas fa-pen"></i></a>
             {{#if canReply}}<a class="agent-icon-btn" data-action="garden-queue-reply" data-id="{{id}}" title="Queue a reply under this"><i class="fas fa-reply"></i></a>{{/if}}
             {{#if canMove}}

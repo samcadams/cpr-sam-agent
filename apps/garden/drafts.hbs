@@ -55,7 +55,7 @@
                 {{#if isNew}}<span class="agent-garden-badge">new</span>{{/if}}
                 {{#if private}}<span class="agent-garden-badge private">private</span>{{/if}}
                 {{#if ringName}}<span class="agent-garden-badge ring-{{ring}}">{{ringName}}</span>{{/if}}
-                {{#if hook}}<span class="agent-garden-badge hook">hook</span>{{/if}}
+                {{#if hook}}<span class="agent-garden-badge hook">lead</span>{{/if}}
                 {{#each seeds}}<span class="agent-garden-badge seed">seed {{this}}</span>{{/each}}
                 {{#if tierName}}<span class="agent-garden-badge">{{tierName}}</span>{{/if}}
                 {{#if edited}}<span class="agent-garden-badge">edited</span>{{/if}}
@@ -70,6 +70,7 @@
                   {{#if cutWith}}<br><em>cut with the post or reply it's under</em>{{/if}}
                 </small>
               </div>
+              {{#if canLead}}<a class="agent-icon-btn{{#if hook}} active{{/if}}" data-action="garden-draft-lead" data-batch="{{batch}}" data-key="{{key}}" title="{{#if hook}}A lead: tap to unflag{{else}}Flag as a lead{{/if}}" aria-pressed="{{#if hook}}true{{else}}false{{/if}}"><i class="fas fa-highlighter"></i></a>{{/if}}
               {{#if editable}}<a class="agent-icon-btn" data-action="garden-draft-edit" data-batch="{{batch}}" data-key="{{key}}" title="Edit"><i class="fas fa-pen"></i></a>{{/if}}
             </li>
             {{/if}}

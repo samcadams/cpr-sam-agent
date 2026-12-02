@@ -37,6 +37,7 @@ export const requests = {
   "scream-deep": "_onScreamDeep",
   "scream-save": gm("_onScreamSave"),
   "scream-delete": gm("_onScreamDelete"),
+  "scream-lead": gm("_onScreamLead"),
   "scream-resolve": gm("_onScreamResolve"),
   "scream-journal": gm("_onScreamJournal"),
   "scream-crawl": gm("_onScreamCrawl"),
@@ -308,6 +309,8 @@ export const methods = {
     const id = old?.id ?? raw.id ?? foundry.utils.randomID();
     const clip = old ?? { id, ts: Date.now(), status: "draft", source: raw.source?.kind === "api" ? { kind: "api", ref: null, label: "" } : { kind: raw.source?.kind === "claude" ? "claude" : "gm", ref: null, label: user.name } };
     Object.assign(clip, clipFields(raw, a => !!game.actors.get(a)), { sheet: cleanSheet(raw.sheet) });
+    // A new one may come flagged (the writer's macro); after that only scream-lead changes it.
+    if (!old && raw.lead === true) clip.lead = true;
     if (clip.status === "published") clip.everyone = isFrontPage(clip);
     clips[id] = clip;
     let alerts = [];
@@ -318,6 +321,15 @@ export const methods = {
     }
     this._pushApps(alerts);
     return id;
+  },
+
+  /** GM: flag a clipping as a Lead (highlighted for whoever can see it), or unflag it. */
+  _onScreamLead(user, { clipId, lead }) {
+    const clip = this._clips()[clipId];
+    if (!clip) return;
+    if (lead) clip.lead = true;
+    else delete clip.lead;
+    this._pushApps();
   },
 
   _onScreamDelete(user, { clipId }) {

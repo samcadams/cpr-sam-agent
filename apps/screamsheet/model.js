@@ -17,7 +17,8 @@ import { brandOf, cleanSheet, newBlock, newSheet, OUTLETS, sheetText, summary } 
  *   screamClips (monthly, "listed")  { id, ts, status: "draft"|"scheduled"|"published", sheet, subjects: [actorId],
  *     tags: [..], dv, reach, spin, rep: [{ actorId, delta, reason }], source: { kind, ref, label }, title, notes,
  *     at (world time, scheduled), date/time (the world date it went out), pub (when, real time),
- *     everyone (a Front Page headline), actorIds (the characters who pulled it) }
+ *     everyone (a Front Page headline), actorIds (the characters who pulled it),
+ *     lead (flagged for the players: something they can follow up) }
  *   screamCrawls (keyed by actorId) { extra: [terms], aliases: [..], muted: [auto terms switched off], read: { clipId: 1 },
  *     day (last passive crawl's world day), last (its time), deep: { total, detail, status, ts, n }, found (GM only) }
  *     plus the desk's own row, "_desk": { day, rep: { actorId: { n, value } }, journal: [entry ids made into drafts] }
@@ -161,7 +162,7 @@ export function clipFields(raw = {}, actorExists = () => true) {
 export function clipRow(clip) {
   const s = summary(clip.sheet);
   const depth = depthOf(clip.dv);
-  return { id: clip.id, ...s, outletKey: clip.sheet?.outlet, dv: Number(clip.dv) || 0, depth: depth.name, date: clip.date ?? "", time: clip.time ?? "" };
+  return { id: clip.id, ...s, outletKey: clip.sheet?.outlet, dv: Number(clip.dv) || 0, depth: depth.name, date: clip.date ?? "", time: clip.time ?? "", lead: !!clip.lead };
 }
 
 /** A sheet from plain text: a headline, an optional byline, the text as paragraphs. */

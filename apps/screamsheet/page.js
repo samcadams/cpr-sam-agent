@@ -248,6 +248,11 @@ export const actions = {
     const clip = store.apps.screamClips?.[id];
     if (clip) store.request("scream-save", { clip, publish: true });
   },
+  /** Flag a clipping as a Lead, or unflag it. */
+  "scream-lead"({ id }) {
+    const clip = store.apps.screamClips?.[id];
+    if (clip) store.request("scream-lead", { clipId: id, lead: !clip.lead });
+  },
   "scream-delete"({ id }) {
     const clip = store.apps.screamClips?.[id];
     if (!clip) return;

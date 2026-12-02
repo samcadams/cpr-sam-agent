@@ -3,7 +3,7 @@ import { appBar } from "../../scripts/ui/phone/pages/home.js";
 import { attachPhotoDialog, fieldsDialog } from "../../scripts/ui/dialogs/forms.js";
 import { findContact, getContacts, playerCharacters } from "../../scripts/model/contacts.js";
 import {
-  ATTITUDES, byNewest, DEFAULT_TIERS, defaultListPath, gardenAgo, gardenConfig, gardenLists, gardenNow, gardenTiers, KINDS, LIST_FILES, MATCHED, queueWhen, replyParent, replyThreads,
+  ATTITUDES, byNewest, DEFAULT_TIERS, defaultListPath, gardenAgo, gardenConfig, gardenLists, gardenNow, gardenTiers, hasLead, KINDS, LIST_FILES, MATCHED, queueWhen, replyParent, replyThreads,
   repsOf, subPosts, reputationOf, tierSummary, WORLD_PACE
 } from "./model.js";
 import { appearance } from "../../scripts/model/appearance.js";
@@ -19,7 +19,8 @@ import { hasProfile } from "./writer.js";
 import { nestRows, queuedParent } from "./drafts.js";
 
 /*
- * Phone page: The Garden and The Garden Dating (see apps/garden/model.js). Two feeds, Feed and News;
+ * Phone page: The Garden and The Garden Dating (see apps/garden/model.js). Two feeds, Feed and News, and
+ * Leads (what the GM or the writer flagged in either: worth the characters' attention);
  * a post opens with its replies, a handle opens its Patch. Anyone can read; posting, sprouting,
  * grafting and replying take an account ("Make an account", one tap). Dating: a profile (its own,
  * or the Garden Patch linked), then Pass or Spark on the cards; the GM decides matches and dates.
@@ -27,7 +28,7 @@ import { nestRows, queuedParent } from "./drafts.js";
  * Methods, click actions (data-action), input handlers and dropdowns are installed onto AgentPhone.
  */
 
-const TABS = { feed: "Feed", news: "News", dating: "Dating" };
+const TABS = { feed: "Feed", news: "News", leads: "Leads", dating: "Dating" };
 // Drafts, Writer and the Accounts feather feed the garden-writer skill: shown only while gardenWriterOn().
 const GM_TABS = { ...TABS, accounts: "Accounts", queue: "Queue", drafts: "Drafts", writer: "Writer", control: "Control" };
 
@@ -276,6 +277,10 @@ export const actions = {
       ]
     });
     if (result) store.request("garden-post-edit", { postId, text: result.text, image: result.image });
+  },
+  /** GM: flag a post or a reply as a Lead, or unflag it. */
+  "garden-lead"({ postId, replyId, lead }) {
+    store.request("garden-lead", { postId, replyId: replyId || null, lead: lead === "true" });
   },
   "garden-reply-delete"({ postId, replyId }) {
     store.request("garden-reply-delete", { postId, replyId });
@@ -680,6 +685,7 @@ export const methods = {
       }
       row.queuedUnder = !!queuedParent(garden.queue, q);
       row.canReply = d?.kind !== "msg" && !row.gone;
+      row.canLead = d?.kind !== "msg";
       return row;
     });
     const items = nestRows([...context.values(), ...rows]);
@@ -802,11 +808,13 @@ export const methods = {
     this.gardenAccount = null;
 
     const tab = this.gardenTab;
-    data.show = { feed: tab === "feed" || tab === "news", dating: tab === "dating", accounts: tab === "accounts", queue: tab === "queue", writer: tab === "writer", drafts: tab === "drafts", control: tab === "control" };
-    if (tab === "feed" || tab === "news") {
+    const feed = ["feed", "news", "leads"].includes(tab);
+    data.show = { feed, compose: feed && tab !== "leads", dating: tab === "dating", accounts: tab === "accounts", queue: tab === "queue", writer: tab === "writer", drafts: tab === "drafts", control: tab === "control" };
+    if (feed) {
       const isNews = p => garden.accounts[p.accountId]?.kind === "news";
       const all = gardenConfig().mergeNews;
-      data.feed = posts.filter(p => all || (tab === "news" ? isNews(p) : !isNews(p))).slice(0, 60).map(p => ({
+      data.empty = tab === "leads" ? "No leads right now." : "Nothing here yet.";
+      data.feed = posts.filter(p => (tab === "leads" ? hasLead(p) : all || (tab === "news" ? isNews(p) : !isNews(p)))).slice(0, 60).map(p => ({
         ...this._gardenPostRow(p, me, gm),
         subPosts: subPosts(p, PEEK_SEED).map(r => ({ ...r, author: this._gardenAccountRow(garden.accounts[r.accountId]), ago: gardenAgo(r.wt ?? r.ts / 1000) }))
       }));

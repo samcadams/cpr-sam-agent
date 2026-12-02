@@ -396,3 +396,60 @@ test("the GM edits an NPC's reply: the pen beside its trash opens it, Save chang
   check(out.row.includes(`${tag} fixed reply`), `the post's page shows the edited reply (${out.row.trim()})`);
   same(out.after, `${tag} fixed reply`, "an empty edit leaves the reply alone");
 }, { player: false });
+
+test("Leads: the GM flags a post and a reply; the player sees them highlighted in the feed and in the Leads tab", async ({ gm, pl, tag }) => {
+  const ids = await gm.run(async a => {
+    const make = async text => {
+      await api.garden.post({ as: "@network54", text });
+      return until(() => Object.values(store.garden.posts).find(p => p.text === text), text);
+    };
+    const flagged = await make(`${a.tag} a lead`);
+    const parent = await make(`${a.tag} a plain post`);
+    const n54 = Object.values(store.garden.accounts).find(x => x.handle === "@network54").id;
+    store.request("garden-gm-reply", { accountId: n54, postId: parent.id, text: `${a.tag} a lead reply` });
+    const reply = await until(() => store.garden.posts[parent.id].replies.find(r => r.text === `${a.tag} a lead reply`), "the reply");
+    const p = await go("garden");
+    p.gardenPost = p.gardenAccount = null;
+    p.gardenTab = "news";
+    p.render();
+    await until(() => el(`[data-action="garden-lead"][data-post-id="${flagged.id}"]`), "the flag button");
+    await tap(`[data-action="garden-lead"][data-post-id="${flagged.id}"]`);
+    await until(() => store.garden.posts[flagged.id].lead, "the post's flag");
+    p.gardenPost = parent.id;
+    p.render();
+    await until(() => el(`[data-action="garden-lead"][data-reply-id="${reply.id}"]`), "the reply's flag button");
+    await tap(`[data-action="garden-lead"][data-reply-id="${reply.id}"]`);
+    await until(() => store.garden.posts[parent.id].replies.find(r => r.id === reply.id).lead, "the reply's flag");
+    return { flagged: flagged.id, parent: parent.id };
+  }, { tag });
+  const seen = await pl.run(async a => {
+    await until(() => store.garden.posts[a.ids.flagged]?.lead && store.garden.posts[a.ids.parent]?.replies.some(r => r.lead), "the flags on the player's client");
+    const p = await go("garden");
+    p.gardenPost = p.gardenAccount = null;
+    p.gardenTab = "feed";
+    p.render();
+    await until(() => el('[data-action="garden-tab"][data-tab="leads"]'), "the Leads tab");
+    await tap('[data-action="garden-tab"][data-tab="leads"]');
+    const row = id => el(`.agent-garden-text[data-post-id="${id}"]`)?.closest(".agent-garden-post");
+    await until(() => row(a.ids.flagged) && row(a.ids.parent), "both in Leads");
+    const bg = e => getComputedStyle(e).backgroundColor;
+    const peek = row(a.ids.parent).querySelector(".agent-garden-peek li.lead");
+    return {
+      post: row(a.ids.flagged).classList.contains("lead"), parent: row(a.ids.parent).classList.contains("lead"), peek: peek?.textContent.includes("a lead reply"),
+      tinted: bg(row(a.ids.flagged)) !== bg(row(a.ids.parent)), buttons: els('[data-action="garden-lead"]').length, composer: !!el("textarea[name=gardenPost]")
+    };
+  }, { ids });
+  same(seen, { post: true, parent: false, peek: true, tinted: true, buttons: 0, composer: false }, "the post is tinted, the parent isn't, its flagged reply shows; no GM buttons");
+  const left = await gm.run(async a => {
+    const p = await go("garden");
+    p.gardenPost = null;
+    p.gardenTab = "leads";
+    p.render();
+    await until(() => el(`[data-action="garden-lead"][data-post-id="${a.ids.flagged}"]`), "the GM's Leads tab");
+    await tap(`[data-action="garden-lead"][data-post-id="${a.ids.flagged}"]`);
+    await until(() => !store.garden.posts[a.ids.flagged].lead, "unflagged");
+    await until(() => !el(`.agent-garden-text[data-post-id="${a.ids.flagged}"]`), "gone from Leads");
+    return !!el(`.agent-garden-text[data-post-id="${a.ids.parent}"]`);
+  }, { ids });
+  check(left, "the other lead is still there");
+});

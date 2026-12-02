@@ -635,6 +635,64 @@ test("host: an answer whose reply was cut is cut too", async () => {
   assert.equal(store.garden.drafts.reviews.at(-1).cut, 2);
 });
 
+test("host: hook makes a Lead of a post or a reply; the GM's flags win, in Drafts, the Queue and the feed", async () => {
+  await hostSetup();
+  const base = Math.floor(gardenNow());
+  store._addAccount({ handle: "noodle_mae", name: "Mae", kind: "citizen" });
+  drop("s7.txt", [
+    "garden-drafts v1", "batch: s7 world: test-world", `base: ${base}`,
+    "@noodle_mae | -3h | hook | flagged post",
+    "@noodle_mae | -2h | plain post",
+    "  > @noodle_mae | -1h | hook | flagged reply",
+    "@noodle_mae | -2h | hook | GM says no",
+    "@noodle_mae | -2h | GM says yes",
+    "@noodle_mae | +5h | hook | queued lead",
+    "msg: Roach -> Vex Kade | +5h | a text"
+  ].join("\n"));
+  await store._tickGarden();
+  const key = text => store.garden.drafts.batches.s7.items.find(i => i.text === text).key;
+  await gmSays("garden-drafts-approve", { batchId: "s7", items: [{ key: key("GM says no"), hook: false }, { key: key("GM says yes"), hook: true }] });
+  await store._tickGarden();
+  const post = text => Object.values(store.garden.posts).find(p => p.text === text);
+  assert.deepEqual(["flagged post", "plain post", "GM says no", "GM says yes"].map(t => !!post(t).lead), [true, false, false, true]);
+  assert.equal(post("plain post").replies.find(r => r.text === "flagged reply").lead, true);
+
+  // The Queue: off and on again; a private text can't be one.
+  const queued = text => store.garden.queue.find(q => q.text === text);
+  assert.equal(queued("queued lead").lead, true);
+  await gmSays("garden-queue", { op: "lead", id: queued("queued lead").id });
+  assert.ok(!queued("queued lead").lead);
+  await gmSays("garden-queue", { op: "lead", id: queued("queued lead").id });
+  await gmSays("garden-queue", { op: "lead", id: queued("a text").id });
+  assert.ok(!queued("a text").lead);
+  await gmSays("garden-queue", { op: "now", id: queued("queued lead").id });
+  assert.equal(post("queued lead").lead, true, "flagged when it goes out");
+
+  // On the feed: a post and its reply apart; players can't flag.
+  const { id: postId, replies: [reply] } = post("plain post");
+  await store._onSocket({ type: "garden-lead", postId, lead: true }, alice.id);
+  await store._enqueue(() => {});
+  assert.ok(!store.garden.posts[postId].lead);
+  await gmSays("garden-lead", { postId, lead: true });
+  await gmSays("garden-lead", { postId, replyId: reply.id, lead: false });
+  assert.deepEqual([store.garden.posts[postId].lead, !!reply.lead], [true, false]);
+  assert.deepEqual(store._buildPack().leads.map(l => l.text).sort(), ["GM says yes", "flagged post", "plain post", "queued lead"]);
+});
+
+test("a Lead stays, on the host and on players' phones, when newer posts push others out", async () => {
+  await hostSetup();
+  const base = Math.floor(gardenNow());
+  const mae = store._addAccount({ handle: "noodle_mae", name: "Mae", kind: "citizen" });
+  await store._publish(mae, { text: "old lead", wt: base - 900_000, lead: true });
+  await store._publish(mae, { text: "old post", wt: base - 900_000 });
+  for (let i = 0; i < 260; i++) await store._publish(mae, { text: `n${i}`, wt: base - 1000 + i });
+  const has = (garden, text) => Object.values(garden.posts).some(p => p.text === text);
+  assert.deepEqual([has(store.garden, "old lead"), has(store.garden, "old post")], [true, false]);
+  const seen = gardenFor(alice, store.garden);
+  assert.ok(has(seen, "old lead"));
+  assert.equal(Object.keys(seen.posts).length, 101);
+});
+
 /* ---------------- The Drafts tab and the Queue as threads ---------------- */
 
 test("nestRows: replies under their post, threads by when they start, the feed's own (ctx) untimed", () => {

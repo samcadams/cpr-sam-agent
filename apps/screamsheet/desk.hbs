@@ -1,5 +1,5 @@
 {{!-- A clipping on the GM's desk (apps/screamsheet/page.js _screamGm). --}}
-<div class="agent-scream-card agent-scream-desk outlet-{{outletKey}}">
+<div class="agent-scream-card agent-scream-desk outlet-{{outletKey}}{{#if lead}} lead{{/if}}">
   <a class="agent-scream-desk-head" data-action="scream-open" data-id="{{id}}" title="Read it">
     <span class="agent-scream-outlet">{{outlet}} · {{depth}}{{#if dv}} (DV {{dv}}){{/if}}{{#if front}} · Front Page{{/if}}</span>
     <b>{{title}}</b>
@@ -12,6 +12,7 @@
     <a data-action="scream-edit" data-id="{{id}}"><i class="fas fa-pen"></i> Edit</a>
     {{#unless date}}<a data-action="scream-publish" data-id="{{id}}"><i class="fas fa-paper-plane"></i> Publish</a>
     {{#if anthropic}}<a data-action="scream-claude" data-id="{{id}}" title="Claude rewrites the text in the outlet's voice"><i class="fas {{#if writing}}fa-spinner fa-spin{{else}}fa-wand-magic-sparkles{{/if}}"></i> {{#if writing}}Writing…{{else}}Redraft{{/if}}</a>{{/if}}{{/unless}}
+    <a data-action="scream-lead" data-id="{{id}}" aria-pressed="{{#if lead}}true{{else}}false{{/if}}" title="{{#if lead}}Players see it highlighted: tap to unflag{{else}}Highlight it for the players{{/if}}"><i class="fas fa-highlighter"></i> {{#if lead}}Unflag lead{{else}}Flag as lead{{/if}}</a>
     <a data-action="scream-delete" data-id="{{id}}"><i class="fas fa-trash"></i> {{#if date}}Take down{{else}}Bin{{/if}}</a>
   </div>
 </div>

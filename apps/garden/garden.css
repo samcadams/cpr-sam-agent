@@ -22,6 +22,30 @@
   padding-left: 6px;
 }
 
+/* The GM's tabs don't fit one row at phone width. */
+.ctp-phone-app [data-screen="garden"] .agent-tabs {
+  flex-wrap: wrap;
+}
+
+/* A Lead: a post, or just the reply, worth following up (flagged by the GM or the writer). */
+.ctp-phone-app .agent-garden-post.lead,
+.ctp-phone-app .agent-garden-reply.lead,
+.ctp-phone-app .agent-garden-peek li.lead,
+.ctp-phone-app .agent-garden-thread-row.lead {
+  background: rgba(var(--agent-yellow-rgb), 0.065);
+  border-radius: 4px;
+}
+
+.ctp-phone-app .agent-garden-post.lead,
+.ctp-phone-app .agent-garden-peek li.lead {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.ctp-phone-app .agent-garden :is(.agent-garden-counts, .agent-garden-reply) a.agent-garden-lead-btn.on {
+  color: var(--agent-yellow);
+}
+
 .ctp-phone-app .agent-garden-main {
   flex: 1;
   min-width: 0;

@@ -123,6 +123,13 @@ export function buildPack(garden, ctx) {
     replies: thread((p.replies ?? []).filter(r => !r.auto), 120), autoReplies: (p.replies ?? []).filter(r => r.auto).length
   }));
 
+  // What's flagged as a Lead (the GM's flags included), out or still queued.
+  const leadRow = (x, more) => ({ ...more, by: handle(x.accountId), when: when(x.wt), text: cut(x.text, 200) });
+  const leads = [
+    ...posts.flatMap(p => [p, ...(p.replies ?? [])].filter(x => x.lead).map(x => leadRow(x, x === p ? { postId: p.id } : { postId: p.id, replyId: x.id }))),
+    ...(garden.queue ?? []).filter(q => q.lead).map(q => leadRow(q, { queued: true }))
+  ];
+
   const queue = garden.queue ?? [];
   const byDay = {};
   for (const q of queue) {
@@ -167,6 +174,7 @@ export function buildPack(garden, ctx) {
       pcs: pcs.filter(p => !p.lastAppeared || p.lastAppeared.wt < now - 7 * 86400).map(p => p.name),
       arcs: cast.filter(a => a.writer?.arc && (!a.lastPost || a.lastPost.wt < quietCut)).map(a => `${a.handle}: ${a.writer.arc}`)
     },
+    leads,
     recent,
     dating: { npcProfiles: Object.values(garden.dating?.profiles ?? {}).filter(p => !p.actorId).map(p => `${p.name} (${tag(p.handle)}, ${p.age})`) },
     drafts: ctx.drafts ?? { pending: [], reviews: [] }
@@ -197,6 +205,7 @@ export function packMarkdown(pack) {
   list("Quiet for a while", [...pack.quiet.voices, ...pack.quiet.pcs.map(n => `${n} (not in the feed for a week)`)]);
   list("Pending batches", pack.drafts.pending, b => `${b.id}: ${b.summary}`);
   list("Last reviews", pack.drafts.reviews, r => `${r.batch}: ${r.approved} approved, ${r.cut} cut, ${r.edited?.length ?? 0} edited${r.note ? `; note: ${r.note}` : ""}`);
+  list("Leads (flagged for the players)", pack.leads, l => `${l.queued ? "queued, " : ""}${l.when} ${l.by}${l.replyId ? " (reply)" : ""}: ${cut(l.text, 100)}`);
   list("Recent posts", pack.recent.slice(0, 15), p => `${p.when} ${p.by}: ${cut(p.text, 100)}`);
   return `${out.join("\n")}\n`;
 }

@@ -79,6 +79,14 @@ export const actions = {
     for (const item of b.items) edits[item.key] = { ...(edits[item.key] ?? {}), include: on === "true" };
     this.render();
   },
+  /** Flag one draft as a Lead, or unflag it. */
+  "garden-draft-lead"({ batch, key }) {
+    const item = store.garden.drafts?.batches?.[batch]?.items.find(i => i.key === key);
+    if (!item) return;
+    const edits = ((this._draftEdits ??= {})[batch] ??= {});
+    edits[key] = { ...(edits[key] ?? {}), hook: !(edits[key]?.hook ?? item.hook) };
+    this.render();
+  },
   /** Edit one draft's text, time and outcome. */
   async "garden-draft-edit"({ batch, key }) {
     const b = store.garden.drafts?.batches?.[batch];
@@ -211,6 +219,7 @@ export const methods = {
           before: before(item),
           repNames: (item.rep ?? []).map(r => `${r.who} ${r.delta >= 0 ? "+" : ""}${r.delta}`).join(", "),
           editable: ["post", "reply", "msg"].includes(item.kind),
+          canLead: ["post", "reply"].includes(item.kind),
           edited: !!this._draftEdits?.[batch.id]?.[item.key]?.text
         };
         rows.push(row);

@@ -29,7 +29,7 @@ import { CORP_TIERS, keywordList, parseSpan, parseWhen, RELATIONS, SEED_STAGES, 
  *
  * Draft items (parseDrafts().items), each with `key` (unique in the batch) and `line`:
  *   post:    { label, handle, at, tier, ring, hook, seeds, text, why, img, rep: [{ who, delta, reason }] }
- *   reply:   { to: { key } | { postId } | { replyId }, under, handle, at, ring, text, why }
+ *   reply:   { to: { key } | { postId } | { replyId }, under, handle, at, ring, hook, text, why }
  *            (under: the key of the batch's reply it answers, a ">>" line; null: none)
  *   msg:     { from, to: [names], at, text, why }
  *   dating:  { who, age, prompts }
@@ -37,7 +37,7 @@ import { CORP_TIERS, keywordList, parseSpan, parseWhen, RELATIONS, SEED_STAGES, 
  *   format:  { handle, when, what }
  *   profile: { who, field, value }
  *   stage:   { what: "happening"|"seed", id, stage, progress }
- * `at` is seconds after `base` (may be negative: it goes out at once, backdated).
+ * `at` is seconds after `base` (may be negative: it goes out at once, backdated). `hook`: a Lead once it's out.
  */
 
 export const RINGS = { city: "City", close: "Close to home", about: "About them" };
@@ -207,7 +207,7 @@ export function parseDrafts(source, { tiers = null } = {}) {
       const f = fields(parts, ln, { tierOk: false });
       if (!f) continue;
       if (f.text.length > MAX_REPLY) warn(ln, `reply cut to ${MAX_REPLY} characters`);
-      last = { kind: "reply", key: key("r"), line: ln, to, under, handle: who.slice(1).toLowerCase(), at: f.at, ring: f.ring, text: f.text.slice(0, MAX_REPLY), why: "" };
+      last = { kind: "reply", key: key("r"), line: ln, to, under, handle: who.slice(1).toLowerCase(), at: f.at, ring: f.ring, hook: f.hook, text: f.text.slice(0, MAX_REPLY), why: "" };
       if (under && f.at < lastReply.at) warn(ln, "answer is timed before its reply (it goes out right after it)");
       else if (to.key && f.at < out.items.find(x => x.key === to.key).at) warn(ln, "reply is timed before its post (it goes out right after it)");
       if (!answer) lastReply = last;

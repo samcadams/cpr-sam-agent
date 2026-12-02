@@ -128,7 +128,8 @@ export const methods = {
     return JSON.stringify([
       game.time?.worldTime, posts.length, posts.reduce((m, p) => Math.max(m, p.ts), 0), replies, g.queue.length, g.paused, Object.keys(g.accounts).length,
       g.writer, g.happenings, g.seeds, g.seen, Object.keys(g.drafts?.batches ?? {}), g.drafts?.reviews?.length, Object.keys(g.dating?.profiles ?? {}).length,
-      posts.reduce((n, p) => n + p.likedBy.length + p.graftedBy.length, 0)
+      posts.reduce((n, p) => n + p.likedBy.length + p.graftedBy.length, 0),
+      [...posts, ...posts.flatMap(p => p.replies), ...g.queue].filter(x => x.lead).length
     ]);
   },
 
@@ -255,7 +256,7 @@ export const methods = {
   /* ---------------- The GM's review ---------------- */
 
   /**
-   * GM: approve a batch. `items`: the Drafts tab's state, [{ key, include, text?, wt?, tier?, ring? }]
+   * GM: approve a batch. `items`: the Drafts tab's state, [{ key, include, text?, wt?, tier?, hook? }]
    * (missing keys keep the batch's own). Posts, replies and texts go into the queue (due ones out at
    * once, backdated); Dating profiles, profile changes and stages apply now.
    */
@@ -300,6 +301,8 @@ export const methods = {
       }
       if (Number.isFinite(Number(s.wt)) && s.wt !== null && s.wt !== "") item.wt = Number(s.wt);
       if (s.tier !== undefined) item.tier = s.tier || null;
+      if (s.hook !== undefined) item.hook = !!s.hook;
+      const lead = item.hook ? { lead: true } : {};
       const include = s.include ?? original.include;
       // A reply whose post was cut goes too, and an answer whose reply was.
       const parentGone = item.kind === "reply" && ((item.to.key && !queuedWt.has(item.to.key)) || (item.under && !queuedWt.has(item.under)));
@@ -319,14 +322,14 @@ export const methods = {
       if (!item.accountId && ["dating", "format", "profile"].includes(item.kind)) item.accountId = named(item.kind === "format" ? item.handle : item.who?.startsWith("@") ? item.who : null)?.id ?? null;
       if (item.kind === "post") {
         const rep = (item.rep ?? []).filter(r => r.actorId && game.actors.get(r.actorId)).map(r => ({ actorId: r.actorId, delta: Math.trunc(r.delta) || 0, reason: clean(r.reason, 120) }));
-        const q = { id: foundry.utils.randomID(), accountId: accountFor(item), text: clean(item.text, 500), image: cleanImage(item.img, user), tier: tierFrom(item.tier), rep: rep.length ? rep : null, wt: item.wt, draft };
+        const q = { id: foundry.utils.randomID(), accountId: accountFor(item), text: clean(item.text, 500), image: cleanImage(item.img, user), tier: tierFrom(item.tier), rep: rep.length ? rep : null, wt: item.wt, ...lead, draft };
         queuedWt.set(item.key, q.wt);
         this._enqueuePost(q);
       } else if (item.kind === "reply") {
         const after = [item.to.key, item.under].filter(Boolean).map(k => queuedWt.get(k));
         const wt = Math.max(item.wt, ...after);
         queuedWt.set(item.key, wt);
-        this._enqueuePost({ id: foundry.utils.randomID(), accountId: accountFor(item), text: clean(item.text, 300), image: null, tier: null, wt, draft: { ...draft, parent: item.to.key ?? null, postId: item.to.postId ?? item.postId ?? null, replyTo: item.to.replyId ?? null, under: item.under ?? null } });
+        this._enqueuePost({ id: foundry.utils.randomID(), accountId: accountFor(item), text: clean(item.text, 300), image: null, tier: null, wt, ...lead, draft: { ...draft, parent: item.to.key ?? null, postId: item.to.postId ?? item.postId ?? null, replyTo: item.to.replyId ?? null, under: item.under ?? null } });
       } else if (item.kind === "msg") {
         this._enqueuePost({ id: foundry.utils.randomID(), accountId: null, text: clean(item.text, 1000), image: null, tier: null, wt: item.wt, draft: { ...draft, from: clean(item.from, 60), to: item.toIds.filter(Boolean) } });
       } else if (item.kind === "dating") this._applyDraftDating(item);
@@ -441,6 +444,7 @@ export const methods = {
       const answered = parentId ? post.replies.find(r => r.id === answering) : null;
       const wt = now ? gardenNow() : Math.min(gardenNow(), Math.max(item.wt, post.wt, answered?.wt ?? post.wt));
       const reply = this._addReply(post, account.id, item.text, wt, { parentId });
+      if (item.lead) reply.lead = true;
       this._posted(draft, reply.id);
       this._mentions(account, item.text);
       return reply;

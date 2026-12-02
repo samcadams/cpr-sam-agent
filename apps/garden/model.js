@@ -178,10 +178,16 @@ function hashUnit(s) {
  * a post with one shows a peek 60% of the time and picks a written thread 9 times in 10 (one with a
  * written answer, a conversation, weighs double); a post with only crowd auto-replies shows one 15%.
  * Picked by `seed` + post id, so the feed doesn't reshuffle on every redraw. [] = no peek.
+ * Replies flagged as leads always show instead, each with the reply it answers.
  */
 export function subPosts(post, seed = "") {
   const threads = replyThreads(post?.replies);
   if (!threads.length) return [];
+  const leads = threads.flatMap(({ reply, answers }) => {
+    const flagged = answers.filter(r => r.lead);
+    return reply.lead || flagged.length ? [reply, ...flagged] : [];
+  });
+  if (leads.length) return leads;
   const written = r => !r.auto;
   const roll = k => hashUnit(`${seed}:${post.id}:${k}`);
   const writtenThreads = threads.filter(t => written(t.reply) || t.answers.some(written));
@@ -194,6 +200,9 @@ export function subPosts(post, seed = "") {
   const answer = answers[Math.floor(roll("answer") * answers.length)];
   return answer ? [thread.reply, answer] : [thread.reply];
 }
+
+/** Whether the GM or the writer flagged a post, or a reply on it, as a Lead: something the PCs can follow up. */
+export const hasLead = post => !!post.lead || post.replies.some(r => r.lead);
 
 /** "3h", "2d" style length of a span in seconds. */
 export function spanLabel(seconds) {
@@ -527,7 +536,7 @@ export function gardenFor(user, garden) {
   const accounts = Object.fromEntries(Object.entries(garden.accounts).map(([id, a]) => [id, { ...a, mood: undefined, writer: undefined, corp: undefined }]));
   const profiles = Object.fromEntries(Object.entries(garden.dating.profiles).filter(([, p]) => !p.actorId || owns(p.actorId)));
   const sparks = Object.fromEntries(Object.entries(garden.dating.sparks).filter(([, s]) => owns(s.actorId)));
-  // The newest posts are enough for a phone (it's pushed often, while posts are growing).
-  const posts = Object.fromEntries(Object.values(garden.posts).sort(byNewest).slice(0, PLAYER_POSTS).map(p => [p.id, p]));
+  // The newest posts are enough for a phone (it's pushed often, while posts are growing), and the leads.
+  const posts = Object.fromEntries(Object.values(garden.posts).sort(byNewest).filter((p, i) => i < PLAYER_POSTS || hasLead(p)).map(p => [p.id, p]));
   return { accounts, posts, queue: [], paused: null, clock: garden.clock, dating: { profiles, sparks }, writer: emptyWriter(), happenings: {}, seeds: {}, seen: {} };
 }

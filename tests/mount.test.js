@@ -98,7 +98,7 @@ test("display: the GM's Garden is everyone's feed: no GM tabs, no posting, no jo
   garden();
   const mount = new MountedApp("garden", {}, { display: true });
   const data = mount.gardenData(mount.context());
-  assert.deepEqual(data.tabs.map(t => t.id), ["feed", "news"]);
+  assert.deepEqual(data.tabs.map(t => t.id), ["feed", "news", "leads"]);
   assert.deepEqual([data.gm, data.canPost, data.canJoin, data.me], [false, false, false, null]);
   assert.equal(data.feed[0].tierName, null, "no GM detail on the posts");
   const phone = new MountedApp("garden", {});

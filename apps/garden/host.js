@@ -3,7 +3,7 @@ import { DEFAULT_CONTACT_IMG } from "../../scripts/config.js";
 import { findContact, getContacts, setContacts } from "../../scripts/model/contacts.js";
 import { commsOn, feature } from "../../scripts/model/features.js";
 import {
-  ATTITUDES, byNewest, cleanHandle, MATCHED, engagement, followersForRep, gardenClockMode, gardenConfig, gardenNow, gardenTiers, handleFrom, KINDS,
+  ATTITUDES, byNewest, cleanHandle, MATCHED, engagement, followersForRep, gardenClockMode, gardenConfig, gardenNow, gardenTiers, handleFrom, hasLead, KINDS,
   postGrowth, postSettled, randomCitizen, randomPrompts, randomTier, replyMix, replyParent, replyTime, repsOf, reputationOf, SEED_ACCOUNTS, syncGardenClock
 } from "./model.js";
 import { displayName } from "../../scripts/model/threads.js";
@@ -43,6 +43,7 @@ export const requests = {
   "garden-generate": gm("_onGardenGenerate"),
   "garden-post-edit": gm("_onGardenPostEdit"),
   "garden-reply-edit": gm("_onGardenReplyEdit"),
+  "garden-lead": gm("_onGardenLead"),
   "garden-reply-delete": gm("_onGardenReplyDelete"),
   "dating-profile": gm("_onDatingProfile"),
   "dating-profile-delete": gm("_onDatingProfileDelete"),
@@ -143,7 +144,7 @@ export const methods = {
    * clock went past). `tier` is how far it travels (random if not given); `rep` tags Reputation
    * events about characters, which also go on their sheets.
    */
-  async _publish(account, { text, image = null, tier = null, rep = null, wt = null }) {
+  async _publish(account, { text, image = null, tier = null, rep = null, wt = null, lead = false }) {
     if (account.actorId) account.followers = Math.max(account.followers, followersForRep(reputationOf(game.actors.get(account.actorId))));
     const tiers = gardenTiers();
     tier = tier in tiers ? tier : randomTier(tiers);
@@ -151,10 +152,11 @@ export const methods = {
     const id = foundry.utils.randomID();
     this.garden.posts[id] = {
       id, accountId: account.id, text, image, ts: Date.now(), wt: Number.isFinite(wt) ? Math.min(wt, gardenNow()) : gardenNow(), tier, reach: eng.reach, likes: 0, grafts: 0, replies: [],
-      likedBy: [], graftedBy: [], rep, eng: { likes: eng.likes, grafts: eng.grafts, replies: eng.replies, peak: eng.peak, mix: replyMix(account.kind) }
+      likedBy: [], graftedBy: [], rep, eng: { likes: eng.likes, grafts: eng.grafts, replies: eng.replies, peak: eng.peak, mix: replyMix(account.kind) },
+      ...(lead ? { lead: true } : {})
     };
     const posts = Object.values(this.garden.posts).sort(byNewest);
-    for (const old of posts.slice(MAX_POSTS)) delete this.garden.posts[old.id];
+    for (const old of posts.slice(MAX_POSTS)) if (!hasLead(old)) delete this.garden.posts[old.id];
     for (const r of repsOf({ rep })) if (r.delta) await this._reputation(game.actors.get(r.actorId), r.delta, r.reason || text, id);
     this._mentions(account, text, null, id);
     return this.garden.posts[id];
@@ -326,7 +328,7 @@ export const methods = {
   },
 
   /**
-   * GM: manage the queue: remove, move up or down (past `other`, the next post up or down in the
+   * GM: manage the queue: remove, flag as a Lead or unflag (`lead`), move up or down (past `other`, the next post up or down in the
    * Queue's threads; else the next item), post now, pause, resume, edit, or queue a new reply
    * (`reply`: under queued item `id`, or `item.postId`'s post on the feed, answering `item.replyId`).
    * A post's replies move with it, and are skipped with it.
@@ -375,6 +377,10 @@ export const methods = {
         shiftThread(item, item.wt - was);
       }
       this._sortQueue();
+    } else if (op === "lead" && i >= 0) {
+      if (q[i].draft?.kind === "msg") return;
+      if (q[i].lead) delete q[i].lead;
+      else q[i].lead = true;
     } else if (op === "now" && i >= 0) {
       // A reply whose post is still queued goes out after it, not before.
       if (queuedParent(q, q[i])) return;
@@ -470,6 +476,16 @@ export const methods = {
       post.eng = { ...post.eng, likes: eng.likes, grafts: eng.grafts, replies: eng.replies, peak: eng.peak };
       post.ts = Math.min(post.ts, Date.now() - 60_000); // keep it growing from where it is
     }
+    this._pushGarden();
+  },
+
+  /** GM: flag a post, or a reply on it, as a Lead (highlighted for everyone, kept in the Leads tab), or unflag it. */
+  _onGardenLead(user, { postId, replyId, lead }) {
+    const post = this.garden.posts[postId];
+    const target = replyId ? post?.replies.find(r => r.id === replyId) : post;
+    if (!target) return;
+    if (lead) target.lead = true;
+    else delete target.lead;
     this._pushGarden();
   },
 
