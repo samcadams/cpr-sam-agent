@@ -670,18 +670,18 @@ test("Combat Cabb: the player books a ride to a place; the GM gets the booking; 
   }
 });
 
-test("Combat Cabb: a Fresh Food Lifestyle (cpr-hq) makes the ride free; cancelling gives the credit back", async ({ gm, pl, pc, prefix }) => {
+test("Combat Cabb: a Fresh Food Lifestyle (PC Life) makes the ride free; cancelling gives the credit back", async ({ gm, pl, pc, prefix }) => {
   await skipUnless(gm, "cabb");
-  const hq = await gm.run(() => !!game.modules.get("cpr-hq")?.active && !!game.modules.get("cpr-hq").api?.lifestyle?.of);
-  if (!hq) throw new Error("cpr-hq (with api.lifestyle.of) isn't active: the Lifestyle credit needs it");
+  const on = await gm.run(() => !!game.modules.get("cpr-sam-pclife")?.active && !!game.modules.get("cpr-sam-pclife").api?.lifestyle?.of);
+  if (!on) throw new Error("cpr-sam-pclife (with api.lifestyle.of) isn't active: the Lifestyle credit needs it");
   const before = await gm.run(async a => {
     const actor = game.actors.get(a.pc.id);
     const life = foundry.utils.deepClone(actor.system.lifestyle.lifeStyle);
-    const fresh = { description: game.i18n.localize("CPRHQ.Lifestyle.freshFood"), cost: 1500 };
+    const fresh = { description: game.i18n.localize("PCLIFE.lifestyle.freshFood"), cost: 1500 };
     await actor.update({ "system.lifestyle.lifeStyle.description": fresh.description, "system.lifestyle.lifeStyle.cost": fresh.cost });
-    return { life, of: game.modules.get("cpr-hq").api.lifestyle.of(actor) };
+    return { life, of: game.modules.get("cpr-sam-pclife").api.lifestyle.of(actor) };
   }, { pc });
-  same(before.of.perks.taxi, { per: "day", anywhere: true }, "cpr-hq: Fresh Food's taxi perk");
+  same(before.of.perks.taxi, { per: "day", anywhere: true }, "PC Life: Fresh Food's taxi perk");
   const stop = await sharedPin(gm, pl, prefix);
   try {
     // A free ride used by an earlier run (or by hand) would block this one: the GM client is the host, so drop it there.

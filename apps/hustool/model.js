@@ -7,7 +7,7 @@ import { clean } from "../../scripts/util/text.js";
  *   - The GM decides which errands exist (world setting "hustool", seeded with the book's three and a few more):
  *     an errand can be tied to a district (flavor, and which encounter table trouble draws from), to hours of
  *     the day, or need a vehicle (offered only to a character carrying a vehicle item).
- *   - When a cpr-hq round settles, each hour of "hustool" blocks banks perHour hustles, each an errand fitting that
+ *   - When a PC Life downtime round settles, each hour of "hustool" blocks banks perHour hustles, each an errand fitting that
  *     hour and the character's vehicle. What's still open expires when the next round settles.
  *   - PAY ME spends a hustle: the next one becomes the errand the character is on, one at a time. Done rolls 1d10 (no
  *     skill or stat: nothing for the sheet's dialog to add), whispered to the player and the GMs: a 1 goes sour (no

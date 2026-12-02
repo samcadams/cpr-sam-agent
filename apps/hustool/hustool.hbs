@@ -4,7 +4,7 @@
   <div class="agent-info agent-app agent-hustool">
     <details class="agent-section" data-section="hustoolGigs" {{#if hustool.open.hustoolGigs}}open{{/if}}>
       <summary>Hustles</summary>
-      {{#unless hustool.hq}}<p class="agent-info-note">Needs CPR HQ downtime.</p>{{/unless}}
+      {{#unless hustool.downtime}}<p class="agent-info-note">Needs PC Life downtime.</p>{{/unless}}
       {{#each hustool.gigs}}
         <h3 class="agent-info-label">{{who}} <small>{{open}} left · {{resolved}} resolved</small></h3>
         {{#each troubles}}
@@ -24,7 +24,7 @@
         {{/each}}
         </div>
       {{else}}
-        {{#if hustool.hq}}<p class="agent-info-note">Nobody has hustles.</p>{{/if}}
+        {{#if hustool.downtime}}<p class="agent-info-note">Nobody has hustles.</p>{{/if}}
       {{/each}}
     </details>
     <details class="agent-section" data-section="hustoolErrands" {{#if hustool.open.hustoolErrands}}open{{/if}}>
@@ -78,10 +78,10 @@
     {{else if hustool.hustles}}
       <button type="button" class="agent-hustool-payme" data-action="hustool-payme" {{#unless hustool.online}}disabled{{/unless}}>PAY ME</button>
       {{#if hustool.online}}<p class="agent-info-note">One hustle, one errand, {{hustool.pay}}.</p>{{else}}<p class="agent-info-note">No CitiNet connection.</p>{{/if}}
-    {{else if hustool.hq}}
+    {{else if hustool.downtime}}
       <p class="agent-info-note">No hustles ready. Put HusTool gigs in your downtime schedule.</p>
     {{else}}
-      <p class="agent-info-note">Needs CPR HQ downtime.</p>
+      <p class="agent-info-note">Needs PC Life downtime.</p>
     {{/if}}
     <div class="agent-short-list" data-short-list="hustool-days" data-short-last>
     {{#each hustool.gigDays}}

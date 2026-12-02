@@ -1,4 +1,5 @@
 import { appBar } from "../../scripts/ui/phone/pages/home.js";
+import { pclifeApi } from "../../scripts/util/pclife.js";
 import { DISTRICTS } from "../cabb/model.js";
 import { formatMoney } from "../../scripts/model/money.js";
 import { displayName } from "../../scripts/model/threads.js";
@@ -87,12 +88,12 @@ export const methods = {
   hustoolData(ctx) {
     const gigRows = store.apps.hustoolGigs ?? {};
     const config = hustoolConfig();
-    const hq = !!game.modules.get("cpr-hq")?.active;
+    const downtime = !!pclifeApi();
     if (ctx.perspective === "gm") {
       return {
         gm: true,
         bar: appBar("hustool"),
-        hq,
+        downtime,
         gigs: [...new Set(Object.values(gigRows).map(r => r.actorId))].map(id => latestGigs(gigRows, id)).map(row => {
           const days = gigView(row);
           const errands = days.flatMap(d => d.errands);
@@ -123,7 +124,7 @@ export const methods = {
       hustles,
       running: running ? { ...running, rowId: row.id, date: row.days.find(d => d.errands.includes(running)).date } : null,
       ready: !!running || hustles > 0,
-      hq,
+      downtime,
       gigDays: running || hustles ? gigView(row) : []
     };
   }

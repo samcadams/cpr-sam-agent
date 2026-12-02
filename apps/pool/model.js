@@ -216,8 +216,8 @@ export function storeAction(installs, actorId, id, cfg = poolConfig()) {
   return "get";
 }
 
-/** Apps that only work with another module (HusTool's hustles are CPR HQ's downtime): sold only while it's active. */
-export const NEEDS_MODULE = { hustool: "cpr-hq" };
+/** Apps that only work with another module (HusTool's hustles are PC Life's downtime): sold only while it's active. */
+export const NEEDS_MODULE = { hustool: "cpr-sam-pclife" };
 
 /** Is it for sale in the store (offered there, and any module it needs is active)? */
 export const inStore = (id, entry) => entry.offer === "store" && (!NEEDS_MODULE[id] || !!game.modules.get(NEEDS_MODULE[id])?.active);

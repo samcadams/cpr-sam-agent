@@ -76,7 +76,7 @@ test("uninstall from On your Agent takes the app off the home screen; Get downlo
 test("a subscription: Subscribe pays a month, the GM bills the next, a lapse locks it, Renew opens it", async ({ gm, pl, pc }) => {
   await ready(gm, pc, "gacha");
   await gachaPrice(gm, "monthly", 30);
-  // While another module bills subscriptions (CPR HQ's Lifestyle bill took the hand-off), the App Store charges nothing.
+  // While another module bills subscriptions (PC Life's Lifestyle bill took the hand-off), the App Store charges nothing.
   const billedBy = await gm.run(() => api.subscriptions.billedBy());
   const month = billedBy ? 0 : 30;
   try {
@@ -99,10 +99,10 @@ test("a subscription: Subscribe pays a month, the GM bills the next, a lapse loc
 
     // The bill is every active subscription (another spec or a GM may have left more than Gacha).
     const total = await gm.run(a => api.subscriptions.state(a.pc.id).total, { pc });
-    if (billedBy === "CPR HQ") {
-      // HQ's Lifestyle bill has it in its Apps column instead.
-      const hq = await gm.run(async a => (await import("/modules/cpr-hq/scripts/lifestyle.mjs")).lifestyleState(game.actors.get(a.pc.id)).appsCharge, { pc });
-      same(hq, total, "CPR HQ's Lifestyle bill charges the subscriptions (its Apps column)");
+    if (billedBy === "PC Life") {
+      // PC Life's Lifestyle bill has it in its Apps column instead.
+      const apps = await gm.run(a => game.modules.get("cpr-sam-pclife").api.lifestyle.state(game.actors.get(a.pc.id)).appsCharge, { pc });
+      same(apps, total, "PC Life's Lifestyle bill charges the subscriptions (its Apps column)");
     }
     await gm.run(a => api.subscriptions.bill(a.pc.id, { all: true }), { pc });
     if (billedBy) await new Promise(r => setTimeout(r, 1500));

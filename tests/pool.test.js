@@ -214,19 +214,19 @@ test("handed off (CPR HQ): subscribing charges nothing; the state says what goes
 test("HusTool is sold only with CPR HQ; one they have stays listed, and the GM still gives it", async () => {
   await set("features", { app_pool: true, app_hustool: true });
   game.modules.clear();
-  assert.ok(!storeApps(store.apps.installs, "pcA").includes("hustool"), "not without CPR HQ");
+  assert.ok(!storeApps(store.apps.installs, "pcA").includes("hustool"), "not without PC Life");
   from(alice, "pool-get", { actorId: "pcA", app: "hustool" });
   await settle();
   assert.ok(!has("pcA", "hustool") && wealth("pcA") === 500, "nothing bought");
 
-  game.modules.set("cpr-hq", { active: true });
+  game.modules.set("cpr-sam-pclife", { active: true });
   assert.ok(storeApps(store.apps.installs, "pcA").includes("hustool"));
   from(alice, "pool-get", { actorId: "pcA", app: "hustool" });
   await settle();
   assert.ok(has("pcA", "hustool"));
 
-  // CPR HQ off: theirs stays listed, and reinstalls once uninstalled.
-  game.modules.set("cpr-hq", { active: false });
+  // PC Life off: theirs stays listed, and reinstalls once uninstalled.
+  game.modules.set("cpr-sam-pclife", { active: false });
   assert.ok(storeApps(store.apps.installs, "pcA").includes("hustool"), "installed");
   from(alice, "pool-remove", { actorId: "pcA", app: "hustool" });
   await settle();

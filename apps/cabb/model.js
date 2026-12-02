@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../../scripts/config.js";
+import { pclifeApi } from "../../scripts/util/pclife.js";
 import { simpleCalendar } from "../../scripts/util/agentTime.js";
 import { mapKmPerPx, mapReady, mapRows, rowSeenBy, rowShared } from "../map/model.js";
 
@@ -25,11 +26,11 @@ import { mapKmPerPx, mapReady, mapRows, rowSeenBy, rowShared } from "../map/mode
  *   eta (ms: pickup), arrive (ms; null while riding: no timer, it arrives when the GM says),
  *   tripMs, cab (a cab number), ts, time, credit ({ lifestyle, key }: free, from the Lifestyle) | null, fullFare }
  *
- * Lifestyle ride credit (Black Chrome p. 130): with cpr-hq, a rulebook Lifestyle includes free
- * taxis (cpr-hq api.lifestyle.of → perks.taxi { per: day|week|month, anywhere }): Kibble one a month, Generic Prepak
+ * Lifestyle ride credit (Black Chrome p. 130): with PC Life (cpr-sam-pclife), a rulebook Lifestyle includes free
+ * taxis (its api.lifestyle.of → perks.taxi { per: day|week|month, anywhere }): Kibble one a month, Generic Prepak
  * one a week, Good Prepak one a day, all with neither end in a Combat Zone or the Hot Zone; Fresh Food one a day
  * anywhere. The fare is 0 and the ride says so. Used credits: apps.rideCredits[actorId] = { actorId, key (the
- * period), rideId, ts }, taken at booking and given back when the ride is cancelled. Without cpr-hq: no credit.
+ * period), rideId, ts }, taken at booking and given back when the ride is cancelled. Without PC Life: no credit.
  */
 
 export const CABB_DEFAULTS = {
@@ -227,15 +228,15 @@ export const cabbDay = () => Math.floor((game.time?.worldTime ?? 0) / 86400);
 
 export const OPEN_RIDE = new Set(["enroute", "waiting", "riding"]);
 
-/** cpr-hq's taxi perk for a character: { name (the Lifestyle), per, anywhere }, or null (no cpr-hq, no perk). */
+/** PC Life's taxi perk for a character: { name (the Lifestyle), per, anywhere }, or null (no PC Life, no perk). */
 export function lifestyleTaxi(actor) {
-  const hq = game.modules.get("cpr-hq");
-  if (!hq?.active || !actor) return null;
+  const api = pclifeApi();
+  if (!api || !actor) return null;
   try {
-    const life = hq.api?.lifestyle?.of?.(actor);
+    const life = api.lifestyle?.of?.(actor);
     return life?.perks?.taxi ? { name: life.name, ...life.perks.taxi } : null;
   } catch (err) {
-    console.warn("cpr-sam-agent | cpr-hq Lifestyle lookup failed", err);
+    console.warn("cpr-sam-agent | PC Life Lifestyle lookup failed", err);
     return null;
   }
 }

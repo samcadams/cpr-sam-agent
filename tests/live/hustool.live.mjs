@@ -1,7 +1,7 @@
 /*
  * HusTool (apps/hustool/): nothing shows until a settled round banks hustles; PAY ME spends one, Done rolls and pays
  * with world time standing still, Bail spends one for nothing, Complete all does a day, leftovers expire. This spec
- * never settles the shared round or fires cpr-hq's hook: a fake history entry goes on the character, then the request
+ * never settles the shared round or fires PC Life's hook: a fake history entry goes on the character, then the request
  * the hook sends. The entry comes off again at the end, so the Calendar app stays honest. Trouble is unit-tested: off
  * here, so random 10s leave nothing in the shared notification center.
  */
@@ -34,10 +34,10 @@ test("HusTool: no gigs before downtime, PAY ME, Done, Bail, Complete all, dated 
   const setup = await gm.run(async a => {
     const actor = game.actors.get(a.pc.id);
     const start = game.time.worldTime - (game.time.worldTime % 86400) - 86400 * 10;
-    const history = [...(actor.getFlag("cpr-hq", "downtimeHistory") ?? []), { roundId: a.roundId, start, days: 2, status: "approved", blocks: [
+    const history = [...(actor.getFlag("cpr-sam-pclife", "downtimeHistory") ?? []), { roundId: a.roundId, start, days: 2, status: "approved", blocks: [
       { id: "g1", activity: "hustool", start: 9, length: 3 }, { id: "s1", activity: "sleep", start: 0, length: 8 }, { id: "g2", activity: "hustool", start: 33, length: 2 }
     ] }];
-    await actor.setFlag("cpr-hq", "downtimeHistory", history);
+    await actor.setFlag("cpr-sam-pclife", "downtimeHistory", history);
     store.request("hustool-settled", { roundId: a.roundId, actorIds: [a.pc.id] });
     const row = await until(() => store.apps.hustoolGigs[`${a.roundId}-${a.pc.id}`], "the errands");
     return { rowId: row.id, counts: row.days.map(d => d.errands.length), dates: row.days.map(d => d.date) };
@@ -114,7 +114,7 @@ test("HusTool: no gigs before downtime, PAY ME, Done, Bail, Complete all, dated 
     await until(() => row().days[0].errands.every(e => e.status !== "open"), "the leftovers expire");
     const statuses = row().days[0].errands.map(e => e.status);
     const actor = game.actors.get(a.pc.id);
-    await actor.setFlag("cpr-hq", "downtimeHistory", (actor.getFlag("cpr-hq", "downtimeHistory") ?? []).filter(e => e.roundId !== a.roundId));
+    await actor.setFlag("cpr-sam-pclife", "downtimeHistory", (actor.getFlag("cpr-sam-pclife", "downtimeHistory") ?? []).filter(e => e.roundId !== a.roundId));
     await game.settings.set(MODULE, "hustool", { ...game.settings.get(MODULE, "hustool"), trouble: true });
     return { repeat, gmPage, statuses };
   }, { pc, rowId: setup.rowId, roundId });

@@ -5,11 +5,12 @@ import { displayName } from "../../scripts/model/threads.js";
 import { agentTimestamp, worldClock } from "../../scripts/util/agentTime.js";
 import { rollCard } from "../../scripts/util/cpr-roll.js";
 import { esc } from "../../scripts/util/text.js";
+import { PCLIFE } from "../../scripts/util/pclife.js";
 import { isInstalled, isLapsed, poolOn } from "../pool/model.js";
 import { closeCall, encounterTable, FROM, gigDays, hasVehicle, hustlesIn, HUSTOOL, hustoolConfig, latestGigs, outcomeOf, PUBLISHER, runningIn, SOUR, timeOfDay } from "./model.js";
 
 /*
- * Host: HusTool (see apps/hustool/model.js). The hustles a settled cpr-hq round banks, PAY ME spending one, the d10,
+ * Host: HusTool (see apps/hustool/model.js). The hustles a settled PC Life round banks, PAY ME spending one, the d10,
  * the pay, and the GM's side: trouble on a 10.
  * Methods run on the store (`this`); see host/index.js.
  */
@@ -93,8 +94,9 @@ export const methods = {
   },
 
   /**
-   * A cpr-hq round settled (client.js; any GM's client sends it here): what's still open from earlier rounds expires,
-   * then each character with HusTool banks this round's hustles, once. Reads the schedule from cpr-hq's history flag.
+   * A PC Life downtime round settled (client.js; any GM's client sends it here): what's still open from earlier rounds
+   * expires, then each character with HusTool banks this round's hustles, once. Reads the schedule from PC Life's
+   * history flag.
    */
   _onHustoolSettled(user, { roundId, actorIds }) {
     if (!roundId || !Array.isArray(actorIds)) return;
@@ -109,7 +111,7 @@ export const methods = {
       const actor = game.actors.get(actorId);
       const id = `${roundId}-${actorId}`;
       if (!actor || rows[id] || !this._hasHustool(actorId)) continue;
-      const entry = (actor.getFlag("cpr-hq", "downtimeHistory") ?? []).find(e => e.roundId === roundId);
+      const entry = (actor.getFlag(PCLIFE, "downtimeHistory") ?? []).find(e => e.roundId === roundId);
       if (!entry) continue;
       const days = gigDays(entry, config, { vehicle: hasVehicle(actor), stamp: (day, hour, minute) => gigStamp(entry.start, day, hour, minute) });
       const count = days.reduce((sum, d) => sum + d.errands.length, 0);

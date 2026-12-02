@@ -12,7 +12,7 @@ import { LEDGER_KINDS } from "../apps/bangme/model.js";
 /*
  * HusTool (apps/hustool/model.js, apps/hustool/host.js): what a d10 means, the hustles a settled round banks, PAY ME
  * spending them, Done and Bail with world time standing still, pay into BangMe!, trouble cards, and what players can't
- * see. These call the host as the GM's hook would; no cpr-hq here, only its history flag. Rolls and chat are faked (the
+ * see. These call the host as the GM's hook would; no PC Life here, only its history flag. Rolls and chat are faked (the
  * shared stub has neither).
  */
 
@@ -94,7 +94,7 @@ const block = (start, length, activity = "hustool") => ({ id: `b${start}`, activ
 /** A character with this history, and the settle request for it. */
 async function settled(entries, roundId = entries.at(-1).roundId) {
   const actor = game.actors.get("pcA");
-  await actor.setFlag("cpr-hq", "downtimeHistory", entries);
+  await actor.setFlag("cpr-sam-pclife", "downtimeHistory", entries);
   from(gm, "hustool-settled", { roundId, actorIds: ["pcA"] });
   await settle();
 }

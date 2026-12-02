@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../../scripts/config.js";
 
 /*
- * Calendar: Simple Calendar's months, weekdays and notes on the phone, plus (with CPR HQ) each
+ * Calendar: Simple Calendar's months, weekdays and notes on the phone, plus (with PC Life) each
  * character's settled downtime. Dates are Simple Calendar's: { year, month, day }, month and day
  * counted from 0. Players add notes through the host (as SC notes visible to them, or to their crew).
  * The world setting "hideSimpleCalendar" keeps SC's own window and button away from players.

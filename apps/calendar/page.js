@@ -3,6 +3,7 @@ import { appBar } from "../../scripts/ui/phone/pages/home.js";
 import { dayKey, monthGrid, noteView, scApi, stepMonth } from "./model.js";
 import { playerCharacters } from "../../scripts/model/contacts.js";
 import { hqApi } from "../notes/model.js";
+import { pclifeApi } from "../../scripts/util/pclife.js";
 import { displayName } from "../../scripts/model/threads.js";
 import { store } from "../../scripts/store.js";
 import { feature } from "../../scripts/model/features.js";
@@ -11,7 +12,7 @@ import { CONDITIONS } from "../weather/tables.js";
 
 /*
  * Phone page: Calendar (see apps/calendar/model.js). A month of Simple Calendar, with the days that have
- * notes or settled downtime marked; a day shows its notes and (with CPR HQ) what the character did.
+ * notes or settled downtime marked; a day shows its notes and (with PC Life) what the character did.
  * Players add notes for themselves or their crew, and delete their own. The GM Phone picks whose
  * downtime it shows.
  * Methods, click actions (data-action), input handlers and dropdowns are installed onto AgentPhone.
@@ -88,10 +89,10 @@ export const actions = {
       yes: () => (scApi()?.removeNote ? scApi().removeNote(noteId) : entry.delete())
     });
   },
-  /** CPR HQ's Downtime window, to fill in this round's schedule. */
+  /** PC Life's Downtime window, to fill in this round's schedule. */
   "cal-downtime"() {
     const actor = this.calSubject();
-    hqApi()?.openDowntime?.(game.user.isGM ? undefined : actor);
+    pclifeApi()?.openDowntime?.(game.user.isGM ? undefined : actor);
   }
 };
 
@@ -133,10 +134,11 @@ export const methods = {
     if (gm && !pcs.some(a => a.id === this.calActor)) this.calActor = pcs[0]?.id ?? null;
     const actor = this.calSubject(ctx);
     const hq = hqApi();
+    const life = pclifeApi();
     const base = {
       gm,
       bar: appBar("calendar", { owner: gm ? null : ctx.subject.name }),
-      picker: gm && hq?.downtime ? dropdown("calActor", pcs.map(a => ({ value: a.id, label: displayName(a), selected: a.id === this.calActor })), { title: "Whose downtime", cls: "agent-wide" }) : null
+      picker: gm && life?.downtime ? dropdown("calActor", pcs.map(a => ({ value: a.id, label: displayName(a), selected: a.id === this.calActor })), { title: "Whose downtime", cls: "agent-wide" }) : null
     };
     const api = scApi();
     if (!api) return { ...base, noCalendar: true };
@@ -166,7 +168,7 @@ export const methods = {
       if (w) marks[key] = { ...(marks[key] ?? {}), ...w };
     }
     const from = api.dateToTimestamp({ year, month, day: 0, hour: 0, minute: 0, seconds: 0 });
-    const downtime = hq?.downtime && actor ? hq.downtime.days(actor, from, from + days * 86400) : new Map();
+    const downtime = life?.downtime && actor ? life.downtime.days(actor, from, from + days * 86400) : new Map();
     for (const [ts] of downtime) {
       const d = api.timestampToDate(ts);
       const key = dayKey({ year: d.year, month: d.month, day: d.day });
@@ -182,10 +184,10 @@ export const methods = {
       .map(e => noteView(e))
       .sort((a, b) => a.sort - b.sort);
     const pad = n => String(n).padStart(2, "0");
-    const dayBlocks = (hq?.downtime && actor ? hq.downtime.days(actor, selTs, selTs + 86400).get(selTs) : null) ?? [];
+    const dayBlocks = (life?.downtime && actor ? life.downtime.days(actor, selTs, selTs + 86400).get(selTs) : null) ?? [];
 
     // The open downtime round, while it covers days.
-    const round = hq?.downtime && actor ? hq.downtime.round(actor) : null;
+    const round = life?.downtime && actor ? life.downtime.round(actor) : null;
     const roundView = round && round.round === "open" ? {
       from: api.timestampToDate(round.start)?.display?.date,
       days: round.days,
@@ -211,7 +213,7 @@ export const methods = {
       },
       adding: !!this.calAdding,
       round: roundView,
-      hq: !!hq?.downtime
+      hq: !!life?.downtime
     };
   }
 };
