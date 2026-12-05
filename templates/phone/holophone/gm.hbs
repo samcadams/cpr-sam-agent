@@ -1,0 +1,67 @@
+{{!-- The GM Phone's Holophones page (ui/phone/pages/holoGm.js holoGmData): each character's Holophone, the machines a Personal Link plugs into, and HUD labels. --}}
+<div class="agent-holo-bar">
+  <a class="agent-icon-btn" data-action="app" data-app="home" title="Back"><i class="fas fa-chevron-left"></i></a>
+  <b>Holophones</b>
+</div>
+<div class="agent-info agent-holo-gm">
+  <section aria-label="Characters">
+    {{#each holoGm.people}}
+      <article class="agent-holo-peek">
+        <header>
+          <a data-action="holo-gm-sheet" data-actor-id="{{id}}" title="Open the sheet"><img src="{{img}}" alt=""><b>{{name}}</b></a>
+          <small>{{eyes}}</small>
+        </header>
+        <dl>
+          {{#if vitals}}<div class="state-{{vitals.state}}"><dt>Vitals</dt><dd>{{vitals.label}}, HP {{vitals.hp}}/{{vitals.max}}</dd></div>{{/if}}
+          {{#if call}}<div><dt>Call</dt><dd>With {{call.with}}{{#if call.aloud}}, out loud{{else if internal}}, in their head{{/if}}</dd></div>{{/if}}
+          {{#each slots}}<div{{#if empty}} class="empty"{{/if}}><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/each}}
+          {{#if internal}}<div{{#unless link}} class="empty"{{/unless}}><dt>Link</dt><dd>{{#if link}}{{link}}{{#if waiting}} <b class="agent-holo-waiting">{{waiting}} waiting</b>{{/if}}{{else}}Stowed{{/if}}</dd></div>{{/if}}
+          {{#if virtu}}<div><dt>Virtu</dt><dd>{{virtu}}</dd></div>{{/if}}
+        </dl>
+        <div class="agent-btn-row">
+          <button type="button" data-action="holo-gm-shard" data-actor-id="{{id}}">Give a shard</button>
+          {{#if internal}}
+            {{#if virtu}}
+              <button type="button" data-action="holo-gm-wake" data-actor-id="{{id}}">Wake them</button>
+            {{else}}
+              <button type="button" data-action="holo-gm-virtu" data-actor-id="{{id}}">Start a virtu</button>
+            {{/if}}
+          {{/if}}
+        </div>
+      </article>
+    {{else}}
+      <p class="agent-empty">No player character has a Holophone or Neuroport.</p>
+    {{/each}}
+  </section>
+
+  <section aria-label="Personal Link devices">
+    <h3>Devices to plug into</h3>
+    {{#each holoGm.devices}}
+      <article class="agent-holo-peek agent-holo-gm-device">
+        <header><b>{{name}}</b>
+          <a class="agent-icon-btn" data-action="holo-gm-device" data-device-id="{{id}}" title="Edit {{name}}"><i class="fas fa-pen"></i></a>
+          <a class="agent-icon-btn" data-action="holo-gm-device-delete" data-device-id="{{id}}" title="Delete {{name}}"><i class="fas fa-trash"></i></a>
+        </header>
+        <dl>
+          <div><dt>In reach</dt><dd>{{reach}}</dd></div>
+          <div><dt>Plugged in</dt><dd>{{plugged}}</dd></div>
+          {{#if asks}}<div><dt>Asks</dt><dd>{{asks}}</dd></div>{{/if}}
+        </dl>
+      </article>
+    {{else}}
+      <p class="agent-info-note">None yet. Add one, then pick who's in reach.</p>
+    {{/each}}
+    <button type="button" class="agent-wide-btn" data-action="holo-gm-device">Add a device</button>
+  </section>
+
+  <section aria-label="HUD labels">
+    <h3>HUD labels</h3>
+    {{#each holoGm.labels}}
+      <div class="agent-holo-chip"><span><b>{{title}}</b><small>{{name}}{{#if sub}} · {{sub}}{{/if}} · seen by {{who}}</small></span><a class="agent-icon-btn" data-action="holo-gm-unlabel" data-token-id="{{tokenId}}" title="Take the label off {{name}}"><i class="fas fa-xmark"></i></a></div>
+    {{else}}
+      <p class="agent-info-note">No labels on this scene.</p>
+    {{/each}}
+    <button type="button" class="agent-wide-btn" data-action="holo-gm-label" {{#unless holoGm.selected}}disabled title="Select tokens on the canvas first"{{/unless}}>Label the selected tokens{{#if holoGm.selected}} ({{holoGm.selected}}){{/if}}</button>
+    <button type="button" class="agent-wide-btn" data-action="holo-gm-virtu">Start a virtu for several</button>
+  </section>
+</div>

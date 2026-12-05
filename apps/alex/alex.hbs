@@ -154,12 +154,12 @@
     {{#each alex.queries}}
       <div class="agent-msg mine" data-alex-query="{{id}}"><div class="agent-bubble"><div class="agent-bubble-text">{{text}}</div></div><div class="agent-meta">{{time}}</div></div>
       <div class="agent-msg theirs agent-alex-reply">
-        <div class="agent-msg-sender">Alex</div>
+        <div class="agent-msg-sender">{{#if @root.holo}}CitiNet{{else}}Alex{{/if}}</div>
         <div class="agent-bubble">
-          {{#if crawling}}<div class="agent-alex-crawling">Alex is crawling the Pool<span>.</span><span>.</span><span>.</span></div>{{/if}}
+          {{#if crawling}}<div class="agent-alex-crawling">{{#if @root.holo}}Searching{{else}}Alex is crawling the Pool{{/if}}<span>.</span><span>.</span><span>.</span></div>{{/if}}
           {{#if needsRoll}}
-            {{#if roll}}<div>You searched: <b>{{roll.total}}</b>. Alex is sorting what it found…</div>
-            {{else}}<div>Alex needs your help filtering the Pool: Library Search, DV {{dv}}.</div>
+            {{#if roll}}<div>You searched: <b>{{roll.total}}</b>. {{#if @root.holo}}Sorting the results…{{else}}Alex is sorting what it found…{{/if}}</div>
+            {{else}}<div>{{#if @root.holo}}Too many results. Narrow them down:{{else}}Alex needs your help filtering the Pool:{{/if}} Library Search, DV {{dv}}.</div>
               <div class="agent-money-actions"><a class="pay" data-action="alex-roll" data-query-id="{{id}}"><i class="fas fa-dice-d10"></i> Roll Library Search (+{{@root.alex.saai.bonus}})</a></div>
             {{/if}}
           {{/if}}
@@ -168,21 +168,22 @@
             {{#if answer.text}}<div class="agent-bubble-text"{{#if reveal}} data-reveal="{{id}}"{{/if}}>{{answer.text}}</div>{{/if}}
           {{/if}}
           {{#if priority}}{{#unless crawling}}<small class="agent-alex-priority"><i class="fas fa-bolt"></i> priority crawl</small>{{/unless}}{{/if}}
-          {{#if none}}<div class="agent-alex-none">No results in the local Pool.</div>{{/if}}
+          {{#if none}}<div class="agent-alex-none">{{#if @root.holo}}No results.{{else}}No results in the local Pool.{{/if}}</div>{{/if}}
         </div>
       </div>
     {{else}}
+      {{#if @root.holo}}<div class="agent-alex-hello"><p>Search the CitiNet for news, businesses, places, listings and people. Public netsites only.</p></div>{{else}}
       <div class="agent-alex-hello">
         <div class="agent-alex-hello-title"><i class="fas fa-magnifying-glass"></i> Hi, I'm Alex.</div>
         <p>Ask me anything. I crawl the whole local Data Pool for you: screamsheets and newsfeeds, business directories, maps, Night Market listings, who's hiring, who's hunting, and whatever the city is whispering about today.</p>
         <p>I read the junk so you don't have to, and give you the short version. The better you help me filter (Library Search), the better my answers get. Mostly.</p>
         <p class="agent-alex-hello-try">Try: "Who runs the Afterlife?" · "Cheapest ripperdoc in Watson?" · "What happened in Heywood last night?"</p>
         <small>Ask Alex Anything is brought to you by Ziggurat.</small>
-      </div>
+      </div>{{/if}}
     {{/each}}
   </div>
   <div class="agent-alex-compose">
-    <textarea name="alexQuery" data-live rows="1" maxlength="2000" aria-label="Question for Alex" aria-description="Enter asks, Shift+Enter starts a new line" placeholder="Ask Alex Anything…" {{#unless alex.online}}disabled{{/unless}}>{{alex.draft}}</textarea>
+    <textarea name="alexQuery" data-live rows="1" maxlength="2000" aria-label="{{#if @root.holo}}Search the CitiNet{{else}}Question for Alex{{/if}}" aria-description="Enter asks, Shift+Enter starts a new line" placeholder="{{#if @root.holo}}Search the CitiNet{{else}}Ask Alex Anything…{{/if}}" {{#unless alex.online}}disabled{{/unless}}>{{alex.draft}}</textarea>
     <button type="button" data-action="alex-ask" title="Ask" {{#unless alex.online}}disabled{{/unless}}><i class="fas fa-magnifying-glass"></i></button>
     {{#if alex.canClear}}<a class="agent-icon-btn" data-action="alex-clear" title="Clear answered searches"><i class="fas fa-broom"></i></a>{{/if}}
   </div>

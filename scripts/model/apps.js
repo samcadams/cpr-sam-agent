@@ -1,6 +1,7 @@
 import { agentType, getPhoneSettings } from "./agent.js";
 import { appearance } from "./appearance.js";
 import { feature } from "./features.js";
+import { holophoneOn, NEUROPORT_NAMES, phoneName } from "./holophone.js";
 import { APP_MANIFEST, APP_TABLES } from "../apps/manifest.js";
 import { MODULE_ID } from "../config.js";
 
@@ -203,14 +204,16 @@ export function alertApp(alert) {
   return null;
 }
 
-/** The name a character gave their Agent, or null. */
+/** The name a character gave their Agent, or null (a Holophone has no Agent to name). */
 export function agentName(actor) {
+  if (holophoneOn()) return null;
   const name = String(getPhoneSettings(actor).agentName ?? "").trim();
   return name || null;
 }
 
 /** How notifications from this character's Agent are signed. */
 export function agentLabel(actor) {
+  if (holophoneOn()) return phoneName(agentType(actor));
   return agentName(actor) ?? (agentType(actor) === "internal" ? "Internal Agent" : "Your Agent");
 }
 
@@ -230,9 +233,9 @@ export function personalityOf(actor) {
 const itemNames = setting =>
   String(game.settings.get(MODULE_ID, setting) ?? "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 
-/** A Biomonitor on the sheet (installed cyberware, or carried gear), which the Agent can read. */
+/** A Biomonitor on the sheet (installed cyberware, or carried gear), which the Agent can read. A Neuroport has one. */
 export function hasBiomonitor(actor) {
-  const names = itemNames("biomonitorNames");
+  const names = [...itemNames("biomonitorNames"), ...(holophoneOn() ? NEUROPORT_NAMES : [])];
   return !!actor?.items && [...actor.items].some(item => {
     if (!names.includes(item.name.trim().toLowerCase())) return false;
     if (item.type === "cyberware") return !!(item.system.isInstalledInActor ?? item.system.isInstalled);

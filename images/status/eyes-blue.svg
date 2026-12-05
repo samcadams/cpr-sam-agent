@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Two blue eyes: an implanted Holophone in use (Edgerunner's Handbook p. 10). -->
+  <g stroke="#000" stroke-width="14">
+    <circle cx="134" cy="256" r="104" fill="#4f9dff"/><circle cx="378" cy="256" r="104" fill="#4f9dff"/>
+    <circle cx="134" cy="256" r="46" fill="#0a0d10"/><circle cx="378" cy="256" r="46" fill="#0a0d10"/>
+  </g>
+</svg>

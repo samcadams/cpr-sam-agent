@@ -3,6 +3,7 @@ import { MODULE_ID } from "../../scripts/config.js";
 import { canUsePhone } from "../../scripts/model/agent.js";
 import { playerCharacters } from "../../scripts/model/contacts.js";
 import { feature } from "../../scripts/model/features.js";
+import { holophoneOn } from "../../scripts/model/holophone.js";
 import { displayName } from "../../scripts/model/threads.js";
 import { agentTimestamp } from "../../scripts/util/agentTime.js";
 import { skillRollCard } from "../../scripts/util/cpr-roll.js";
@@ -51,6 +52,7 @@ export const requests = {
 };
 
 const FROM = "DataPool";
+const netName = () => (holophoneOn() ? "CitiNet" : "Pool");
 /** Reputation events the app itself put on a sheet (a published clipping's) start with this: no suggestion for them. */
 const REP_PREFIX = "DataPool:";
 
@@ -98,7 +100,7 @@ export const methods = {
   },
 
   _screamAlert(actorId, text) {
-    return this._alert(actorId, { kind: "event", from: FROM, app: "screamsheet", text });
+    return this._alert(actorId, { kind: "event", from: holophoneOn() ? "News" : FROM, app: "screamsheet", text });
   },
 
   async _screamLoad() {
@@ -140,7 +142,7 @@ export const methods = {
       const found = this._screamPull(actor.id, surfaced(this._clips(), actor.id, activeTerms(this._screamTerms(actor, ctx)), 0, ctx));
       Object.assign(row, { day: today, last: agentTimestamp().time });
       out.changed = true;
-      if (found.length) out.alerts.push(this._screamAlert(actor.id, found.length === 1 ? `Your Agent pulled a new mention from the Pool: "${summary(found[0].sheet).headline}"` : `Your Agent pulled ${found.length} new mentions from the Pool.`));
+      if (found.length) out.alerts.push(this._screamAlert(actor.id, found.length === 1 ? `Your ${holophoneOn() ? "phone" : "Agent"} pulled a new mention from the ${netName()}: "${summary(found[0].sheet).headline}"` : `Your ${holophoneOn() ? "phone" : "Agent"} pulled ${found.length} new mentions from the ${netName()}.`));
     }
     return out;
   },
@@ -163,13 +165,13 @@ export const methods = {
     if (filed) {
       Object.assign(filed, { status: "published", clipId: clip.id });
       this._screamPull(filed.actorId, [clip]);
-      told.push(this._screamAlert(filed.actorId, `Your story is on the Pool: "${summary(clip.sheet).headline}"`));
+      told.push(this._screamAlert(filed.actorId, `Your story is on the ${netName()}: "${summary(clip.sheet).headline}"`));
     }
     for (const r of clip.rep ?? []) {
       const actor = game.actors.get(r.actorId);
       await this._screamRep(actor, r.delta, r.reason || summary(clip.sheet).headline);
       // Told like the Garden's Reputation events.
-      if (actor && r.delta) told.push(this._alert(actor.id, { kind: "event", from: FROM, app: "screamsheet", text: `Reputation ${r.delta > 0 ? "+" : ""}${r.delta}: ${summary(clip.sheet).headline}` }));
+      if (actor && r.delta) told.push(this._alert(actor.id, { kind: "event", from: holophoneOn() ? "News" : FROM, app: "screamsheet", text: `Reputation ${r.delta > 0 ? "+" : ""}${r.delta}: ${summary(clip.sheet).headline}` }));
     }
     if (clip.everyone) told.push(...this._screamFront(clip));
     Hooks.callAll(`${MODULE_ID}.screamPublished`, foundry.utils.deepClone(clip));
@@ -294,7 +296,7 @@ export const methods = {
     if (deep) Object.assign(row.deep, { status: "done", n: clips.length });
     delete row.found;
     const text = clips.length
-      ? clips.length === 1 ? `Your Agent dug up "${summary(clips[0].sheet).headline}".` : `Your Agent dug up ${clips.length} clippings.`
+      ? clips.length === 1 ? `Your ${holophoneOn() ? "phone" : "Agent"} dug up "${summary(clips[0].sheet).headline}".` : `Your ${holophoneOn() ? "phone" : "Agent"} dug up ${clips.length} clippings.`
       : "Nothing new past page 1.";
     this._pushApps(deep || clips.length ? [this._screamAlert(actorId, text)] : []);
   },

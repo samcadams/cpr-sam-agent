@@ -8,7 +8,7 @@
 {{#if skin}}
   <div class="agent-setting-row"><span>Skin</span>{{> agent-dropdown skin}}</div>
 {{/if}}
-<p class="agent-info-note">{{blurb}}</p>
+{{#if blurb}}<p class="agent-info-note">{{blurb}}</p>{{/if}}
 {{#if palette}}
   <div class="agent-setting-row"><span>{{#if hud}}HUD colours{{else}}Colour palette{{/if}}</span>{{> agent-dropdown palette}}</div>
 {{/if}}
@@ -39,6 +39,7 @@
 {{#if canDockSide}}{{#unless homeNavigation}}
   <label class="agent-radio"><input type="checkbox" data-phone-setting="dock" {{#if dockSide}}checked{{/if}}> Vertical Dock</label>
 {{/unless}}{{/if}}
+{{#unless holo}}
 <h3 class="agent-info-label">Navigation Method</h3>
 <label class="agent-radio"><input type="radio" name="navigation" value="dock" {{#unless homeNavigation}}checked{{/unless}}> Dock</label>
 <label class="agent-radio"><input type="radio" name="navigation" value="home" {{#if homeNavigation}}checked{{/if}}> Home Screen</label>
@@ -49,12 +50,14 @@
     {{/each}}
   </div>
 {{/unless}}
+{{/unless}}
 {{#if comms}}
   <h3 class="agent-info-label">New texts</h3>
   {{#each notify}}
     <label class="agent-radio"><input type="radio" name="notifyStyle" value="{{value}}" {{#if checked}}checked{{/if}}> {{label}}</label>
   {{/each}}
 {{/if}}
+{{#unless holo}}
 <label class="agent-radio"><input type="checkbox" data-phone-setting="lockScreen" {{#if lockScreen}}checked{{/if}}> Show Lockscreen</label>
 {{#if comms}}
   <label class="agent-radio"><input type="checkbox" data-phone-setting="split" {{#if split}}checked{{/if}}> Split (some) apps on wide displays</label>
@@ -63,3 +66,4 @@
     <p class="agent-info-note">A tile per NPC above the conversations, with its unread count: tap one to act as them.</p>
   {{/if}}
 {{/if}}
+{{/unless}}

@@ -7,7 +7,7 @@ import { displayName } from "../../scripts/model/threads.js";
 import { agentTimestamp } from "../../scripts/util/agentTime.js";
 import { clean } from "../../scripts/util/text.js";
 import {
-  clampQty, committedOf, droneFor, droneLanded, droneMinutes, MARKET, marketConfig, orderedItems, orderProblem, orderTotal, pendingOf, shippingOf, stock, STORE_NAME
+  clampQty, committedOf, droneFor, droneLanded, droneMinutes, forBuyer, MARKET, marketConfig, orderedItems, orderProblem, orderTotal, pendingOf, rolesOf, shippingOf, sourcing, stock, STORE_NAME
 } from "./model.js";
 
 /*
@@ -48,12 +48,16 @@ export const methods = {
     const config = marketConfig();
     // Today's prices (Hot Deals included): the player's phone draws the same picks.
     const { byUuid } = await stock(config);
+    // The 2070s: over-limit items at list price if this character's role sources them, else ×2 direct.
+    const reach = sourcing(rolesOf(actor));
     const clean_ = [];
     for (const line of lines.slice(0, 50)) {
-      const entry = byUuid.get(line?.uuid);
-      if (!entry || entry.disabled) return this._alertNow(actor.id, { kind: "warning", from: FROM, app: MARKET, text: `${clean(line?.name, 80) || "An item in your cart"} isn't on sale any more.` });
+      const found = byUuid.get(line?.uuid);
+      if (!found || found.disabled) return this._alertNow(actor.id, { kind: "warning", from: FROM, app: MARKET, text: `${clean(line?.name, 80) || "An item in your cart"} isn't on sale any more.` });
+      const entry = forBuyer(found, reach);
       const deal = entry.off ? { off: entry.off, was: entry.was } : {};
-      clean_.push({ uuid: entry.uuid, name: entry.name, img: entry.img, type: entry.type, price: entry.price, qty: clampQty(line.qty), ...deal });
+      const how = entry.sourced ? { sourced: entry.sourced } : entry.list ? { direct: true, list: entry.list } : {};
+      clean_.push({ uuid: entry.uuid, name: entry.name, img: entry.img, type: entry.type, price: entry.price, qty: clampQty(line.qty), ...deal, ...how });
     }
     const wealth = hasWallet(actor) ? actor.system.wealth.value : null;
     const problem = orderProblem({ lines: clean_, config, wealth, committed: committedOf(this.apps.orders, actor.id), pending: pendingOf(this.apps.orders, actor.id).length });
@@ -88,8 +92,8 @@ export const methods = {
     const lines = order.lines.map((l, i) => {
       const p = Array.isArray(prices) ? prices[i] : null;
       const price = p === null || p === undefined || p === "" || !Number.isFinite(Number(p)) ? l.price : Math.min(MAX_AMOUNT, Math.max(0, Math.round(Number(p))));
-      // A price the GM changed isn't the Hot Deal any more.
-      const { off, was, ...line } = l;
+      // A price the GM changed isn't the Hot Deal or the ×2 direct price any more.
+      const { off, was, direct, list, ...line } = l;
       return price === l.price ? l : { ...line, price };
     });
     const unpriced = lines.find(l => l.price == null);

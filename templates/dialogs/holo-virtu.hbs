@@ -1,0 +1,18 @@
+<form class="agent-holo-dialog">
+  <p class="notes">It fills their Holophone until they wake up, or you wake them from the Holophones page.</p>
+  <div class="form-group stacked">
+    <label>Who</label>
+    <div class="agent-holo-who-list">
+      {{#each people}}<label class="checkbox"><input type="checkbox" name="actorIds" value="{{id}}" {{#if checked}}checked{{/if}}> {{name}}</label>{{/each}}
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Title</label>
+    <input type="text" name="title" placeholder="Braindance preview" maxlength="80">
+  </div>
+  <div class="form-group stacked">
+    <label>Text</label>
+    <textarea name="text" rows="3" placeholder="A line under the picture"></textarea>
+  </div>
+  {{> agent-holo-media}}
+</form>

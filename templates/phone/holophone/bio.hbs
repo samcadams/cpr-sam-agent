@@ -1,0 +1,22 @@
+{{!-- The Neuroport's biomonitor (ui/phone/pages/holophone.js holoBioData). HP and injuries come from the sheet; the readings follow the wound state. --}}
+<div class="agent-info agent-holo-bio">
+  {{#if bio.vitals}}
+    <div class="agent-holo-hp state-{{bio.vitals.state}}">
+      <span>{{bio.vitals.label}}</span><b>{{bio.vitals.hp}}<small> / {{bio.vitals.max}} HP</small></b>
+      <div class="agent-holo-hp-bar"><i style="width: {{bio.vitals.percent}}%"></i></div>
+    </div>
+    {{#each bio.injuries}}<p class="agent-holo-injury"><i class="fas fa-bone"></i> Critical Injury: {{this}}</p>{{/each}}
+    <dl class="agent-holo-readings state-{{bio.vitals.state}}">
+      {{#each bio.vitals.readings}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/each}}
+    </dl>
+  {{else}}
+    <p class="agent-empty">No reading.</p>
+  {{/if}}
+  {{#if bio.trauma}}
+    <a class="agent-holo-trauma" data-action="app" data-app="trauma">
+      <span><b>Trauma Team</b><small>{{#if bio.trauma.covered}}{{bio.trauma.plan}} plan{{else if bio.trauma.lapsed}}{{bio.trauma.plan}} plan, lapsed{{else}}No coverage{{/if}}</small></span>
+      <i class="fas fa-chevron-right"></i>
+    </a>
+  {{/if}}
+  <label class="agent-radio"><input type="checkbox" name="biometrics" {{#if bio.warn}}checked{{/if}}> Warn me when I'm badly hurt</label>
+</div>

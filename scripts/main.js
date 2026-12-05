@@ -21,6 +21,7 @@ import { installActivity } from "./ui/activity.js";
 import { installAgentMonitor } from "./ui/AgentMonitor.js";
 import { installDirector } from "./ui/director/Director.js";
 import { installPhoneStatus } from "./ui/phoneStatus.js";
+import { installHudLabels } from "./ui/hudLabels.js";
 
 /**
  * Add any of the module's stylesheets the page doesn't have (new in an update, before the world was
@@ -133,6 +134,8 @@ installActivity();
 installAgentMonitor();
 installDirector();
 installPhoneStatus();
+// HUD labels the GM puts on tokens, in a Holophone world.
+installHudLabels();
 
 // Combat rounds: Trauma Team ETAs counted in rounds.
 Hooks.on("updateCombat", (combat, changes) => {

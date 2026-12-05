@@ -7,14 +7,14 @@ import { MODULE_ID } from "../config.js";
  * the catalogue functions need Foundry.
  *
  * Catalogue entry: { uuid, name, img, type, base (market price or null), source ("world" or a compendium
- * collection), sourceLabel, public (players can see the source) }.
+ * collection), sourceLabel, public (players can see the source), upgrade? (an item upgrade's kind: "vehicle") }.
  */
 
 /** Most of one item a line may ask for. */
 export const MAX_QTY = 99;
 
 /** Compendium index fields the catalogue needs. */
-export const INDEX_FIELDS = ["type", "img", "system.price.market"];
+export const INDEX_FIELDS = ["type", "img", "system.price.market", "system.type"];
 
 /** An item's market price (document, source data or index entry), or null when it has none (missing or 0). */
 export function itemPrice(data) {
@@ -86,7 +86,10 @@ const inFolder = (item, folderId) => !!item.folder && (item.folder.id === folder
 export async function loadCatalogue({ worldItems = true, worldFolder = "", packs = null } = {}) {
   const entries = [];
   const skipped = [];
-  const entry = (data, uuid, source, sourceLabel, open = true) => ({ uuid, name: data.name, img: data.img, type: data.type, base: itemPrice(data), source, sourceLabel, public: open });
+  const entry = (data, uuid, source, sourceLabel, open = true) => ({
+    uuid, name: data.name, img: data.img, type: data.type, base: itemPrice(data), source, sourceLabel, public: open,
+    ...(data.type === "itemUpgrade" ? { upgrade: data.system?.type ?? null } : {})
+  });
   if (worldItems) {
     for (const item of game.items) {
       if (!worldFolder || inFolder(item, worldFolder)) entries.push(entry(item, item.uuid, "world", "World items"));

@@ -481,7 +481,7 @@ export const methods = {
       bar: appBar("alex", { owner: ctx.subject.name, tag: anthropicOn() && game.settings.get(MODULE_ID, "alexAgentVoice") ? "Alex uses your Agent's personality." : null }),
       draft: this.alexDraft ?? "",
       online: this.online,
-      saai: this._alexSaaiData(ctx.actorId),
+      saai: ctx.holo ? null : this._alexSaaiData(ctx.actorId), // (Ziggurat's offer, on Agents)
       queries: queries.filter(q => q.actorId === ctx.actorId).map(row),
       canClear: queries.some(q => q.actorId === ctx.actorId && (q.status === "answered" || q.status === "none"))
     };

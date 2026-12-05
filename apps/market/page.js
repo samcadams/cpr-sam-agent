@@ -5,8 +5,8 @@ import { displayName } from "../../scripts/model/threads.js";
 import { store } from "../../scripts/store.js";
 import { patchSetting } from "../../scripts/util/settings.js";
 import {
-  BLOCKS, catalogue, catalogueVersion, clampQty, committedOf, dayKey, DEFAULT_TYPES, DELIVERY, droneProgress, highestPrice, MARKET, MARKET_DEFAULTS, marketConfig, MAX_QTY, orderProblem,
-  ordersOf, orderTotal, packLabel, pendingOf, PRICING, queueOf, shippingOf, STATUS, stock, STORE_CAP, STORE_NAME
+  BLOCKS, catalogue, catalogueVersion, clampQty, committedOf, dayKey, DEFAULT_TYPES, DELIVERY, droneProgress, forBuyer, highestPrice, MARKET, MARKET_DEFAULTS, marketConfig, MAX_QTY, orderProblem,
+  ordersOf, orderTotal, packLabel, pendingOf, PRICING, queueOf, rolesOf, shippingOf, sourcing, STATUS, stock, STORE_CAP, STORE_NAME
 } from "./model.js";
 import { approveOrder, denyOrder } from "./commands.js";
 
@@ -30,7 +30,20 @@ const PAGE = 40;
 const typeLabel = type => game.i18n.localize(CONFIG.Item.typeLabels?.[type] ?? type);
 const priceLabel = price => (price == null ? "Price on request" : formatMoney(price));
 const saveConfig = change => patchSetting(MARKET, c => change(Object.assign(c, { ...MARKET_DEFAULTS, ...c })));
-const linesView = lines => lines.map((l, index) => ({ ...l, index, priceLabel: priceLabel(l.price), unpriced: l.price == null }));
+/**
+ * How an over-limit item is bought (the 2070s): sourced through a role at list price, or direct at ×2.
+ * Without `list` or `sourced` (the GM's Shop), the ×2 holds unless the buyer's role sources it.
+ */
+function howView(e) {
+  if (e.sourced) return { label: `Sourced (${e.sourced})`, title: `Over the store's limit, but your ${e.sourced} role can source it at list price.` };
+  if (!e.direct) return null;
+  return {
+    label: "Direct ×2",
+    title: e.list ? `Over the store's limit, so it's bought straight from the dealer at double the list price of ${formatMoney(e.list)}.`
+      : "Over the store's limit: double the list price, unless the buyer's role can source it."
+  };
+}
+const linesView = lines => lines.map((l, index) => ({ ...l, index, priceLabel: priceLabel(l.price), unpriced: l.price == null, how: howView(l) }));
 
 /** A drone in the air: how far it is, and a bar that keeps filling between redraws (real time). */
 function droneView(order) {
@@ -254,7 +267,7 @@ const SORT_BY = {
 
 /** One item as the page shows it (a shop row, a Featured tile, a Hot Deal). */
 const itemView = (e, cart) => ({
-  ...e, typeLabel: typeLabel(e.type), priceLabel: priceLabel(e.price), tier: priceTier(e.price), wasLabel: e.was ? formatMoney(e.was) : null,
+  ...e, typeLabel: typeLabel(e.type), priceLabel: priceLabel(e.price), tier: priceTier(e.list ?? e.price), wasLabel: e.was ? formatMoney(e.was) : null, how: howView(e),
   inCart: cart?.get(e.uuid)?.qty ?? 0, unavailable: e.disabled && !e.hidden, blockLabel: e.hidden ? BLOCKS.hide : e.disabled ? BLOCKS.off : null
 });
 
@@ -265,6 +278,7 @@ function storeInfo(config) {
     name: STORE_NAME,
     capped: config.pricing === "cap",
     cap: max > 0 ? formatMoney(max) : null,
+    direct: !!config.direct && max > 0,
     fee: config.pricing === "fee" ? `${formatMoney(config.deliveryFee)}${config.deliveryPct ? ` + ${config.deliveryPct}%` : ""}` : null,
     drone: config.delivery === "drone",
     eta: config.etaMax
@@ -342,13 +356,17 @@ export const methods = {
     const mine = ordersOf(orders, ctx.actorId);
     const tab = this.marketTab in TABS ? this.marketTab : "shop";
     const cart = this._marketCart();
-    const loaded = this._marketStockFor(config);
+    const stocked = this._marketStockFor(config);
+    // The 2070s: over-limit items as this character buys them (sourced at list price, or ×2 direct).
+    const reach = config.direct ? sourcing(rolesOf(actor)) : null;
+    const loaded = stocked && reach ? { ...stocked, entries: stocked.entries.map(e => forBuyer(e, reach)) } : stocked;
+    if (loaded !== stocked) loaded.byUuid = new Map(loaded.entries.map(e => [e.uuid, e]));
     // The cart follows today's stock: prices (Hot Deals come and go), and what went off sale leaves it.
     if (loaded) {
       for (const [uuid, line] of cart) {
         const entry = loaded.byUuid.get(uuid);
         if (!entry || entry.disabled) cart.delete(uuid);
-        else Object.assign(line, { name: entry.name, img: entry.img, price: entry.price, off: entry.off, was: entry.was });
+        else Object.assign(line, { name: entry.name, img: entry.img, price: entry.price, off: entry.off, was: entry.was, direct: entry.direct, list: entry.list, sourced: entry.sourced });
       }
     }
     const cartLines = [...cart.values()];
@@ -371,7 +389,7 @@ export const methods = {
     if (tab === "shop" && loaded) Object.assign(data, this._marketShopData(loaded, cart, false));
     if (tab === "cart") {
       Object.assign(data, {
-        cart: cartLines.map(l => ({ ...l, priceLabel: priceLabel(l.price), wasLabel: l.was ? formatMoney(l.was) : null, lineTotal: l.price == null ? "?" : formatMoney(l.price * l.qty), atMax: l.qty >= MAX_QTY, max: MAX_QTY })),
+        cart: cartLines.map(l => ({ ...l, priceLabel: priceLabel(l.price), wasLabel: l.was ? formatMoney(l.was) : null, how: howView(l), lineTotal: l.price == null ? "?" : formatMoney(l.price * l.qty), atMax: l.qty >= MAX_QTY, max: MAX_QTY })),
         items: formatMoney(items),
         fee: fee ? formatMoney(fee) : null,
         total: formatMoney(total),

@@ -1,0 +1,8 @@
+{{!-- The Neuroport's shard slots and Personal Link, under every page (ui/phone/pages/holophone.js holoFrame). --}}
+<nav class="agent-holo-ports" aria-label="Shard slots and Personal Link">
+  {{#each holo.ports.slots}}
+    <a class="{{#if active}}active{{/if}}{{#if empty}} empty{{/if}}" data-action="holo-slot" data-slot-id="{{id}}"><small>{{label}}</small><span>{{value}}</span></a>
+  {{/each}}
+  {{#if holo.ports.none}}<a class="empty" data-action="holo-slot" data-slot-id=""><small>Shard slots</small><span>None on your sheet</span></a>{{/if}}
+  <a class="agent-holo-port-link{{#if holo.ports.link.active}} active{{/if}}{{#if holo.ports.link.linked}} linked{{else}} empty{{/if}}" data-action="holo-link"><small>Personal Link</small><span>{{holo.ports.link.value}}</span></a>
+</nav>

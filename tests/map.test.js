@@ -14,6 +14,7 @@ import { categoryIcon, isCategoryIcon, playersLevel, setJournalShared, sharedDoc
 import { planPinMaps, resolveSceneKey } from "../apps/map/pinScenes.js";
 import { existsSync, readFileSync } from "node:fs";
 import { resolveMapPaths } from "../scripts/model/content.js";
+import { wantsEra } from "../apps/map/era.js";
 
 /*
  * The Map and the GM's view of everyone's routes (apps/map): planned routes reach the host and only the GM (and
@@ -663,7 +664,7 @@ test("Map defaults: a world with no Map gets the content folder's pins (\"./\" p
   const cfg = game.settings.get("cpr-sam-agent", "mapConfig");
   assert.equal(cfg.picture.src, "content/map/map.dzi");
   assert.equal(cfg.areas, "content/map/map.districts.json");
-  assert.deepEqual({ ...cfg.seeded, at: 0 }, { from: "default", at: 0, pins: 2, defaults: true, journals: "ask" }, "no NAV scene here");
+  assert.deepEqual({ ...cfg.seeded, at: 0 }, { from: "default", at: 0, pins: 2, defaults: true, journals: "ask", era: "2045", known: ["p1", "p2"] }, "no NAV scene here");
 
   // Never over a Map the world already has.
   store.apps.mapPins = { mine: { id: "mine", name: "Mine" } };
@@ -819,4 +820,119 @@ test("Map filter state: the Show pins stop saved, clamped to the slider, else th
   assert.equal(filterState({ showPins: "4" }).showPins, SHOW_PINS_DEFAULT);
   assert.equal(filterState({ showPins: null }).showPins, SHOW_PINS_DEFAULT);
   assert.equal(filterState({ showPins: 1 }).settings, false, "the popup starts shut");
+});
+
+/* The 2077 map (the content folder's 2077-map/): Holophone worlds' Night City (Ruleset), with its own pins. */
+
+const MAP77 = "content/2077-map";
+const map77 = (pins = { d1: { id: "d1", name: "Kabuki", type: "district", everyone: true, actorIds: [] } }) => {
+  game.settings.set("cpr-sam-agent", "contentFolder", "content");
+  files.set(`${MAP77}/config.json`, JSON.stringify({ picture: { src: "./map.dzi", width: 11832, height: 15525 }, areas: "./map.districts.json", milesPerPx: 0.001 }));
+  files.set(`${MAP77}/pins.json`, JSON.stringify(pins));
+};
+const map45 = async () => {
+  await game.settings.set("cpr-sam-agent", "contentFolder", "content");
+  await game.settings.set("cpr-sam-agent", "contentFiles", ["map/config.json", "map/pins.json"]);
+  files.set("content/map/config.json", JSON.stringify({ picture: { src: "./map.dzi", width: 11760, height: 15680 } }));
+  files.set("content/map/pins.json", JSON.stringify({ w: { id: "w", name: "Watson", type: "district", everyone: true, actorIds: [] } }));
+};
+const cfg = () => game.settings.get("cpr-sam-agent", "mapConfig");
+
+test("Map 2077: a Holophone world with no Map gets the 2077 folder's map and pins; an Agent world the content folder's", async () => {
+  await map45();
+  map77();
+  await game.settings.set("cpr-sam-agent", "mapConfig", {});
+  await game.settings.set("cpr-sam-agent", "phoneType", "holophone");
+  store.apps.mapPins = {};
+  await store._mapLoadDefaults();
+  assert.deepEqual(Object.keys(store.apps.mapPins), ["d1"], "the 2077 pins, not the 2045 ones");
+  assert.equal(cfg().picture.src, `${MAP77}/map.dzi`, "\"./\" is the 2077 folder's");
+  assert.equal(cfg().areas, `${MAP77}/map.districts.json`);
+  assert.equal(cfg().seeded.era, "2077");
+
+  await game.settings.set("cpr-sam-agent", "mapConfig", {});
+  await game.settings.set("cpr-sam-agent", "phoneType", "agent");
+  store.apps.mapPins = {};
+  await store._mapLoadDefaults();
+  assert.deepEqual(Object.keys(store.apps.mapPins), ["w"]);
+  assert.equal(cfg().picture.src, "content/map/map.dzi");
+  assert.equal(cfg().seeded.era, "2045");
+
+  // It follows the content folder; none: no 2077 map, nothing written.
+  await game.settings.set("cpr-sam-agent", "phoneType", "holophone");
+  await game.settings.set("cpr-sam-agent", "contentFolder", "/elsewhere/");
+  files.set("elsewhere/2077-map/config.json", JSON.stringify({ picture: { src: "./m.webp", width: 10, height: 10 } }));
+  files.set("elsewhere/2077-map/pins.json", JSON.stringify({}));
+  await game.settings.set("cpr-sam-agent", "mapConfig", {});
+  store.apps.mapPins = {};
+  await store._mapLoadDefaults();
+  assert.equal(cfg().picture.src, "elsewhere/2077-map/m.webp");
+  await game.settings.set("cpr-sam-agent", "contentFolder", "");
+  await game.settings.set("cpr-sam-agent", "mapConfig", {});
+  await store._mapLoadDefaults();
+  assert.deepEqual(cfg(), {});
+});
+
+test("Map 2077: pins added to the 2077 pins.json later reach a world on it; ones it has or the GM deleted are left alone", async () => {
+  await game.settings.set("cpr-sam-agent", "phoneType", "holophone");
+  await game.settings.set("cpr-sam-agent", "mapConfig", {});
+  store.apps.mapPins = {};
+  map77({ d1: { id: "d1", name: "Kabuki", type: "district", everyone: true, actorIds: [] }, gone: { id: "gone", name: "Gone", type: "bar", everyone: false, actorIds: [] } });
+  await store._mapLoadDefaults();
+  from(gm, "map-pin", { op: "delete", id: "gone" });
+  from(gm, "map-pin", { op: "set", id: "d1", change: { name: "Kabuki (mine)" } });
+  await settle();
+  map77({
+    d1: { id: "d1", name: "Kabuki", type: "district", everyone: true, actorIds: [] },
+    gone: { id: "gone", name: "Gone", type: "bar", everyone: false, actorIds: [] },
+    lizzies: { id: "lizzies", name: "Lizzie's Bar", type: "club", everyone: false, actorIds: [] }
+  });
+  await store._mapSyncPins();
+  assert.deepEqual(Object.keys(store.apps.mapPins).sort(), ["d1", "lizzies"], "the new one in, the deleted one stays out");
+  assert.equal(store.apps.mapPins.d1.name, "Kabuki (mine)", "the GM's edit kept");
+  assert.equal(store.apps.mapPins.lizzies.everyone, false, "the file's visibility");
+  assert.ok(cfg().seeded.known.includes("lizzies"));
+  await store._mapSyncPins();
+  assert.equal(Object.keys(store.apps.mapPins).length, 2, "once");
+
+  // The 2045 map and Agent worlds: never topped up.
+  await game.settings.set("cpr-sam-agent", "phoneType", "agent");
+  map77({ newer: { id: "newer", name: "Newer", type: "bar", everyone: false, actorIds: [] } });
+  await store._mapSyncPins();
+  assert.equal(store.apps.mapPins.newer, undefined);
+});
+
+test("Map 2077: a GM's switch replaces a Holophone world's 2045 default Map, clearing routes and the crew; players can't", async () => {
+  await map45();
+  map77();
+  await game.settings.set("cpr-sam-agent", "phoneType", "agent");
+  await game.settings.set("cpr-sam-agent", "mapConfig", {});
+  store.apps.mapPins = {};
+  await store._mapLoadDefaults();
+  delete cfg().seeded.era; // (a world seeded before eras: the 2045 map)
+  store.apps.routes = { pcA: { from: { x: 1, y: 1, name: "a" }, to: { crew: true }, ts: 1 } };
+  await game.settings.set("cpr-sam-agent", "cabb", { ...cabbConfig(), crew: { x: 5, y: 5, noteId: null, ts: 1 } });
+  assert.equal(wantsEra(cfg(), false, MAP77), false, "Agents: not asked");
+  await game.settings.set("cpr-sam-agent", "phoneType", "holophone");
+  assert.equal(wantsEra(cfg(), true, MAP77), true);
+  assert.equal(wantsEra(cfg(), true, ""), false, "no 2077 map: not asked");
+  assert.equal(wantsEra({ seeded: { ...cfg().seeded, eraAsked: "no" } }, true, MAP77), false, "kept: not asked again");
+  assert.equal(wantsEra({ seeded: { from: "picture" } }, true, MAP77), false, "a Map of the GM's own: not asked");
+
+  from(alice, "map-era");
+  await settle();
+  assert.deepEqual(Object.keys(store.apps.mapPins), ["w"], "players can't");
+  from(gm, "map-era");
+  await settle();
+  assert.deepEqual(Object.keys(store.apps.mapPins), ["d1"]);
+  assert.equal(cfg().seeded.era, "2077");
+  assert.equal(cfg().seeded.journals, "ask");
+  assert.deepEqual(store.apps.routes, {});
+  assert.equal(cabbConfig().crew, null);
+  assert.equal(wantsEra(cfg(), true, MAP77), false, "on the 2077 map: not asked");
+
+  store.apps.mapPins.mine = { id: "mine", name: "Mine" };
+  from(gm, "map-era");
+  await settle();
+  assert.ok(store.apps.mapPins.mine, "never twice");
 });

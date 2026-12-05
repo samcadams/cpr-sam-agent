@@ -5,7 +5,7 @@
     {{#if empty}}
       <p class="agent-empty">No forecast yet. {{#if gm}}The forecast is rolled by the active GM's client.{{else}}Waiting for Night City Weather.{{/if}}</p>
     {{else}}
-      {{#if offline}}<p class="agent-wx-offline"><i class="fas fa-signal"></i> No signal: this is the last forecast your Agent downloaded.</p>{{/if}}
+      {{#if offline}}<p class="agent-wx-offline"><i class="fas fa-signal"></i> No signal: this is the last forecast your {{#if @root.holo}}phone{{else}}Agent{{/if}} downloaded.</p>{{/if}}
 
       {{!-- Today --}}
       <section class="agent-wx-card agent-wx-today wx-{{today.temp}}{{#if today.strange}} strange{{/if}}" data-wx-day="{{today.key}}" aria-label="Today's weather">

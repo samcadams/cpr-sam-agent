@@ -31,6 +31,7 @@ const AFTER = [
   "styles/skins/neuron.css",
   "styles/phone/shade.css",
   "styles/phone/bezel.css",
+  "styles/skins/holophone.css",
   "styles/monitor.css"
 ];
 

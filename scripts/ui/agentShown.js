@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../config.js";
 import { feature } from "../model/features.js";
+import { holophoneOn } from "../model/holophone.js";
 import { store } from "../store.js";
 
 /*
@@ -23,7 +24,8 @@ function bubble(message) {
   if (!said || !canvas.ready) return;
   const tokens = canvas.tokens.placeables.filter(t => t.actor?.id === said.actorId);
   const token = tokens.find(t => t.controlled) ?? tokens[0];
-  const text = said.open ? "Takes out their Agent." : "Puts away their Agent.";
+  const phone = holophoneOn() ? "holophone" : "Agent";
+  const text = said.open ? `Takes out their ${phone}.` : `Puts away their ${phone}.`;
   if (token) canvas.hud.bubbles.say(token, text, { pan: false, requireVisible: true });
 }
 

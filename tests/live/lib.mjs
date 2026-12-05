@@ -137,7 +137,8 @@ const NOISE = [
   /ServerConfiguration validation errors/,
   /cssTheme: .* is not a valid choice/,
   /Failed to load resource/, // world/scene art missing on the server; the module's own files are checked in startup
-  /WebGL|GPU stall/i
+  /WebGL|GPU stall/i,
+  /\/modules\/LockView\// // draws its view box on clients that have none (world 77)
 ];
 
 export class Client {

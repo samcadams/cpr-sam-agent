@@ -115,3 +115,12 @@ test("the form draws each type as its control and reads it back as that type", (
   assert.equal(kindOf({ type: String }), "text");
   assert.match(fieldHtml(fieldOf("agentNames", registry.get(`${MODULE}.agentNames`), "Agent")), /type="text" data-key="agentNames" value="Agent"/);
 });
+
+test("Ruleset (phoneType) is the first setting, so it's at the top of Foundry's list; Agents or Holophones", () => {
+  const [first] = registry.values();
+  assert.equal(first.key, "phoneType");
+  assert.equal(first.name, "Ruleset");
+  assert.equal(first.config, true);
+  assert.deepEqual(first.choices, { agent: "Agents", holophone: "Holophones" });
+  assert.equal(registry.has(`${MODULE}.map2077Folder`), false, "one setting: the map follows the ruleset");
+});

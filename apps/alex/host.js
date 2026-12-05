@@ -1,6 +1,7 @@
 import { cleanImage, gm } from "../../scripts/host/validate.js";
 import { agentMods, BIG_SAAI, librarySearchBase } from "./model.js";
 import { hasAddon, poolConfig, rowsOf } from "../pool/model.js";
+import { holophoneOn } from "../../scripts/model/holophone.js";
 import { formatMoney, hasWallet } from "../../scripts/model/money.js";
 import { displayName } from "../../scripts/model/threads.js";
 import { agentTimestamp } from "../../scripts/util/agentTime.js";
@@ -69,7 +70,7 @@ export const methods = {
     if (!q || (!text && !image)) return;
     q.status = "answered";
     q.answer = { text, image, ts: Date.now() };
-    this._pushApps([this._alexAlert(q, `Alex found something: "${clean(text, 80) || "a picture"}"`)]);
+    this._pushApps([this._alexAlert(q, `${holophoneOn() ? "Search results" : "Alex found something"}: "${clean(text, 80) || "a picture"}"`)]);
   },
 
   _onAlexNone(user, { queryId }) {
@@ -82,7 +83,7 @@ export const methods = {
   /** The player hears from Alex (a notification that opens the app). */
   _alexAlert(q, text) {
     this._gmCardDone(`alex:${q.id}`); // the GM acted on it
-    return this._alert(q.actorId, { kind: "alex", from: "Ask Alex Anything", text, ref: { type: "alex-query", queryId: q.id } });
+    return this._alert(q.actorId, { kind: "alex", from: holophoneOn() ? "CitiNet search" : "Ask Alex Anything", text, ref: { type: "alex-query", queryId: q.id } });
   },
 
   /** GM: Alex needs a Library Search roll first (the DV the GM sets). */
@@ -91,7 +92,7 @@ export const methods = {
     if (!q || q.status === "answered") return;
     q.status = "roll";
     q.dv = Math.max(0, Math.min(40, Math.floor(Number(dv) || 13)));
-    this._pushApps([this._alexAlert(q, `Alex needs your help filtering the Pool: Library Search, DV ${q.dv}.`)]);
+    this._pushApps([this._alexAlert(q, `${holophoneOn() ? "Too many results. Narrow them down" : "Alex needs your help filtering the Pool"}: Library Search, DV ${q.dv}.`)]);
   },
 
   /**

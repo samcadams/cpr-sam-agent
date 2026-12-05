@@ -1,0 +1,28 @@
+<form class="agent-holo-dialog">
+  <div class="form-group">
+    <label>Name</label>
+    <input type="text" name="name" value="{{device.name}}" placeholder="Front desk terminal" maxlength="60">
+  </div>
+  <div class="form-group stacked">
+    <label>What's on it</label>
+    <textarea name="text" rows="5" placeholder="Visitor log, files, a camera feed...">{{device.text}}</textarea>
+  </div>
+  <div class="form-group">
+    <label>Picture</label>
+    <div class="form-fields">
+      <input type="text" name="img" value="{{device.img}}" placeholder="A path or a web link">
+      <button type="button" class="agent-holo-pick" data-type="image" data-target="img" aria-label="Pick a picture"><i class="fas fa-file-import"></i></button>
+    </div>
+  </div>
+  <div class="form-group stacked">
+    <label>Things they can ask it to do, one per line</label>
+    <textarea name="asks" rows="3" placeholder="Unlock the loading door">{{asks}}</textarea>
+  </div>
+  <p class="notes">Each one asks you first: you allow or refuse it from a card.</p>
+  <div class="form-group stacked">
+    <label>In reach of</label>
+    <div class="agent-holo-who-list">
+      {{#each people}}<label class="checkbox"><input type="checkbox" name="actorIds" value="{{id}}" {{#if checked}}checked{{/if}}> {{name}}</label>{{/each}}
+    </div>
+  </div>
+</form>

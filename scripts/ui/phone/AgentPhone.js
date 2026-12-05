@@ -2,10 +2,11 @@ import { ACTIONS, INPUTS, installPages, PHONE_HOOKS } from "./core/pages.js";
 import { clickOnEnter, describeControls } from "../a11y.js";
 import { APP_IDS, APP_MANIFEST, appDataKey, appPartial } from "../../apps/manifest.js";
 import { MODULE_ID, TEMPLATES } from "../../config.js";
-import { getPhoneSettings, INTERNAL_THEME, isSilenced, phoneLook, phoneSubject, setPhoneSettings, SKINS } from "../../model/agent.js";
+import { getPhoneSettings, INTERNAL_THEME, isSilenced, phoneLook, phoneSubject, playerLook, setPhoneSettings, SKINS } from "../../model/agent.js";
 import { agentName, APPS, appsOn, COMMS_APPS } from "../../model/apps.js";
 import { appearance } from "../../model/appearance.js";
 import { canSendImages, citinetOffline, commsOn, feature, needsCitinet, noSignalSince } from "../../model/features.js";
+import { HOLO_SIZE, holophoneOn } from "../../model/holophone.js";
 import { currencyLabel } from "../../model/money.js";
 import { store } from "../../store.js";
 import { agentTimestamp } from "../../util/agentTime.js";
@@ -38,7 +39,7 @@ export class AgentPhone extends Application {
 
   static get(mode) {
     if (mode === "console") return (this.console ??= new this("console"));
-    return (this.token ??= new this("token"));
+    return (this.token ??= new this("token", holophoneOn() ? HOLO_SIZE : {}));
   }
 
   static all() {
@@ -129,6 +130,8 @@ export class AgentPhone extends Application {
   affectedBy(change = {}) {
     const ctx = this._ctx;
     if (!ctx || change.all || this.locked || this.shadeOpen) return true;
+    // The Holophone's people list shows a bit of everything: texts, gigs, notices, the news, the weather.
+    if (ctx.holo && this.app === "home") return true;
     if (change.requests) return this.app === "contacts";
     if (change.quests) return this.app === "quests" || !!this.view; // job cards in conversations
     // An app installed or taken away (Ziggurat Pool): the dock and home screen change wherever the phone is.
@@ -226,7 +229,8 @@ export class AgentPhone extends Application {
   context() {
     if (this.mode === "console") {
       const settings = getPhoneSettings(game.user);
-      return { perspective: "gm", brand: "GM PHONE", settingsOwner: game.user, settings, look: phoneLook(settings) };
+      // In a Holophone world the GM Phone has the Holophone's look too (and its Holophones page, pages/holoGm.js).
+      return { perspective: "gm", brand: "GM PHONE", settingsOwner: game.user, settings, look: playerLook(settings) };
     }
     const subject = phoneSubject();
     if (!subject) return null;
@@ -243,7 +247,8 @@ export class AgentPhone extends Application {
       settingsOwner: subject.actor,
       settings,
       internal,
-      look: phoneLook(settings, internal)
+      holo: holophoneOn(),
+      look: playerLook(settings, internal)
     };
   }
 
@@ -261,6 +266,8 @@ export class AgentPhone extends Application {
     const data = this._pageData();
     data.screen = this._screen(data);
     this.shadeData(this._ctx, data); // the notification center (core/shade.js)
+    // A Holophone's head, tabs and ports, around whatever page this is (pages/holophone.js).
+    if (holophoneOn()) data.holo = this.mode === "token" ? this.holoFrame(this._ctx, data) : this.holoGmFrame(data);
     this._skinExtras(data, this._ctx);
     return data;
   }
@@ -333,7 +340,7 @@ export class AgentPhone extends Application {
     }
 
     if (this.locked) {
-      if (ctx.settings.lockScreen) {
+      if (ctx.settings.lockScreen && !ctx.holo) {
         data.page.lock = true;
         data.lock = this.lockData(ctx);
         return data;
@@ -358,7 +365,9 @@ export class AgentPhone extends Application {
       this.openedFresh = false;
       if (this.homeNavigation(ctx) && this.app === "messages" && !this.view) this.app = "home";
     }
-    if (this.homeNavigation(ctx)) data.homeButton = this.homeButtonData(ctx);
+    if (ctx.holo) {
+      if (!this.mounted && this.holoPage(ctx, data)) return data;
+    } else if (this.homeNavigation(ctx)) data.homeButton = this.homeButtonData(ctx);
     else data.dock = this.dockData(ctx);
     // GM, in Messages: a token selected on the canvas offers to switch the phone to it.
     if (ctx.perspective === "gm" && this.app === "messages") data.tokenPrompt = this.tokenPrompt();
@@ -376,6 +385,11 @@ export class AgentPhone extends Application {
     if (this.app === "control") {
       data.control = this.controlData(ctx);
       data.page.control = true;
+      return data;
+    }
+    if (this.app === "holos" && ctx.perspective === "gm" && holophoneOn()) {
+      data.holoGm = this.holoGmData();
+      data.page.holoGm = true;
       return data;
     }
     // Another page in the open app's place (a lapsed Ziggurat Pool subscription: locked behind Renew).
@@ -421,7 +435,7 @@ export class AgentPhone extends Application {
 
     // A wide window: the conversation list stays on the left (see SPLIT_WIDTH).
     this._wide = (this.position?.width ?? 0) >= SPLIT_WIDTH;
-    data.split = this._wide && ctx.settings.split;
+    data.split = this._wide && ctx.settings.split && !ctx.holo;
 
     data.pendingLocation = this.locations[this.draftKey] ?? null;
     data.pendingImage = this.images[this.draftKey] ?? null;
@@ -480,10 +494,11 @@ export class AgentPhone extends Application {
     const html = this.element[0];
 
     // The skin and colour palette. HUD palettes keep the base Internal Agent colours' styling.
-    const look = this.context()?.look ?? phoneLook(getPhoneSettings(null));
+    const look = this.context()?.look ?? (this.isGM ? phoneLook : playerLook)(getPhoneSettings(null));
     for (const cls of [...html.classList]) if (/^(theme|skin|dock)-/.test(cls)) html.classList.remove(cls);
     html.classList.add(`theme-${look.theme}`, `skin-${look.skin}`, `dock-${look.dockSide ? "side" : "bottom"}`);
     html.classList.toggle("nav-home", this.homeNavigation(this._ctx));
+    html.classList.toggle("holo-folded", !!this._folded);
     if (look.theme.startsWith(`${INTERNAL_THEME}-`)) html.classList.add(`theme-${INTERNAL_THEME}`);
     if (SKINS[look.skin]?.base) html.classList.add(`skin-${SKINS[look.skin].base}`);
     html.style.setProperty("--hud-alpha", game.settings.get(MODULE_ID, "hudOpacity"));
@@ -525,7 +540,7 @@ export class AgentPhone extends Application {
       this._focusNext = null;
     }
     // The window's title is left blank so each skin can draw its own header; screen readers still get a name.
-    this.element[0]?.querySelector(".window-title")?.setAttribute("aria-label", this.mode === "console" ? "GM phone" : "Agent phone");
+    this.element[0]?.querySelector(".window-title")?.setAttribute("aria-label", this.mode === "console" ? "GM phone" : holophoneOn() ? "Holophone" : "Agent phone");
     // Each app's own work after a draw: attach a game's canvas or the Map (or stop them once left), reveal
     // Ask Alex's new answers...
     for (const hook of PHONE_HOOKS.render) hook.call(this, html);
@@ -558,17 +573,27 @@ export class AgentPhone extends Application {
     for (const hook of PHONE_HOOKS.close) hook.call(this);
     clearInterval(this._timer);
     clearInterval(this._typing);
+    this._folded = false;
     await super.close(options);
     this._stateChanged();
   }
 
+  /** A Holophone folds down to its head instead, and counts as minimised to everything else. */
   async minimize() {
+    if (this.mode === "token" && holophoneOn()) return this._fold(true);
     await super.minimize();
     this._stateChanged();
   }
 
   async maximize() {
+    if (this._folded) return this._fold(false);
     await super.maximize();
+    this._stateChanged();
+  }
+
+  _fold(on) {
+    this._folded = this._minimized = on;
+    this.render();
     this._stateChanged();
   }
 

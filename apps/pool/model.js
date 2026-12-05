@@ -2,6 +2,7 @@ import { APP_IDS, APP_MANIFEST } from "../../scripts/apps/manifest.js";
 import { MODULE_ID } from "../../scripts/config.js";
 import { contentArt } from "../../scripts/model/content.js";
 import { feature } from "../../scripts/model/features.js";
+import { holophoneOn } from "../../scripts/model/holophone.js";
 import { formatMoney } from "../../scripts/model/money.js";
 import { bigSaaiBonus } from "../alex/model.js";
 import { MONTH } from "../trauma/model.js";
@@ -156,8 +157,8 @@ export function poolConfig(raw = game.settings.get(MODULE_ID, "pool")) {
   return { apps, listings };
 }
 
-/** Is the App Store switched on (so phones show only what's installed)? */
-export const poolOn = () => !!feature(`app_${POOL}`);
+/** Is the App Store switched on (so phones show only what's installed)? Holophones have no apps to install. */
+export const poolOn = () => !!feature(`app_${POOL}`) && !holophoneOn();
 
 /** "Free", "10eb", "50eb/mo". */
 export function priceLabel(entry) {

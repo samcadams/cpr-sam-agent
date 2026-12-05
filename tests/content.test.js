@@ -77,6 +77,7 @@ test("the drop-in's map JSON: \"./\" strings anywhere in it are made the folder'
   const pins = { p1: { icon: "./territories/t1.webp", name: "./not a path? still one" }, p2: { icon: "icons/svg/door.svg", text: "a ./ inside" } };
   assert.deepEqual(resolveMapPaths(pins, "c"), { p1: { icon: "c/map/territories/t1.webp", name: "c/map/not a path? still one" }, p2: { icon: "icons/svg/door.svg", text: "a ./ inside" } });
   assert.equal(resolveMapPaths(null, "c"), null);
+  assert.equal(resolveMapPaths({ src: "./map.dzi" }, "/c/2077-map/", "").src, "c/2077-map/map.dzi", "a map folder of its own (the 2077 map)");
   assert.equal(cfg.picture.src, "./map.dzi", "the input isn't changed");
 });
 

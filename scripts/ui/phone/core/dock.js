@@ -6,6 +6,7 @@ import { PHONE_HOOKS } from "./pages.js";
 import { describeControls } from "../../a11y.js";
 import { MODULE_ID } from "../../../config.js";
 import { APPS, DEFAULT_DOCK, dockSplit, phoneApps, tileName } from "../../../model/apps.js";
+import { HOLO_APPS } from "../../../model/holophone.js";
 import { appearance } from "../../../model/appearance.js";
 import { installedSet, poolConfig, poolOn } from "../../../../apps/pool/model.js";
 import { store } from "../../../store.js";
@@ -35,6 +36,7 @@ export const methods = {
     if (!root || !this._ctx) return;
     this._paintBezel(); // the LED follows the unread count
     this._paintShadeCount();
+    if (this._ctx.holo) return this._paintHolo();
     if (this.homeNavigation(this._ctx)) {
       // Home-screen navigation: just the Home button's badge.
       const badge = this.homeButtonData(this._ctx).badge;
@@ -79,6 +81,7 @@ export const methods = {
    * Phone, or the Ziggurat Pool switched off.
    */
   installedApps(ctx) {
+    if (ctx?.perspective === "pc" && ctx.holo) return HOLO_APPS;
     if (ctx?.perspective !== "pc" || !poolOn()) return null;
     return installedSet(store.apps.installs, ctx.actorId, poolConfig());
   },
@@ -102,7 +105,7 @@ export const methods = {
 
   /** Does this phone get around by its home screen and a Home button, instead of a dock? */
   homeNavigation(ctx) {
-    return ctx?.settings.navigation === "home";
+    return ctx?.settings.navigation === "home" && !ctx.holo;
   },
 
   /** The Home button (home-screen navigation): lit on the home screen, with everything waiting in its badge. */

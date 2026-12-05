@@ -3,6 +3,7 @@ import { Director } from "./director/Director.js";
 import { directorOn, directorTakesCalls } from "./director/state.js";
 import { MODULE_ID } from "../config.js";
 import { phoneSubject } from "../model/agent.js";
+import { phoneName } from "../model/holophone.js";
 import { commsOn, noSignalSince } from "../model/features.js";
 import { store } from "../store.js";
 
@@ -150,7 +151,7 @@ export function updateButtons() {
     unread,
     offline: !store.online || (!!subject && !!noSignalSince(subject.actor.id)),
     ringing: !game.user.isGM && incoming,
-    label: subject ? `${subject.name}'s ${subject.agent === "internal" ? "Internal Agent" : "Agent"}` : "Agent"
+    label: subject ? `${subject.name}'s ${phoneName(subject.agent)}` : phoneName("agent")
   });
 
   if (game.user.isGM) {

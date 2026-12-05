@@ -10,6 +10,7 @@ import {
   queueOf, stock
 } from "../apps/market/model.js";
 import { deliveryFee, droneLanded, droneProgress, highestPrice, orderTotal, STORE_CAP } from "../apps/market/model.js";
+import { forBuyer, sourcedBy, sourcing } from "../apps/market/model.js";
 
 /*
  * NC Market (apps/market/model.js, apps/market/host.js): setup defaults, price limits with "ignore blank
@@ -370,4 +371,73 @@ test("Great River: a drone whose item is gone refunds the character", async () =
   assert.equal(store.apps.orders[order.id].status, "denied");
   assert.equal(wealth("pcA"), 500, "refunded");
   assert.match(lastAlert("pcA").text, /Delivery failed.*refunded/);
+});
+
+test("the 2070s: who can source what (CEMK p.25)", () => {
+  const item = (price, type = "gear", extra = {}) => ({ price, type, ...extra });
+  const fixer = rank => sourcing([{ name: "Fixer", ability: "Operator", rank }]);
+  assert.equal(sourcedBy(item(400), fixer(1)), "Fixer", "Operator 1: Expensive");
+  assert.equal(sourcedBy(item(900), fixer(1)), null);
+  assert.equal(sourcedBy(item(900), fixer(4)), "Fixer", "Operator 4: Very Expensive");
+  assert.equal(sourcedBy(item(4000), fixer(6)), null);
+  assert.equal(sourcedBy(item(4000), fixer(7)), "Fixer", "Operator 7: Luxury");
+  assert.equal(sourcedBy(item(20000), fixer(8)), null);
+  assert.equal(sourcedBy(item(20000), fixer(9)), "Fixer", "Operator 9: Super Luxury");
+
+  for (const [name, ability] of [["Exec", "Teamwork"], ["Media", "Credibility"], ["Rockerboy", "Charismatic Impact"]]) {
+    assert.equal(sourcedBy(item(400), sourcing([{ name, ability, rank: 4 }])), name, `${name} 4: Expensive`);
+    assert.equal(sourcedBy(item(400), sourcing([{ name, ability, rank: 3 }])), null);
+    assert.equal(sourcedBy(item(600), sourcing([{ name, ability, rank: 9 }])), null, "never past Expensive");
+  }
+  const lawman = sourcing([{ name: "Lawman", ability: "Backup", rank: 4 }]);
+  assert.equal(sourcedBy(item(400, "weapon"), lawman), "Lawman");
+  assert.equal(sourcedBy(item(400, "armor"), lawman), "Lawman");
+  assert.equal(sourcedBy(item(400, "gear"), lawman), null, "only the job's weapons, ammo and armor");
+
+  const nomad = sourcing([{ name: "Nomad", ability: "Moto", rank: 1 }]);
+  assert.equal(sourcedBy(item(30000, "vehicle"), nomad), "Nomad", "Moto 1: every vehicle");
+  assert.equal(sourcedBy(item(900, "itemUpgrade", { upgrade: "vehicle" }), nomad), "Nomad", "and vehicle upgrades");
+  assert.equal(sourcedBy(item(900, "itemUpgrade", { upgrade: "weapon" }), nomad), null);
+  assert.deepEqual(sourcing([{ name: "Solo", ability: "Combat Awareness", rank: 9 }]), []);
+  assert.equal(sourcedBy(item(400), sourcing([{ name: "Nomad", ability: "Moto", rank: 1 }, { name: "Fixer", ability: "Operator", rank: 1 }])), "Fixer", "a second role counts");
+
+  assert.deepEqual(forBuyer(item(50), []), item(50), "under the limit: unchanged");
+  assert.deepEqual(forBuyer(item(1000, "weapon", { direct: true }), []), item(2000, "weapon", { direct: true, list: 1000 }), "direct: double");
+  assert.deepEqual(forBuyer(item(1000, "weapon", { direct: true }), fixer(4)), item(1000, "weapon", { direct: true, sourced: "Fixer" }));
+});
+
+test("the 2070s: over the Highest price stays listed in Holophone worlds, never Featured or a Hot Deal", () => {
+  const entries = [{ uuid: "a", type: "gear", price: 50 }, { uuid: "b", type: "weapon", price: 1000 }];
+  const config = cleanConfig({ ...CLASSIC, maxPrice: 100, featured: 12, deals: 12 });
+  assert.deepEqual(priceToday(entries, config, "d").entries.map(e => e.uuid), ["a"], "2045: over the limit isn't sold");
+  const today = priceToday(entries, { ...config, direct: true }, "d");
+  assert.deepEqual(today.entries.map(e => [e.uuid, !!e.direct]), [["a", false], ["b", true]]);
+  assert.ok(![...today.featured, ...today.deals].some(e => e.uuid === "b"));
+  assert.deepEqual(priceToday(entries, { ...config, direct: true, blocked: { b: "hide" } }, "d").entries.map(e => e.uuid), ["a"], "the GM can still hide it");
+  assert.deepEqual(priceToday(entries, { ...cleanConfig(CLASSIC), direct: true }, "d").entries.filter(e => e.direct), [], "no limit: nothing is direct");
+});
+
+test("the 2070s order: ×2 direct, at list price when a role sources it; a GM price drops the ×2 mark", async () => {
+  await set("phoneType", "holophone");
+  await set("market", { ...CLASSIC, maxPrice: 100 });
+  const v = game.actors.get("pcA");
+  v.system.wealth.value = 5000;
+  from(alice, "market-order", { actorId: "pcA", lines: [{ uuid: "Item.aegis", qty: 1 }, { uuid: "Item.hypo", qty: 1 }] });
+  await settle();
+  let [order] = orders();
+  assert.deepEqual(order.lines.map(l => [l.name, l.price, !!l.direct, l.list ?? null]), [["Aegis", 2000, true, 1000], ["Airhypo", 50, false, null]]);
+  assert.equal(order.total, 2050);
+
+  v.items.push({ type: "role", name: "Fixer", system: { mainRoleAbility: "Operator", rank: 4 } });
+  from(alice, "market-order", { actorId: "pcA", lines: [{ uuid: "Item.aegis", qty: 1 }] });
+  await settle();
+  const sourced = orders().find(o => o.id !== order.id);
+  assert.deepEqual(sourced.lines.map(l => [l.price, l.sourced, !!l.direct]), [[1000, "Fixer", false]], "Operator 4 sources Very Expensive");
+
+  from(gm, "market-approve", { orderId: order.id, prices: [1500, null] });
+  await settle();
+  order = store.apps.orders[order.id];
+  assert.equal(order.status, "approved");
+  assert.deepEqual([order.lines[0].price, !!order.lines[0].direct, order.lines[0].list ?? null], [1500, false, null]);
+  assert.equal(wealth("pcA"), 5000 - 1550);
 });

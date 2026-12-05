@@ -11,7 +11,7 @@
         {{#each participants}}
           <li class="state-{{state}}{{#if held}} held{{/if}}"{{#if color}} style="--persona: {{color}}"{{/if}}>
             {{> agent-avatar}}
-            <span class="agent-call-person">{{#if held}}<i class="agent-persona-dot"></i>{{/if}}{{name}}{{#if held}} <small>(you)</small>{{/if}}</span>
+            <span class="agent-call-person">{{#if held}}<i class="agent-persona-dot"></i>{{/if}}{{name}}{{#if held}} <small>(you)</small>{{/if}}{{#if voice}} <small class="agent-gm-voice">{{voice}}</small>{{/if}}</span>
             {{#if canAnswer}}
               <a class="agent-call-mini decline" data-action="call-decline" data-call-id="{{../id}}" data-key="{{key}}" title="Decline as {{name}}"><i class="fas fa-phone-slash"></i></a>
               <a class="agent-call-mini accept" data-action="call-answer" data-call-id="{{../id}}" data-key="{{key}}" title="Answer as {{name}}"><i class="fas fa-phone"></i> Answer</a>
@@ -23,6 +23,16 @@
           </li>
         {{/each}}
       </ol>
+      {{#if subs}}
+        <div class="agent-gm-subs">
+          {{#each subs.lines}}<p>{{#if orig}}<small>{{orig}}</small>{{/if}}<b>{{name}}</b> {{text}}</p>{{/each}}
+          {{#if subs.picker}}{{> agent-dropdown subs.picker}}{{/if}}
+          <input type="hidden" name="subAs" value="{{subs.asKey}}">
+          <input type="text" name="subText" value="{{subs.draft.subText}}" placeholder="Subtitle: what they say" aria-label="Subtitle" autocomplete="off" data-call-id="{{id}}" data-live>
+          <input type="text" name="subOrig" value="{{subs.draft.subOrig}}" placeholder="Original words (optional)" aria-label="Original words" autocomplete="off" data-call-id="{{id}}">
+          <a class="agent-call-mini" data-action="call-sub" data-call-id="{{id}}"><i class="fas fa-closed-captioning"></i> Send line</a>
+        </div>
+      {{/if}}
       <div class="agent-gm-call-actions">
         {{#if canAnswerAll}}
           <a class="agent-call-mini accept" data-action="call-answer-all" data-call-id="{{id}}"><i class="fas fa-phone"></i> Answer as all</a>

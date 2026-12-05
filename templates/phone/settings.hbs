@@ -6,14 +6,17 @@
 <div class="agent-info">
   {{#if settings.agentChoice}}
     <details class="agent-section" data-section="agent" {{#if settings.open.agent}}open{{/if}}>
-      <summary>Agent</summary>
-      <label class="agent-radio"><input type="radio" name="agentChoice" value="internal" {{#if settings.agentChoice.internal}}checked{{/if}}> Internal Agent <span class="notes">— silent to people nearby</span></label>
-      <label class="agent-radio"><input type="radio" name="agentChoice" value="agent" {{#unless settings.agentChoice.internal}}checked{{/unless}}> Gear Agent</label>
+      <summary>{{#if settings.look.holo}}Phone{{else}}Agent{{/if}}</summary>
+      <label class="agent-radio"><input type="radio" name="agentChoice" value="internal" {{#if settings.agentChoice.internal}}checked{{/if}}> {{#if settings.look.holo}}Neuroport{{else}}Internal Agent{{/if}} <span class="notes">— silent to people nearby</span></label>
+      <label class="agent-radio"><input type="radio" name="agentChoice" value="agent" {{#unless settings.agentChoice.internal}}checked{{/unless}}> {{#if settings.look.holo}}Handheld holophone{{else}}Gear Agent{{/if}}</label>
     </details>
   {{/if}}
 
   <details class="agent-section" data-section="look" {{#if settings.open.look}}open{{/if}}>
-    <summary>Look and dock</summary>
+    <summary>{{#if settings.look.holo}}Look and sound{{else}}Look and dock{{/if}}</summary>
     {{> agent-look-settings settings.look}}
   </details>
+  {{#if settings.look.holo}}
+    <label class="agent-radio"><input type="checkbox" name="holoSubs" {{#if settings.look.subs}}checked{{/if}}> Subtitles on calls</label>
+  {{/if}}
 </div>

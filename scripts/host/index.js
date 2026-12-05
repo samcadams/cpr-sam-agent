@@ -11,6 +11,7 @@ import * as maintenance from "./maintenance.js";
 import * as calls from "./calls.js";
 import * as sounds from "./sounds.js";
 import * as clock from "./clock.js";
+import * as holo from "./holo.js";
 import * as apps from "../../apps/hosts.js";
 import { commsOn, COMMS_REQUESTS } from "../model/features.js";
 
@@ -24,7 +25,7 @@ import { commsOn, COMMS_REQUESTS } from "../model/features.js";
  */
 
 const FEATURES = {
-  core, messages, groups, services, reactions, texts, quests, money, contactRequests, maintenance, calls, sounds, clock,
+  core, messages, groups, services, reactions, texts, quests, money, contactRequests, maintenance, calls, sounds, clock, holo,
   ...apps // each app's (apps/hosts.js)
 };
 

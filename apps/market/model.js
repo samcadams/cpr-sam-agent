@@ -1,6 +1,8 @@
 import { MODULE_ID } from "../../scripts/config.js";
 import { clampQty, boughtItems, hashOf, itemPrice, linesTotal, listPrice as markedUp, loadCatalogue, MAX_QTY, packLabel, publicPack, itemPacks, INDEX_FIELDS } from "../../scripts/model/shop.js";
 import { agentTimestamp } from "../../scripts/util/agentTime.js";
+import { holophoneOn } from "../../scripts/model/holophone.js";
+import { PRICE_TIERS, priceTierKey } from "../../scripts/model/money.js";
 
 // The shop helpers this model has always offered (now in scripts/model/shop.js).
 export { clampQty, hashOf, INDEX_FIELDS, itemPrice, linesTotal, MAX_QTY, packLabel, publicPack };
@@ -39,9 +41,14 @@ export { clampQty, hashOf, INDEX_FIELDS, itemPrice, linesTotal, MAX_QTY, packLab
  * deal price the player saw. Drawn only from what every player can see (world items, compendiums with
  * Observer for players), so players with the same view agree with the host.
  *
+ * The 2070s (CEMK Rule Book p.25-26; Holophone worlds only, config.direct): items over the Highest price stay
+ * listed. A character whose role can source the item (sourcing()) orders it at list price; anyone else buys it
+ * straight from the dealer at double the list price. Over-limit items are never Featured or Hot Deals.
+ *
  * Orders (host table "orders", owner actorId, one row per order):
  *   { id, actorId, userId, status: pending|shipping|approved (delivered)|denied|cancelled, ts, time, date, note,
- *     lines: [{ uuid, name, img, type, price (null = price on request), qty, off? (Hot Deal %), was? (list price) }],
+ *     lines: [{ uuid, name, img, type, price (null = price on request), qty, off? (Hot Deal %), was? (list price),
+ *       direct? (bought direct: price is ×2 of list), list? (the list price then), sourced? ("Fixer": whose role sourced it) }],
  *     fee (delivery fee), total (lines + fee), decidedAt?, gmNote?,
  *     drone?: { minutes, world (world time it lands), real (ms it lands) }, deliveredAt? }
  */
@@ -120,7 +127,8 @@ export function cleanConfig(raw = {}) {
   };
 }
 
-export const marketConfig = () => cleanConfig(game.settings.get(MODULE_ID, MARKET));
+/** The setup, plus `direct`: the 2070s availability rules apply (Holophone worlds). */
+export const marketConfig = () => ({ ...cleanConfig(game.settings.get(MODULE_ID, MARKET)), direct: holophoneOn() });
 
 /** What the market charges for a market price: × markup ÷ 100, rounded up. */
 export const listPrice = (base, config) => markedUp(base, config.markup);
@@ -131,14 +139,73 @@ export function highestPrice(config) {
   return config.maxPrice > 0 ? Math.min(config.maxPrice, STORE_CAP) : STORE_CAP;
 }
 
-/** Whether a catalogue entry is on sale under the setup's types and price limits. */
+/** Whether a priced entry costs more than the store's Highest price. */
+export function overLimit(entry, config) {
+  const max = highestPrice(config);
+  return entry.price != null && max > 0 && entry.price > max;
+}
+
+/**
+ * Whether a catalogue entry is on sale under the setup's types and price limits. With `direct` (the 2070s),
+ * over the Highest price is on sale too, bought direct or sourced.
+ */
 export function inStock(entry, config) {
   if (!config.types.includes(entry.type)) return false;
   if (config.blocked?.[entry.uuid] === "hide") return false;
   if (entry.price == null) return !config.ignoreBlankPrice;
   if (entry.price < config.minPrice) return false;
-  const max = highestPrice(config);
-  return !(max > 0 && entry.price > max);
+  return !overLimit(entry, config) || !!config.direct;
+}
+
+/* ---------------- The 2070s: who can source what (CEMK Rule Book p.25) ---------------- */
+
+/** Buying direct from a manufacturer or licensed dealer costs this many times the list price. */
+export const DIRECT_TIMES = 2;
+
+const tierAt = key => PRICE_TIERS.findIndex(([k]) => k === key);
+
+/** Item types a Lawman's job covers (Sam, 2026-12-09: weapons, ammo and armor; the rest is bought direct). */
+export const LAWMAN_TYPES = ["weapon", "ammo", "armor"];
+
+/** Main role ability → [rank needed, the dearest price category it sources], highest rank first. */
+const REACH = {
+  operator: [[9, "superLuxury"], [7, "luxury"], [4, "veryExpensive"], [1, "expensive"]],
+  teamwork: [[4, "expensive"]],
+  credibility: [[4, "expensive"]],
+  "charismatic impact": [[4, "expensive"]],
+  backup: [[4, "expensive"]]
+};
+
+/**
+ * What a character's roles can source, from [{ name, ability (main role ability), rank }]:
+ * [{ by (role name), upTo (index in PRICE_TIERS), types (null = any) | vehicles: true }].
+ */
+export function sourcing(roles = []) {
+  const out = [];
+  for (const { name, ability, rank } of roles) {
+    const key = String(ability ?? "").trim().toLowerCase();
+    const r = Number(rank) || 0;
+    if (key === "moto" && r >= 1) out.push({ by: name, vehicles: true });
+    const step = REACH[key]?.find(([need]) => r >= need);
+    if (step) out.push({ by: name, upTo: tierAt(step[1]), types: key === "backup" ? LAWMAN_TYPES : null });
+  }
+  return out;
+}
+
+const isVehicle = entry => entry.type === "vehicle" || (entry.type === "itemUpgrade" && entry.upgrade === "vehicle");
+
+/** The role that can source a priced entry (its role name), or null. */
+export function sourcedBy(entry, reach) {
+  const tier = tierAt(priceTierKey(entry.price));
+  const hit = reach.find(r => (r.vehicles ? isVehicle(entry) : tier >= 0 && tier <= r.upTo && (!r.types || r.types.includes(entry.type))));
+  return hit?.by ?? null;
+}
+
+/** An entry as one character buys it: over the limit, at list price if their role sources it, else ×2 direct. */
+export function forBuyer(entry, reach) {
+  if (!entry.direct) return entry;
+  const by = sourcedBy(entry, reach);
+  return by ? { ...entry, sourced: by } : { ...entry, list: entry.price, price: entry.price * DIRECT_TIMES };
 }
 
 /** The delivery fee for items worth `items` eb: none at canon pricing; else the flat fee + a share. */
@@ -203,8 +270,8 @@ export const dealPrice = (price, off) => Math.max(1, Math.ceil((price * (100 - o
  */
 export function priceToday(entries, config, day, { withHidden = false } = {}) {
   const shown = entries.filter(e => inStock(e, config) || (withHidden && inStock(e, { ...config, blocked: {} })))
-    .map(e => ({ ...e, hidden: config.blocked[e.uuid] === "hide", disabled: !!config.blocked[e.uuid] }));
-  const { featured, deals } = dailyPicks(shown.filter(e => e.public !== false && !e.hidden), config, day);
+    .map(e => ({ ...e, hidden: config.blocked[e.uuid] === "hide", disabled: !!config.blocked[e.uuid], ...(config.direct && overLimit(e, config) ? { direct: true } : {}) }));
+  const { featured, deals } = dailyPicks(shown.filter(e => e.public !== false && !e.hidden && !e.direct), config, day);
   const top = new Set(featured);
   const out = shown.map(e => {
     const off = deals.get(e.uuid);
@@ -244,6 +311,9 @@ export function orderProblem({ lines, config, wealth, committed = 0, pending = 0
 export const orderedItems = (source, qty, flag) => boughtItems(source, qty, flag, "market");
 
 /* ---------------- The catalogue (Foundry only) ---------------- */
+
+/** A character's roles, for sourcing(): [{ name, ability, rank }]. */
+export const rolesOf = actor => (actor?.items ?? []).filter(i => i.type === "role").map(r => ({ name: r.name, ability: r.system?.mainRoleAbility, rank: r.system?.rank }));
 
 /** Item compendiums the setup sells from. */
 export const sourcePacks = config => itemPacks(config.packs);

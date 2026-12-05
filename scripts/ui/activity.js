@@ -10,6 +10,7 @@ import { clock, lapOf, position } from "../../apps/redline/model.js";
 import { getService } from "../model/services.js";
 import { traumaConfig } from "../../apps/trauma/model.js";
 import { AgentPhone } from "./phone/AgentPhone.js";
+import { holoEyes } from "./phone/pages/holophone.js";
 import { store } from "../store.js";
 
 /*
@@ -32,7 +33,8 @@ import { store } from "../store.js";
  * Other modules and apps add their own screen lines with registerScreen(appId, fn) (API.md).
  *
  * Report: { userId, actorId, actorUuid, actorName, agent ("agent"|"internal"|null), open, minimized, locked,
- *           app, appName, icon, screen (one line), typing, idle, since (when this screen started), ts }
+ *           app, appName, icon, screen (one line), typing, idle, since (when this screen started), ts,
+ *           eyes: { color, actorUuid } (a Holophone user whose eyes show a call or money, phone open or not) | null }
  * idle: the phone is open but the player hasn't clicked or typed in it for the "phoneIdleSeconds" setting.
  * Did:    { id, text, ts, actorId }
  */
@@ -129,7 +131,9 @@ const CORE_APPS = {
   contacts: ["Contacts", "fas fa-address-book"],
   messages: ["Messages", "fas fa-comments"],
   quests: ["Jobs", "fas fa-briefcase"],
-  settings: ["Settings", "fas fa-gear"]
+  settings: ["Settings", "fas fa-gear"],
+  bio: ["Biomonitor", "fas fa-heart-pulse"],
+  shards: ["Shard slots", "fas fa-sd-card"]
 };
 function appLabel(id) {
   const { names = {}, icons = {} } = appearance();
@@ -164,7 +168,9 @@ registerScreen("quests", phone => {
   return quest ? `Job: ${quest.name}` : `Job list: ${phone.questTab}`;
 });
 registerScreen("settings", phone => (phone.emojiCatalogOpen ? "Picking emoji" : "Phone settings"));
-registerScreen("home", () => "Home screen");
+registerScreen("home", (phone, ctx) => (ctx?.holo ? "People list" : "Home screen"));
+registerScreen("bio", () => "Their own vitals");
+registerScreen("shards", () => "Shard slots");
 registerScreen("agent", (phone, ctx) => {
   const waiting = Object.values(store.apps.alerts ?? {}).filter(a => a.actorId === ctx?.actorId && a.choices?.length && !a.answer).length;
   return waiting ? `Alerts: ${waiting} waiting for an answer` : "Alerts and personality";
@@ -348,7 +354,8 @@ function snapshot() {
     ...(app ? appLabel(app) : { appName: null, icon: null }),
     screen: open ? describeScreen(phone, ctx) : null,
     typing: open && typing,
-    idle: open && idle
+    idle: open && idle,
+    eyes: holoEyes()
   };
 }
 
@@ -513,6 +520,8 @@ export function installActivity() {
       console.warn(`${MODULE_ID} | Activity: labelling ${type} failed`, err);
     }
   });
+  // A call starts or ends with the phone put away: a Holophone user's eyes still show it.
+  Hooks.on(`${MODULE_ID}.calls`, () => !game.user.isGM && reportSoon());
   // A player who changes which character's phone they hold, without a redraw.
   Hooks.on("controlToken", () => !game.user.isGM && reportSoon());
   // A GM who joins asks for the current picture; a player who leaves stops being "on" their phone.

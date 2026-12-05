@@ -3,7 +3,8 @@ import { cleanPinChange, mapConfig, mapPicture, mapReady, mapScene, pinScenes, s
 import { MODULE_ID } from "../../scripts/config.js";
 import { patchSetting } from "../../scripts/util/settings.js";
 import { canUsePhone } from "../../scripts/model/agent.js";
-import { contentArt, contentScanned, resolveMapPaths } from "../../scripts/model/content.js";
+import { contentArt, contentScanned, mapFolder2077, resolveMapPaths } from "../../scripts/model/content.js";
+import { holophoneOn } from "../../scripts/model/holophone.js";
 import { esc } from "../../scripts/util/text.js";
 
 /*
@@ -22,6 +23,7 @@ export const requests = {
   "map-route": "_onMapRoute",
   "map-import": "_onMapImport",
   "map-pin": "_onMapPin",
+  "map-era": "_onMapEra",
   "map-crew-pick": "_onMapCrewPick"
 };
 
@@ -81,6 +83,7 @@ export const methods = {
    */
   async _mapLoad() {
     await this._mapLoadDefaults();
+    await this._mapSyncPins();
     await this._mapMoveCabb();
     await this._mapMoveScenes();
   },
@@ -138,28 +141,92 @@ export const methods = {
   },
 
   /**
-   * A world without a Map of its own gets the default Night City from the GM's content folder (map/config.json and
-   * map/pins.json, its "./" paths made the folder's; scripts/model/content.js): its pins, every one hidden
-   * from players but the district names, without journals (a GM is asked about linking them, journals.js). Seeded
-   * "from" the NAV scene when the world has one: Combat Cabb's places and crew are on it until phase 5. Without the
-   * drop-in nothing is written, so one added later still loads (_mapContentChanged).
+   * The default Night City of this world's era (null: its files aren't there): { era, config, pins }, their "./"
+   * paths made the folder's. "2045": the GM's content folder's map/ (config.json and pins.json, as the scan found
+   * them; scripts/model/content.js). "2077" (Holophone worlds): the content folder's 2077-map/ (content.js
+   * mapFolder2077), fetched directly. Each era has its own pins.
    */
-  async _mapLoadDefaults() {
-    if (mapConfig().seeded || Object.keys(this.apps.mapPins ?? {}).length) return;
-    await contentScanned();
-    const [configSrc, pinsSrc] = [contentArt("map/config.json"), contentArt("map/pins.json")];
-    if (!configSrc || !pinsSrc) return;
-    const folder = game.settings.get(MODULE_ID, "contentFolder");
-    const get = src => fetch(encodeURI(foundry.utils.getRoute(src))).then(res => (res.ok ? res.json() : null)).catch(() => null);
-    const [config, pins] = (await Promise.all([get(configSrc), get(pinsSrc)])).map(d => resolveMapPaths(d, folder));
-    if (!config?.picture || !pins) return;
+  async _mapDefaultFiles(era = holophoneOn() ? "2077" : "2045") {
+    let folder, sub, srcs;
+    if (era === "2077") {
+      folder = mapFolder2077();
+      sub = "";
+      srcs = folder ? [`${folder}/config.json`, `${folder}/pins.json`] : [];
+    } else {
+      await contentScanned();
+      folder = game.settings.get(MODULE_ID, "contentFolder");
+      sub = "map";
+      srcs = [contentArt("map/config.json"), contentArt("map/pins.json")];
+    }
+    if (!srcs[0] || !srcs[1]) return null;
+    const get = src => fetch(encodeURI(foundry.utils.getRoute(src)), { cache: "no-cache" }).then(res => (res.ok ? res.json() : null)).catch(() => null);
+    const [config, pins] = (await Promise.all(srcs.map(get))).map(d => resolveMapPaths(d, folder, sub));
+    return config?.picture && pins && typeof pins === "object" ? { era, config, pins } : null;
+  },
+
+  /**
+   * The Map becomes a default Night City: its pins replace the Map's, its config the Map's. `seeded.era` says which
+   * map it is; `seeded.known` lists the pins that came from its file (_mapSyncPins adds only others).
+   */
+  async _mapSeed({ era, config, pins }) {
     const n = Object.keys(pins).length;
     this.apps.mapPins = pins;
     await this._queueWrite(() => this._write());
     await game.settings.set(MODULE_ID, "mapConfig", {
-      ...config, seeded: { from: mapScene()?.id ?? "default", at: Date.now(), pins: n, defaults: true, journals: "ask" }
+      ...config,
+      seeded: { from: mapScene()?.id ?? "default", at: Date.now(), pins: n, defaults: true, journals: "ask", era, known: Object.keys(pins) }
     });
-    console.log(`${MODULE_ID} | Map: the default Night City, ${n} pins`);
+    console.log(`${MODULE_ID} | Map: the default Night City (${era}), ${n} pins`);
+  },
+
+  /**
+   * A world without a Map of its own gets the default Night City of its era (_mapDefaultFiles): its pins, which
+   * the file keeps hidden from players but the district names, without journals (a GM is asked about linking them,
+   * journals.js). Seeded "from" the NAV scene when the world has one: Combat Cabb's places and crew are on it until
+   * phase 5. Without the files nothing is written, so ones added later still load (_mapContentChanged).
+   */
+  async _mapLoadDefaults() {
+    if (mapConfig().seeded || Object.keys(this.apps.mapPins ?? {}).length) return;
+    const found = await this._mapDefaultFiles();
+    if (found) await this._mapSeed(found);
+  },
+
+  /**
+   * The 2077 map's pins are filled in over time: a Holophone world on it gets the pins added to its pins.json since
+   * (by id, the file's values). Pins it already had, or that came from the file before (`seeded.known`, so a pin
+   * the GM deleted stays deleted), are left alone.
+   */
+  async _mapSyncPins() {
+    const seeded = mapConfig().seeded;
+    if (!holophoneOn() || seeded?.era !== "2077") return;
+    const found = await this._mapDefaultFiles("2077");
+    if (!found) return;
+    const known = new Set([...(seeded.known ?? []), ...Object.keys(this.apps.mapPins ?? {})]);
+    const fresh = Object.entries(found.pins).filter(([id]) => !known.has(id));
+    if (!fresh.length) return;
+    const rows = (this.apps.mapPins ??= {});
+    for (const [id, pin] of fresh) rows[id] = { ...pin, id, ts: Date.now() };
+    await this._queueWrite(() => this._write());
+    this._pushApps();
+    await patchSetting("mapConfig", c => {
+      c.seeded.known = [...new Set([...(c.seeded.known ?? []), ...Object.keys(found.pins)])];
+    });
+    console.log(`${MODULE_ID} | Map: ${fresh.length} new pins from the 2077 map`);
+  },
+
+  /**
+   * A GM's yes to "switch to the 2077 map" (era.js): a Holophone world whose Map is still the 2045 default gets the
+   * 2077 one, its pins replacing the 2045 ones. Routes and the crew's spot were on the old picture: cleared.
+   */
+  async _onMapEra(user) {
+    const seeded = mapConfig().seeded;
+    if (!user?.isGM || !holophoneOn() || !seeded?.defaults || seeded.era === "2077") return;
+    const found = await this._mapDefaultFiles("2077");
+    if (!found) return;
+    this.apps.routes = {};
+    await patchSetting("cabb", c => (c.crew = null));
+    await this._mapSeed(found);
+    this._pushApps();
   },
 
   /** The content folder's files changed (apps/map/client.js): a Map still without pins tries the drop-in again. */

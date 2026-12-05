@@ -45,6 +45,16 @@ export const PARTIALS = {
   "agent-app-bar": template("phone/apps/app-bar"),
   "agent-app-settings": template("phone/apps/app-settings"),
   "agent-home": template("phone/apps/home"),
+  // The Holophone's own parts and pages (ui/phone/pages/holophone.js).
+  "agent-holo-head": template("phone/holophone/head"),
+  "agent-holo-ports": template("phone/holophone/ports"),
+  "agent-holo-home": template("phone/holophone/home"),
+  "agent-holo-bio": template("phone/holophone/bio"),
+  "agent-holo-shards": template("phone/holophone/shards"),
+  "agent-holo-link": template("phone/holophone/link"),
+  "agent-holo-virtu": template("phone/holophone/virtu"),
+  "agent-holo-gm": template("phone/holophone/gm"),
+  "agent-holo-media": template("dialogs/holo-media"),
   // Each app's page, as agent-app-<id>, and the other templates in its folder (apps/manifest.js).
   ...Object.fromEntries(Object.entries(APP_PARTIALS).map(([name, path]) => [name, `modules/${MODULE_ID}/${path}`]))
 };
@@ -68,7 +78,11 @@ export const DIALOGS = {
   pickMembers: template("dialogs/pick-members"),
   pickLocation: template("dialogs/pick-location"),
   pickJob: template("dialogs/pick-job"),
-  attachPhoto: template("dialogs/attach-photo")
+  attachPhoto: template("dialogs/attach-photo"),
+  holoShard: template("dialogs/holo-shard"),
+  holoVirtu: template("dialogs/holo-virtu"),
+  holoDevice: template("dialogs/holo-device"),
+  holoLabel: template("dialogs/holo-label")
 };
 
 export const DEFAULT_CONTACT_IMG = "icons/svg/mystery-man.svg";

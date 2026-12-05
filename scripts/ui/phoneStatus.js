@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../config.js";
+import { holophoneOn } from "../model/holophone.js";
 import { activity } from "./activity.js";
 
 /*
@@ -13,9 +14,23 @@ import { activity } from "./activity.js";
  */
 
 export const PHONE_STATUS = `${MODULE_ID}-phone`;
-const ICON = `modules/${MODULE_ID}/images/status/phone-open.svg`;
+const icon = file => `modules/${MODULE_ID}/images/status/${file}.svg`;
+const ICON = icon("phone-open");
 const NAME = "Using Agent";
-const EFFECT = { name: NAME, img: ICON, statuses: [PHONE_STATUS], flags: { [MODULE_ID]: { phoneOpen: true } } };
+
+/**
+ * What the icon shows. An implanted Holophone is in the user's head, so nobody sees it open: only their eyes,
+ * gold on a call (saying whether they talk out loud) and blue while money moves or they're plugged in
+ * (model/holophone.js EYES).
+ */
+const LOOKS = {
+  open: () => ({ name: holophoneOn() ? "Using holophone" : NAME, img: ICON }),
+  gold: () => ({ name: "Gold eyes: on a call", img: icon("eyes-gold") }),
+  aloud: () => ({ name: "Gold eyes: on a call, talking out loud", img: icon("eyes-gold") }),
+  blue: () => ({ name: "Blue eyes: sending money", img: icon("eyes-blue") }),
+  link: () => ({ name: "Blue eyes: plugged in", img: icon("eyes-blue") })
+};
+const effectFor = look => ({ ...LOOKS[look](), statuses: [PHONE_STATUS], flags: { [MODULE_ID]: { phoneOpen: true } } });
 
 /** Add the status to CONFIG.statusEffects, if it isn't there (Condition Lab may have replaced the list). */
 function registerStatus() {
@@ -45,14 +60,19 @@ function knownActors() {
 const inUse = report => !!(report?.open && !report.minimized && !report.idle);
 const reportActor = report => (report.actorUuid ? fromUuidSync(report.actorUuid) : game.actors.get(report.actorId));
 
-/** uuid → actor whose player has the phone open and in use now. */
+/** uuid → { actor, look }: whose player has the phone open and in use now, or whose eyes show it (LOOKS). */
 function wanted() {
   const out = new Map();
   if (!game.settings.get(MODULE_ID, "phoneStatusIcon")) return out;
   for (const [userId, { report }] of activity) {
-    if (!inUse(report) || !game.users.get(userId)?.active) continue;
+    if (!game.users.get(userId)?.active) continue;
+    if (report?.eyes && report.eyes.color in LOOKS) {
+      const actor = fromUuidSync(report.eyes.actorUuid);
+      if (actor instanceof Actor) out.set(actor.uuid, { actor, look: report.eyes.color });
+    }
+    if (!inUse(report) || (holophoneOn() && report.agent === "internal")) continue;
     const actor = reportActor(report);
-    if (actor instanceof Actor) out.set(actor.uuid, actor);
+    if (actor instanceof Actor && !out.has(actor.uuid)) out.set(actor.uuid, { actor, look: "open" });
   }
   return out;
 }
@@ -72,10 +92,11 @@ function mayRemove(actor) {
 async function sync() {
   if (!isActiveGM()) return;
   const want = wanted();
-  for (const actor of want.values()) {
+  for (const { actor, look } of want.values()) {
+    const effect = effectFor(look);
     const [first, ...extra] = phoneEffects(actor);
-    if (!first) await actor.createEmbeddedDocuments("ActiveEffect", [EFFECT]);
-    else if (first.name !== NAME || first.img !== ICON) await first.update({ name: NAME, img: ICON });
+    if (!first) await actor.createEmbeddedDocuments("ActiveEffect", [effect]);
+    else if (first.name !== effect.name || first.img !== effect.img) await first.update({ name: effect.name, img: effect.img });
     // Two GMs both active for a moment (a role change) can each have added one: drop the spares quietly.
     if (extra.length) await actor.deleteEmbeddedDocuments("ActiveEffect", extra.map(e => e.id), { animate: false });
   }

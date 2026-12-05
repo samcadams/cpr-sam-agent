@@ -1,4 +1,7 @@
 <div class="agent-phone"{{#if screen}} data-screen="{{screen}}"{{/if}}>
+  {{#if holo}}
+  {{> agent-holo-head}}
+  {{else}}
   <div class="agent-statusbar" data-action="shade" role="button" aria-expanded="{{#if shade}}true{{else}}false{{/if}}" aria-label="Notifications{{#if shadeCount}}: {{shadeCount}}{{/if}}" title="Notifications (tap or pull down)">
     <span class="agent-brand">{{brand}}{{#if silent}} <i class="fas fa-bell-slash" title="Silent"></i>{{/if}}</span>
     {{#if shadeCount}}<b class="agent-shade-count">{{shadeCount}}</b>{{/if}}
@@ -17,6 +20,7 @@
       <span>HP {{vitals.hp}}</span>
       <span class="agent-vitals-label">{{vitals.label}}</span>
     </div>
+  {{/if}}
   {{/if}}
   {{#if ad}}<div class="agent-ad{{#if ad.fresh}} fresh{{/if}}"><b>SPONSORED</b> <span>{{ad.text}}</span></div>{{/if}}
 
@@ -44,8 +48,15 @@
   {{/if}}
 
   {{#if page.none}}
-    <div class="agent-empty">No Agent in hand.</div>
+    <div class="agent-empty">{{#if holo}}No holophone.{{else}}No Agent in hand.{{/if}}</div>
   {{/if}}
+
+  {{#if page.holoHome}}{{> agent-holo-home}}{{/if}}
+  {{#if page.holoBio}}{{> agent-holo-bio}}{{/if}}
+  {{#if page.holoShards}}{{> agent-holo-shards}}{{/if}}
+  {{#if page.holoLink}}{{> agent-holo-link}}{{/if}}
+  {{#if page.holoVirtu}}{{> agent-holo-virtu}}{{/if}}
+  {{#if page.holoGm}}{{> agent-holo-gm}}{{/if}}
 
   {{#if page.incoming}}
     {{> agent-incoming}}
@@ -120,6 +131,7 @@
   {{/if}}
   {{#if split}}</div></div>{{/if}}
 
+  {{#if holo.ports}}{{> agent-holo-ports}}{{/if}}
   {{#if dock}}
     {{> agent-dock}}
   {{/if}}

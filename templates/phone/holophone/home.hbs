@@ -1,0 +1,68 @@
+{{!-- The Holophone's people list (ui/phone/pages/holophone.js holoHomeData). --}}
+<div class="agent-inbox agent-holo-home">
+  {{#each home.notices}}
+    <article class="agent-holo-notice{{#if pending}} pending{{/if}}">
+      <a data-action="shade-open" data-key="{{key}}"><b>{{title}}</b> <time>{{ago}}</time><span>{{body}}</span></a>
+      {{#if choices.length}}
+        <div class="agent-shade-buttons">{{#each choices}}<a class="{{#if @first}}accept{{else}}decline{{/if}}" data-action="alert-answer" data-alert-id="{{../id}}" data-choice="{{this}}">{{this}}</a>{{/each}}</div>
+      {{else}}
+        <a class="agent-icon-btn" data-action="shade-clear" data-key="{{key}}" title="Clear"><i class="fas fa-xmark"></i></a>
+      {{/if}}
+    </article>
+  {{/each}}
+  {{#if home.moreNotices}}<a class="agent-holo-link" data-action="shade">{{home.moreNotices}} more notifications</a>{{/if}}
+
+  {{#if home.next}}
+    <a class="agent-holo-next" data-action="app" data-app="{{home.next.app}}">
+      {{#if home.next.when}}<b>{{home.next.when}}</b>{{/if}}
+      <span><strong>{{home.next.title}}</strong><small>{{home.next.sub}}</small></span>
+      {{#if home.next.dot}}<b class="agent-holo-dot" title="Gigs changed"></b>{{/if}}
+    </a>
+  {{/if}}
+  {{#if home.news}}
+    <a class="agent-holo-news" data-action="app" data-app="{{home.news.app}}"><b>{{home.news.outlet}}</b><span>{{home.news.headline}}</span></a>
+  {{/if}}
+  {{#if (or home.weather home.map)}}
+    <div class="agent-holo-city">
+      {{#if home.weather}}<a data-action="app" data-app="weather"><i class="{{home.weather.icon}}"></i><span>{{home.weather.label}}{{#if home.weather.degrees}} <small>{{home.weather.degrees}}</small>{{/if}}</span></a>{{/if}}
+      {{#if home.map}}<a data-action="app" data-app="map"><i class="fas fa-map-location-dot"></i><span>Map</span></a>{{/if}}
+    </div>
+  {{/if}}
+
+  {{#if home.comms}}
+    <div class="agent-search">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="search" name="search" value="{{home.search}}" placeholder="Find someone, or search the CitiNet" aria-label="Find someone, or search the CitiNet" autocomplete="off">
+    </div>
+    {{#if home.ask}}<a class="agent-holo-link" data-action="holo-ask">Search the CitiNet for "{{home.ask}}"</a>{{/if}}
+    <ol class="agent-holo-people">
+      {{#each home.people}}
+        <li class="agent-row{{#if unread}} unread{{/if}}" data-action="holo-open" data-kind="{{kind}}" data-thread-id="{{threadId}}" data-actor-id="{{actorId}}" data-contact="{{contact}}" data-hidden="{{hidden}}" data-group-id="{{groupId}}" data-service-id="{{serviceId}}">
+          {{#if isGroup}}<span class="agent-avatar"><i class="fas fa-users"></i></span>{{else}}{{> agent-avatar}}{{/if}}
+          <div class="agent-row-main">
+            <div class="agent-row-top">
+              <span class="agent-row-name">{{name}}</span>
+              {{#if isService}}<span class="agent-service-tag">Service</span>{{/if}}
+              <span class="agent-row-time">{{time}}</span>
+            </div>
+            <div class="agent-row-preview">{{preview}}</div>
+          </div>
+          {{#if pinKey}}<a class="agent-pin{{#if pinned}} pinned{{/if}}" data-action="pin" data-pin-key="{{pinKey}}" title="{{#if pinned}}Unpin{{else}}Pin{{/if}}"><i class="fas fa-thumbtack"></i></a>{{/if}}
+          {{#if unread}}<span class="agent-unread">{{unread}}</span>{{/if}}
+          {{#if (and callable @root.home.canCall)}}
+            <a class="agent-icon-btn agent-holo-call" data-action="holo-call" data-kind="{{kind}}" data-thread-id="{{threadId}}" data-actor-id="{{actorId}}" data-contact="{{contact}}" data-hidden="{{hidden}}" data-group-id="{{groupId}}" data-service-id="{{serviceId}}" data-line="{{line}}" title="Call {{name}}"><i class="fas fa-phone"></i></a>
+          {{/if}}
+        </li>
+      {{else}}
+        <li class="agent-empty">{{home.emptyText}}</li>
+      {{/each}}
+      {{#each home.pending}}
+        <li class="agent-row agent-pending">
+          <span class="agent-avatar"><i class="fas fa-hourglass-half"></i></span>
+          <div class="agent-row-main"><div class="agent-row-top"><span class="agent-row-name">{{name}}</span></div><div class="agent-row-preview">Waiting for approval</div></div>
+        </li>
+      {{/each}}
+    </ol>
+    {{#if home.canRequest}}<div class="agent-holo-links"><a class="agent-holo-link" data-action="request-contact">Add a contact</a><a class="agent-holo-link" data-action="new-group">New group</a></div>{{/if}}
+  {{/if}}
+</div>

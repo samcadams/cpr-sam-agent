@@ -1,0 +1,13 @@
+{{!-- A virtu (ui/phone/pages/holophone.js holoPage): it fills the view until they wake up. A game's virtu is the game's own page. --}}
+<div class="agent-holo-virtu">
+  <div class="agent-holo-virtu-screen">
+    {{#if virtu.video}}
+      <video src="{{virtu.video}}" autoplay loop playsinline aria-label="{{virtu.title}}"></video>
+    {{else if virtu.img}}
+      <img src="{{virtu.img}}" alt="{{virtu.title}}">
+    {{/if}}
+    <b>{{virtu.title}}</b>
+    {{#each virtu.paragraphs}}<p>{{this}}</p>{{/each}}
+  </div>
+  <button type="button" class="agent-holo-wake" data-action="holo-wake">Wake up</button>
+</div>

@@ -1,6 +1,6 @@
 import { AgentPhone } from "./phone/AgentPhone.js";
 import { MODULE_ID, SOCKET, TEMPLATES } from "../config.js";
-import { getPhoneSettings, phoneLook, phoneSubject } from "../model/agent.js";
+import { getPhoneSettings, phoneLook, phoneSubject, playerLook } from "../model/agent.js";
 import { appearance } from "../model/appearance.js";
 import { store } from "../store.js";
 
@@ -59,7 +59,7 @@ export class JobPopout extends AgentPhone {
     }
     const subject = phoneSubject();
     const settings = getPhoneSettings(subject?.actor ?? null);
-    return { perspective: "pc", actorId: subject?.actor.id, settings, look: phoneLook(settings, subject?.agent === "internal") };
+    return { perspective: "pc", actorId: subject?.actor.id, settings, look: playerLook(settings, subject?.agent === "internal") };
   }
 
   affectedBy(change = {}) {

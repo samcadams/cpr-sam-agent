@@ -131,7 +131,7 @@
     <h3 class="agent-info-label">Biomonitor</h3>
     {{#if trauma.biomonitor}}
       <label class="agent-radio"><input type="checkbox" data-tt-player="biolink" {{#if trauma.biolink}}checked{{/if}}> Link my Biomonitor</label>
-      <p class="agent-info-note">Linked, your Agent calls Trauma Team itself: {{trauma.trigger}}.</p>
+      <p class="agent-info-note">Linked, your {{#if @root.holo}}phone{{else}}Agent{{/if}} calls Trauma Team itself: {{trauma.trigger}}.</p>
     {{else}}
       <p class="agent-info-note">No Biomonitor: you'll have to press the button yourself.</p>
     {{/if}}

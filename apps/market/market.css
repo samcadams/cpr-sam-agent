@@ -209,6 +209,16 @@
 .ctp-phone-app .agent-market-packs .agent-radio { margin: 1px 0; }
 .ctp-phone-app .agent-market-gm .agent-setting-row input[type=number] { flex: none; width: 76px; text-align: right; }
 
+/* The 2070s: how an over-limit item is bought (sourced through a role, or direct at ×2). */
+.ctp-phone-app .agent-market-how {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-style: normal;
+  font-size: calc(10px * var(--agent-font-scale, 1));
+  white-space: nowrap;
+}
+
 /* The day's picks (apps/market/market-shop.hbs): the Hot Deals carousel and the Featured tiles. */
 .ctp-phone-app .agent-market-off {
   padding: 0 4px;

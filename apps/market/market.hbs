@@ -8,6 +8,7 @@
       <span class="agent-gr-terms">
         {{#if drone}}<span><i class="fas fa-helicopter"></i> Drone drop-off ≤ {{eta}} min</span>{{else}}<span><i class="fas fa-bolt"></i> Instant delivery</span>{{/if}}
         {{#if capped}}<span><i class="fas fa-tag"></i> Everyday goods to {{cap}}</span>{{else if fee}}<span><i class="fas fa-box"></i> Delivery {{fee}}</span>{{/if}}
+        {{#if direct}}<span title="Over {{cap}}, items come straight from the dealer at double the price, unless your role can source them."><i class="fas fa-industry"></i> Over {{cap}}: direct ×2</span>{{/if}}
       </span>
     </div>
   {{/with}}
@@ -113,7 +114,7 @@
         {{#each market.cart}}
           <li class="agent-app-item compact">
             <img class="agent-avatar" src="{{img}}" alt="">
-            <div class="agent-app-item-main"><b>{{name}}</b><small>{{#if wasLabel}}<s>{{wasLabel}}</s> {{/if}}{{priceLabel}}{{#if off}} <span class="agent-market-off">−{{off}}%</span>{{/if}}</small></div>
+            <div class="agent-app-item-main"><b>{{name}}</b><small>{{#if wasLabel}}<s>{{wasLabel}}</s> {{/if}}{{priceLabel}}{{#if off}} <span class="agent-market-off">−{{off}}%</span>{{/if}}{{#if how}} <span class="agent-market-how" title="{{how.title}}">{{how.label}}</span>{{/if}}</small></div>
             <span class="agent-market-qty">
               <a class="agent-icon-btn" data-action="market-qty" data-uuid="{{uuid}}" data-step="-1" title="One fewer"><i class="fas fa-minus"></i></a>
               <input type="number" name="marketQty" data-uuid="{{uuid}}" value="{{qty}}" min="1" max="{{max}}" step="1" aria-label="How many {{name}}">

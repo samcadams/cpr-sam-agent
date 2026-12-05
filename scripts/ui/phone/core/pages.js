@@ -19,6 +19,8 @@ import * as dropdown from "../pages/dropdown.js";
 import * as lock from "../pages/lock.js";
 import * as blood from "../pages/blood.js";
 import * as home from "../pages/home.js";
+import * as holophone from "../pages/holophone.js";
+import * as holoGm from "../pages/holoGm.js";
 import * as appSettings from "../pages/appSettings.js";
 import * as appPages from "../../../../apps/pages.js";
 import { DROPDOWNS } from "../pages/dropdown.js";
@@ -35,7 +37,7 @@ import { DROPDOWNS } from "../pages/dropdown.js";
 
 const PAGES = {
   bezel, dock, fields, lists, scroll, shade, skins, threads, dropdown, lock, blood, inbox, conversation, card, compose, contacts, quests, settings, call, control,
-  home, appSettings,
+  home, holophone, holoGm, appSettings,
   ...appPages // each app's (apps/pages.js)
 };
 

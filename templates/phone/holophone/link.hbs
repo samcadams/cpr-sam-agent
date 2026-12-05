@@ -1,0 +1,22 @@
+{{!-- The Neuroport's Personal Link (ui/phone/pages/holophone.js holoLinkData): the devices in reach, or the one plugged into. --}}
+<div class="agent-info agent-holo-linkpage">
+  {{#if link.device}}
+    <article class="agent-holo-data agent-holo-device">
+      <b>{{link.device.name}}</b>
+      {{#each link.device.paragraphs}}<p>{{this}}</p>{{/each}}
+      {{#if link.device.pic}}<img src="{{link.device.pic}}" alt="On the device's screen">{{/if}}
+    </article>
+    {{#each link.device.asks}}
+      <button type="button" class="agent-wide-btn agent-holo-ask{{#if asked}} asked-{{asked}}{{/if}}" data-action="link-ask" data-ask-id="{{id}}" {{#if waiting}}disabled{{/if}}>{{label}}</button>
+    {{/each}}
+    <button type="button" class="agent-wide-btn" data-action="link-copy">Copy it to a shard</button>
+    <button type="button" class="agent-wide-btn agent-holo-unplug" data-action="link-unplug">Unplug</button>
+  {{else}}
+    <p class="agent-info-note">Pull the cable from your wrist and plug into something in reach.</p>
+    {{#each link.devices}}
+      <div class="agent-holo-chip"><i class="fas fa-plug"></i><span><b>{{name}}</b><small>In reach</small></span><button type="button" class="agent-holo-plug" data-action="link-plug" data-device-id="{{id}}">Plug in</button></div>
+    {{else}}
+      <p class="agent-empty">Nothing in reach to plug into.</p>
+    {{/each}}
+  {{/if}}
+</div>

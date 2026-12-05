@@ -35,7 +35,7 @@ export const methods = {
   _paintBezel() {
     const win = this.element?.[0];
     const header = win?.querySelector(".window-header");
-    if (!header) return;
+    if (!header || this._ctx?.holo) return; // a Holophone is in your head
     if (!header.querySelector(".agent-bezel")) header.querySelector(".window-title")?.insertAdjacentHTML("afterend", BEZEL);
     const { line, unread } = this._hardwareState();
     win.classList.toggle("hw-ring", line === "ring");

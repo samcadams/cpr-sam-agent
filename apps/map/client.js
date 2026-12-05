@@ -2,6 +2,7 @@
 
 import { MODULE_ID } from "../../scripts/config.js";
 import { askJournals } from "./journals.js";
+import { askEra } from "./era.js";
 import { CREW_PICK } from "./host.js";
 
 export function install({ store, refreshPhones }) {
@@ -9,6 +10,8 @@ export function install({ store, refreshPhones }) {
   // (a write with options { [MODULE_ID]: { noAsk: true } } asks no one: the live spec asks only its own GM)
   const ask = () => setTimeout(() => askJournals(store), 1500);
   Hooks.once("ready", ask);
+  // A Holophone world still on the 2045 map: a GM is asked once about switching to the 2077 map (era.js).
+  Hooks.once("ready", () => setTimeout(() => askEra(store), 1000));
   Hooks.on("updateSetting", (setting, changes, options) => setting.key === `${MODULE_ID}.mapConfig` && !options?.[MODULE_ID]?.noAsk && ask());
   // A scene linked to a NAV pin was activated: the crew is there now (host.js).
   Hooks.on("updateScene", (scene, changes) => changes.active && store.isHost && store._mapSceneActivated(scene));

@@ -300,6 +300,14 @@ export const methods = {
     // The GM says who it's paying as, and whose sheet the money comes from (if any).
     let as = null;
     if (this.isGM) as = v.kind === "service" ? getService(v.serviceId)?.name ?? null : this.resolveDirect()?.contact ?? v.contact;
+    // A Holophone's eyes go blue for it (pages/holophone.js).
+    if (this.context()?.holo) return this._holoPay(() => this._sendMoney(wallet, as, balance));
+    return this._sendMoney(wallet, as, balance);
+  },
+
+  /** Ask how much, and send or request it. True once money is on its way. */
+  async _sendMoney(wallet, as, balance) {
+    const v = this.view;
     const result = await moneyDialog(wallet, as);
     if (!result || !(result.amount > 0)) return;
     if (result.kind === "send" && balance !== null && balance < result.amount) {
@@ -308,7 +316,7 @@ export const methods = {
     const target = v.kind === "service"
       ? { actorId: v.actorId, serviceId: v.serviceId }
       : { threadId: this.resolveDirect()?.id, actorId: v.actorId, contact: v.contact, hidden: v.hidden };
-    store.request("money-send", { ...target, ...result });
+    return !!store.request("money-send", { ...target, ...result }) && result.kind === "send";
   },
 
   _moneyRespond(messageId, action) {

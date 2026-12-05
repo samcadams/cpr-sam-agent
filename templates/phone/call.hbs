@@ -10,6 +10,21 @@
       </li>
     {{/each}}
   </ol>
+  {{#if call.holo}}
+    {{#if call.holo.subs}}
+      <section class="agent-holo-subs" aria-label="Subtitles" aria-live="polite">
+        <small>Subtitles</small>
+        {{#each call.holo.subs}}<p>{{#if orig}}<small>{{orig}}</small>{{/if}}<b>{{name}}</b> {{text}}</p>{{else}}<p class="agent-holo-subs-none">Nothing yet.</p>{{/each}}
+      </section>
+    {{/if}}
+    {{#if call.holo.voice}}
+      <div class="agent-holo-voice" role="group" aria-label="How you talk">
+        <button type="button" data-action="call-voice" data-call-id="{{call.id}}" data-aloud="" aria-pressed="{{#if call.holo.voice.aloud}}false{{else}}true{{/if}}">In my head</button>
+        <button type="button" data-action="call-voice" data-call-id="{{call.id}}" data-aloud="1" aria-pressed="{{#if call.holo.voice.aloud}}true{{else}}false{{/if}}">Out loud</button>
+        <small>{{call.holo.voice.hint}}</small>
+      </div>
+    {{/if}}
+  {{/if}}
   <div class="agent-call-actions">
     <a class="agent-call-btn small" data-action="call-hide" title="Messages"><i class="fas fa-comment-dots"></i></a>
     <a class="agent-call-btn decline" data-action="call-hangup" data-call-id="{{call.id}}" title="Hang up">

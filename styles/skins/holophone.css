@@ -1,0 +1,897 @@
+/*
+ * The Holophone (model/holophone.js): the one look players' phones have in a 2070s world. Not a device but a
+ * call window in your eyes: flat dark glass, no bezel, chin, scanlines or glow. Eye colours are the only
+ * strong colours, so gold and blue always mean a call and money. After bezel.css, whose hardware it undoes.
+ */
+
+.ctp-phone-app.skin-holophone {
+  --agent-bg: rgba(10, 13, 16, var(--hud-alpha, 0.8));
+  --agent-panel: #141b20;
+  --agent-cyan-rgb: 175, 215, 240;
+  --agent-magenta-rgb: 255, 132, 120;
+  --agent-yellow-rgb: 242, 185, 59;
+  --agent-text: #e6ecee;
+  --agent-muted: #93a1a8;
+  --agent-good: #7fd6a4;
+  --agent-font: "Inter", "Segoe UI", sans-serif;
+  --holo-line: #222c32;
+  --holo-line-strong: #34434b;
+  --holo-gold: #f2b93b;
+  --holo-blue: #4f9dff;
+  --holo-digits: "Oxanium", "Inter", sans-serif;
+  --bezel-chin: 12px;
+  min-width: 320px;
+  border: 1px solid var(--holo-line-strong);
+  border-radius: 10px;
+  background: var(--agent-bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+/* The window's header lies over the head, so the head is what you drag; the head's own buttons stay on top. */
+.ctp-phone-app.skin-holophone .window-header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  height: 48px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+}
+
+.ctp-phone-app.skin-holophone .window-header .header-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+}
+
+/* Other modules' buttons (PopOut!) would cover the head's own. */
+.ctp-phone-app.skin-holophone .window-header > a:not(.close) {
+  display: none;
+}
+
+.ctp-phone-app.skin-holophone .window-content {
+  margin-bottom: var(--bezel-chin);
+  background: none;
+}
+
+.ctp-phone-app.skin-holophone .agent-phone::after {
+  display: none;
+}
+
+.ctp-phone-app.skin-holophone .window-resizable-handle {
+  border: none;
+  background: none;
+}
+
+.ctp-phone-app.skin-holophone .window-resizable-handle::before {
+  width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--holo-line-strong);
+  box-shadow: none;
+}
+
+/* Names as they're written, not in capitals. */
+.ctp-phone-app.skin-holophone :is(.agent-row-name, .agent-inbox-name, .agent-thread-name, .agent-card-name, .agent-tab, .agent-info-label, .agent-service-tag, .agent-shade-head, .agent-call-name, .agent-call-status, .agent-call-person, .agent-call-label, .agent-member-name, .agent-wide-btn) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ctp-phone-app.skin-holophone .agent-row-name {
+  font-size: calc(14px * var(--agent-font-scale, 1));
+  font-weight: 600;
+}
+
+.ctp-phone-app.skin-holophone .agent-row-preview {
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-icon-btn:hover {
+  text-shadow: none;
+  color: var(--agent-text);
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-bubble, .agent-msg.mine .agent-bubble) {
+  border: 1px solid var(--holo-line);
+  border-radius: 8px;
+  background: var(--agent-panel);
+  box-shadow: none;
+}
+
+.ctp-phone-app.skin-holophone .agent-msg.mine .agent-bubble {
+  border-color: #2c4350;
+  background: #1a2a33;
+}
+
+.ctp-phone-app.skin-holophone .agent-compose button {
+  border-color: var(--holo-line-strong);
+  color: var(--agent-cyan);
+}
+
+.ctp-phone-app.skin-holophone .agent-unread {
+  background: rgb(var(--agent-cyan-rgb));
+  color: #0a0d10;
+  font-weight: 600;
+}
+
+/* ---------- The head ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-head {
+  flex: none;
+  border-bottom: 1px solid var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 38px 0 12px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-top > a {
+  position: relative;
+  z-index: 3;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-eyes {
+  --eye: #55656d;
+  flex: none;
+  display: flex;
+  gap: 5px;
+}
+
+.ctp-phone-app.skin-holophone .eyes-gold { --eye: var(--holo-gold); }
+
+.ctp-phone-app.skin-holophone .eyes-blue { --eye: var(--holo-blue); }
+
+.ctp-phone-app.skin-holophone .agent-holo-eyes i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0a0d10 0 2.5px, var(--eye) 3px);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-who {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-who b {
+  white-space: nowrap;
+  font-size: calc(13px * var(--agent-font-scale, 1));
+  font-weight: 600;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-who:is(.eyes-gold, .eyes-blue) b {
+  color: var(--eye);
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-who, .agent-holo-clock) small {
+  color: var(--agent-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-clock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: right;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-clock .agent-shade-count {
+  position: static;
+  transform: none;
+  background: rgb(var(--agent-cyan-rgb));
+  color: #0a0d10;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-clock > span {
+  display: grid;
+  line-height: 1.25;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-clock .agent-time {
+  justify-self: end;
+  font: 700 calc(15px * var(--agent-font-scale, 1)) var(--holo-digits);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-clock .agent-date {
+  padding: 0;
+  border: none;
+  color: inherit;
+  font-size: inherit;
+  letter-spacing: normal;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-nosignal {
+  color: var(--agent-magenta);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-vitals {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 8px;
+  color: var(--agent-muted);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .state-ok { --state: var(--agent-good); }
+
+.ctp-phone-app.skin-holophone .state-serious { --state: var(--holo-gold); }
+
+.ctp-phone-app.skin-holophone .state-mortal { --state: var(--agent-magenta); }
+
+.ctp-phone-app.skin-holophone .agent-holo-vitals svg {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  fill: none;
+  stroke: var(--state);
+  stroke-width: 1.5;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-vitals path {
+  vector-effect: non-scaling-stroke;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-vitals b {
+  color: var(--agent-text);
+  font-family: var(--holo-digits);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-vitals:not(.state-ok) span {
+  color: var(--state);
+}
+
+/* Folded: the head is all there is. */
+.ctp-phone-app.skin-holophone.holo-folded {
+  height: auto !important;
+  min-height: 0;
+}
+
+.ctp-phone-app.skin-holophone.holo-folded .agent-phone > :not(.agent-holo-head) {
+  display: none;
+}
+
+.ctp-phone-app.skin-holophone.holo-folded .agent-holo-head {
+  border: none;
+}
+
+.ctp-phone-app.skin-holophone.holo-folded .window-content {
+  margin: 0;
+}
+
+.ctp-phone-app.skin-holophone.holo-folded .window-resizable-handle {
+  display: none;
+}
+
+/* ---------- A section: its title and tabs, instead of each app's own bar ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 4px;
+  font-size: calc(15px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-bar ~ :is(.agent-inbox-bar, .agent-tt-bar),
+.ctp-phone-app.skin-holophone .agent-holo-bar ~ * .agent-tt-bar {
+  display: none;
+}
+
+.ctp-phone-app.skin-holophone .agent-tab {
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-service-tag {
+  border-color: var(--holo-line-strong);
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--agent-cyan-rgb));
+}
+
+.ctp-phone-app.skin-holophone .agent-alex-hello {
+  border: none;
+  background: none;
+  color: var(--agent-muted);
+}
+
+/* ---------- The people list ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-home .agent-row {
+  padding: 9px 12px;
+  border-color: var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-notice {
+  position: relative;
+  padding: 10px 34px 10px 12px;
+  border-bottom: 1px solid var(--holo-line);
+  background: var(--agent-panel);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-notice > a:first-child > span {
+  display: block;
+  margin-top: 2px;
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-notice time {
+  margin-left: 6px;
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-notice > .agent-icon-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-notice .agent-shade-buttons {
+  margin: 0;
+  padding: 8px 0 0;
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-next, .agent-holo-news) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--holo-line);
+  font-size: calc(13px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-next, .agent-holo-news) > b:first-child {
+  flex: none;
+  color: var(--agent-cyan);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-next > b:first-child {
+  font-family: var(--holo-digits);
+  font-size: calc(15px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-next, .agent-holo-news) > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-next :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-next, .agent-holo-city) small {
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-city {
+  display: flex;
+  border-bottom: 1px solid var(--holo-line);
+  font-size: calc(13px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-city a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-city a + a {
+  border-left: 1px solid var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-city i {
+  color: var(--agent-cyan);
+}
+
+.ctp-phone-app.skin-holophone .agent-search {
+  padding: 8px 12px;
+  border-color: var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-search input {
+  height: 30px;
+  border-color: var(--holo-line-strong);
+  border-radius: 6px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-call {
+  order: 3;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-links {
+  display: flex;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-link {
+  display: block;
+  flex: 1;
+  padding: 10px 12px;
+  color: var(--agent-cyan);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-next, .agent-holo-news, .agent-holo-city a, .agent-holo-link, .agent-holo-ports a, .agent-holo-vitals, .agent-holo-trauma):hover {
+  background: rgba(var(--agent-cyan-rgb), 0.07);
+  text-shadow: none;
+}
+
+/* ---------- The biomonitor ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-hp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--state);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-hp b {
+  color: var(--agent-text);
+  font: 700 calc(28px * var(--agent-font-scale, 1)) var(--holo-digits);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-hp small {
+  color: var(--agent-muted);
+  font-size: 0.5em;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-hp-bar {
+  flex: 0 0 100%;
+  height: 4px;
+  margin: 6px 0 12px;
+  background: var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-hp-bar i {
+  display: block;
+  height: 100%;
+  background: var(--state);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-injury {
+  margin: 0 0 8px;
+  color: var(--agent-magenta);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-readings {
+  margin: 0 0 12px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-readings > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-top: 1px solid var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-readings dt {
+  color: var(--agent-muted);
+  font-weight: normal;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-readings dd {
+  margin: 0;
+  font-family: var(--holo-digits);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-trauma {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid var(--holo-line-strong);
+  border-radius: 6px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-trauma small {
+  display: block;
+  color: var(--agent-muted);
+}
+
+/* ---------- The shard slots ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-ports {
+  flex: none;
+  display: flex;
+  border-top: 1px solid var(--holo-line-strong);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-ports a {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px 4px;
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-ports a + a {
+  border-left: 1px solid var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-ports a.active {
+  box-shadow: inset 0 2px 0 var(--agent-cyan);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-ports small {
+  display: block;
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-ports span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-ports .empty span {
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--holo-line);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip img {
+  width: 36px;
+  height: 36px;
+  border: none;
+  object-fit: contain;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip button {
+  flex: none;
+  width: auto;
+  padding: 0 14px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-shards .agent-btn-row button {
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip-text {
+  padding: 8px 0 12px;
+  line-height: 1.45;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip > span :is(b, small) {
+  display: block;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip small {
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-chip > i {
+  width: 36px;
+  text-align: center;
+  color: var(--holo-blue);
+}
+
+/* ---------- Data shards, the Personal Link and virtus ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-data {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--holo-line-strong);
+  border-radius: 2px;
+  background: #0e1317;
+  line-height: 1.45;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-data p {
+  margin: 0;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-data img {
+  max-width: 100%;
+  border: none;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-device {
+  border-color: var(--holo-blue);
+  background: #0f1a28;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-linkpage .agent-wide-btn,
+.ctp-phone-app.skin-holophone .agent-holo-start {
+  margin-top: 8px;
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-plug, .agent-holo-unplug) {
+  border: none;
+  background: var(--holo-blue);
+  color: #0a0d10;
+  font-weight: 600;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-ask.asked-allowed { color: var(--agent-good); }
+.ctp-phone-app.skin-holophone .agent-holo-ask.asked-refused { color: rgb(var(--agent-magenta-rgb)); }
+
+.ctp-phone-app.skin-holophone .agent-holo-ports a.linked span {
+  color: var(--holo-blue);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-virtu {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-virtu-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  background: repeating-linear-gradient(135deg, #16202a 0 14px, #121a22 14px 28px);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-virtu-screen :is(img, video) {
+  max-width: 100%;
+  max-height: 60%;
+  border: none;
+  object-fit: contain;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-virtu-screen b {
+  font-family: var(--holo-digits);
+  font-size: calc(22px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-virtu-screen p {
+  margin: 0;
+  max-width: 280px;
+  color: #c9d4d8;
+}
+
+.ctp-phone-app.skin-holophone :is(.agent-holo-wake, .agent-holo-virtu-bar button) {
+  flex: none;
+  margin: 12px;
+  height: 48px;
+  border: none;
+  border-radius: 2px;
+  background: var(--agent-cyan);
+  color: #0a0d10;
+  font-weight: 600;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-virtu-bar button {
+  width: auto;
+  height: 32px;
+  margin: 0 0 0 auto;
+  padding: 0 14px;
+}
+
+/* ---------- Calls: subtitles, and in your head or out loud ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-subs {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--holo-line);
+  border-radius: 2px;
+  background: #0e1317;
+  text-align: left;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-subs > small,
+.ctp-phone-app.skin-holophone .agent-holo-subs p small {
+  display: block;
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-subs p {
+  margin: 0;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-voice {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 12px 8px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-voice button {
+  height: 40px;
+  border: 1px solid #4a5b64;
+  border-radius: 0;
+  background: none;
+  color: var(--agent-text);
+  font-weight: 600;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-voice button + button {
+  border-left: none;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-voice button[aria-pressed="true"] {
+  background: var(--holo-gold);
+  color: #0a0d10;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-voice small {
+  grid-column: 1 / -1;
+  padding-top: 4px;
+  color: var(--agent-muted);
+}
+
+/* ---------- The GM Phone's Holophones page and call cards ---------- */
+
+.ctp-phone-app.skin-holophone .agent-holo-gm h3 {
+  margin: 16px 0 6px;
+  border: none;
+  font-size: calc(14px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--holo-line-strong);
+  border-radius: 2px;
+  background: #11181d;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek header > a:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek header img {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek header small {
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-gm-device header b {
+  flex: 1;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek dl {
+  margin: 8px 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek dl > div {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 8px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek dt {
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek dd {
+  margin: 0;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek .empty dd {
+  color: var(--agent-muted);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek .state-serious dd { color: var(--holo-gold); }
+.ctp-phone-app.skin-holophone .agent-holo-peek .state-mortal dd { color: rgb(var(--agent-magenta-rgb)); }
+
+.ctp-phone-app.skin-holophone .agent-holo-waiting {
+  color: var(--holo-gold);
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-peek .agent-btn-row button {
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+.ctp-phone-app.skin-holophone .agent-holo-gm > section > .agent-wide-btn {
+  margin-top: 6px;
+}
+
+.ctp-phone-app.skin-holophone .agent-gm-voice {
+  color: var(--holo-gold);
+}
+
+.ctp-phone-app.skin-holophone .agent-gm-subs {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.ctp-phone-app.skin-holophone .agent-gm-subs p {
+  margin: 0;
+}
+
+.ctp-phone-app.skin-holophone .agent-gm-subs p small {
+  display: block;
+  color: var(--agent-muted);
+}
+
+/* Its notification center hangs from under the head's top row. */
+.ctp-phone-app.skin-holophone .agent-shade {
+  top: 48px;
+  max-height: calc(100% - 56px);
+  background: #0f1519;
+  border-color: var(--holo-line-strong);
+}
+
+/* The GM's dialogs for shards, virtus, devices and labels (ui/phone/pages/holoGm.js). */
+.agent-holo-dialog .agent-holo-who-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}

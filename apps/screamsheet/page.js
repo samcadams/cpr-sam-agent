@@ -2,6 +2,7 @@ import { dropdown } from "../../scripts/ui/phone/pages/dropdown.js";
 import { appBar } from "../../scripts/ui/phone/pages/home.js";
 import { canUsePhone } from "../../scripts/model/agent.js";
 import { playerCharacters } from "../../scripts/model/contacts.js";
+import { holophoneOn } from "../../scripts/model/holophone.js";
 import { displayName } from "../../scripts/model/threads.js";
 import { store } from "../../scripts/store.js";
 import { agentMods, BIG_SAAI, librarySearchBase } from "../alex/model.js";
@@ -32,6 +33,7 @@ import { openReader } from "./reader.js";
  */
 
 const TABS = { crawl: "My Crawl", front: "Front Page", desk: "My Desk" };
+const HOLO_TABS = { ...TABS, crawl: "For you", front: "Headlines", desk: "My stories" };
 const GM_TABS = { desk: "Desk", front: "Published" };
 
 /** Drafts the module made (the rest are the GM's own or a macro's). */
@@ -159,7 +161,7 @@ export const actions = {
     const actor = this.screamSubject();
     if (!actor) return;
     const asked = await fieldsDialog({
-      title: "DataPool: monitor for something",
+      title: `${holophoneOn() ? "News" : "DataPool"}: monitor for something`,
       fields: [
         { name: "term", label: "Look for", placeholder: "A fixer, a gang, a corp, a place…" },
         { name: "kind", label: "It's", type: "select", value: "extra", options: [
@@ -168,7 +170,7 @@ export const actions = {
         ] }
       ],
       label: "Watch for it",
-      note: "Your Agent brings back screamsheets that mention it, from the next crawl on."
+      note: `Your ${holophoneOn() ? "phone" : "Agent"} brings back screamsheets that mention it, from the next crawl on.`
     });
     const term = asked?.term.replace(/\s+/g, " ").trim();
     if (!term) return;
@@ -396,7 +398,7 @@ export const methods = {
     const stories = storiesOf(actor.id);
     return {
       bar, gm: false,
-      tabs: this._screamTabs(TABS, tab, { crawl: unread, desk: stories.filter(d => d.status === "returned").length }),
+      tabs: this._screamTabs(ctx.holo ? HOLO_TABS : TABS, tab, { crawl: unread, desk: stories.filter(d => d.status === "returned").length }),
       tab: { [tab]: true },
       offline, last: row.last ?? null,
       watching: activeTerms(terms).join(", "),

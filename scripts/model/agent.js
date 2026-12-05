@@ -1,4 +1,5 @@
 import { noSignalSince } from "./features.js";
+import { HANDHELD_NAMES, HOLO_LOOK, holophoneOn, NEUROPORT_NAMES } from "./holophone.js";
 import { MODULE_ID } from "../config.js";
 
 /*
@@ -10,6 +11,10 @@ const names = setting =>
     .split(",")
     .map(s => s.trim().toLowerCase())
     .filter(Boolean);
+
+/** The item names that count as an implanted or a carried phone: the GM's, and a Holophone world's own. */
+const internalNamesNow = () => [...names("internalAgentNames"), ...(holophoneOn() ? NEUROPORT_NAMES : [])];
+const agentNamesNow = () => [...names("agentNames"), ...(holophoneOn() ? HANDHELD_NAMES : [])];
 
 /* -------------------------------------------- */
 /*  Phone settings                               */
@@ -145,6 +150,9 @@ export function phoneLook(settings, internal = false) {
   return { skin, theme, dockSide: !!SKINS[skin].dockSide && settings.dock === "side", hud: false, forced: false };
 }
 
+/** How a player's phone looks: in a Holophone world the one theme, whatever the phone's own settings say. */
+export const playerLook = (settings, internal = false) => (holophoneOn() ? HOLO_LOOK : phoneLook(settings, internal));
+
 /** How a new text shows up when its conversation isn't already open. */
 export const NOTIFY_STYLES = {
   toast: "Pop-up notification",
@@ -173,8 +181,8 @@ export function setPhoneSettings(owner, changes) {
 export function agentsOf(actor) {
   const found = { internal: false, agent: false };
   if (!actor) return found;
-  const internalNames = names("internalAgentNames");
-  const agentNames = names("agentNames");
+  const internalNames = internalNamesNow();
+  const agentNames = agentNamesNow();
   for (const item of actor.items) {
     const name = item.name.trim().toLowerCase();
     if (item.type === "cyberware" && internalNames.includes(name)) {
@@ -202,7 +210,7 @@ export function agentType(actor) {
 export function agentItem(actor) {
   const type = agentType(actor);
   if (!type) return null;
-  const list = names(type === "internal" ? "internalAgentNames" : "agentNames");
+  const list = type === "internal" ? internalNamesNow() : agentNamesNow();
   return actor.items.find(item => list.includes(item.name.trim().toLowerCase()) && (type === "internal"
     ? item.type === "cyberware" && (item.system.isInstalledInActor ?? item.system.isInstalled)
     : item.type !== "cyberware" && item.system.equipped !== "owned")) ?? null;

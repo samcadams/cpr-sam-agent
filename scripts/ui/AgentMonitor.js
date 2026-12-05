@@ -3,6 +3,7 @@ import { MODULE_ID, TEMPLATES } from "../config.js";
 import { agentsOf, agentType, isPlayerCharacter, isSilenced } from "../model/agent.js";
 import { agentName } from "../model/apps.js";
 import { noSignalSince } from "../model/features.js";
+import { phoneName } from "../model/holophone.js";
 import { store } from "../store.js";
 import { patchSetting } from "../util/settings.js";
 import { ago } from "../util/text.js";
@@ -124,7 +125,7 @@ export class AgentMonitor extends Application {
       id: actor.id,
       name: report?.actorName ?? actor.prototypeToken?.name ?? actor.name,
       img: actor.img,
-      agent: agentName(actor) ?? (agentType(actor) === "internal" ? "Internal Agent" : "Agent"),
+      agent: agentName(actor) ?? phoneName(agentType(actor)),
       internal: agentType(actor) === "internal",
       // A carried Agent's ringer (Internal Agents have no silent switch, see isSilenced).
       silent: agentType(actor) === "internal" ? null : isSilenced(actor),

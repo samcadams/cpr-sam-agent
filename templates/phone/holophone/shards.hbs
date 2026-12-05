@@ -1,0 +1,36 @@
+{{!-- One shard slot: the chip in it, or the chips that could go in (ui/phone/pages/holophone.js holoShardsData). --}}
+<div class="agent-info agent-holo-shards">
+  {{#if shards.none}}
+    <p class="agent-info-note">No Neuroport or chipware socket on your sheet.</p>
+  {{else if shards.data}}
+    <div class="agent-holo-chip"><img src="{{shards.data.img}}" alt=""><b>{{shards.data.name}}</b></div>
+    {{#if shards.data.virtu}}
+      <p class="agent-info-note">A virtu takes over your sight and hearing until you wake up. You won't notice what happens around you.</p>
+      <button type="button" class="agent-wide-btn agent-holo-start" data-action="shard-virtu" data-item-id="{{shards.data.id}}">Start {{#if shards.data.game}}{{shards.data.game}}{{else}}the virtu{{/if}}</button>
+    {{else}}
+      <article class="agent-holo-data">
+        <b>{{shards.data.title}}</b>
+        {{#each shards.data.paragraphs}}<p>{{this}}</p>{{/each}}
+        {{#if shards.data.pic}}<img src="{{shards.data.pic}}" alt="Picture from the shard">{{/if}}
+      </article>
+    {{/if}}
+    <div class="agent-btn-row">
+      {{#if shards.data.copy}}<button type="button" class="agent-wide-btn" data-action="shard-notes" data-item-id="{{shards.data.id}}">Copy to notes</button>{{/if}}
+      <button type="button" class="agent-wide-btn" data-action="shard-eject" data-item-id="{{shards.data.id}}">Eject (an Action)</button>
+    </div>
+  {{else if shards.chip}}
+    <div class="agent-holo-chip"><img src="{{shards.chip.img}}" alt=""><b>{{shards.chip.name}}</b></div>
+    <div class="agent-holo-chip-text" data-item-id="{{shards.chip.id}}"></div>
+    <div class="agent-btn-row">
+      <button type="button" class="agent-wide-btn" data-action="shard-sheet" data-item-id="{{shards.chip.id}}">Open on the sheet</button>
+      <button type="button" class="agent-wide-btn" data-action="shard-eject" data-item-id="{{shards.chip.id}}">Eject (an Action)</button>
+    </div>
+  {{else}}
+    <p class="agent-info-note">Chips and shards you're carrying. Slotting one takes an Action, and a chip you've never used before costs Humanity.</p>
+    {{#each shards.loose}}
+      <div class="agent-holo-chip"><img src="{{img}}" alt=""><span><b>{{name}}</b><small>{{about}}</small></span><button type="button" data-action="shard-insert" data-item-id="{{id}}">Slot</button></div>
+    {{else}}
+      <p class="agent-empty">No loose chips or shards on your sheet.</p>
+    {{/each}}
+  {{/if}}
+</div>

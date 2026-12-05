@@ -64,7 +64,7 @@
         <img class="agent-avatar" src="{{img}}" alt="" data-action="market-open" data-uuid="{{uuid}}">
         <div class="agent-app-item-main">
           <b>{{name}}</b>
-          <small>{{#if featured}}<i class="fas fa-star" title="Featured today"></i> {{/if}}{{#if off}}<span class="agent-market-off">−{{off}}%</span> {{/if}}{{typeLabel}}{{#if tier}} · <i>{{tier}}</i>{{/if}} · {{sourceLabel}}</small>
+          <small>{{#if featured}}<i class="fas fa-star" title="Featured today"></i> {{/if}}{{#if off}}<span class="agent-market-off">−{{off}}%</span> {{/if}}{{typeLabel}}{{#if tier}} · <i>{{tier}}</i>{{/if}} · {{sourceLabel}}{{#if how}} <span class="agent-market-how" title="{{how.title}}">{{how.label}}</span>{{/if}}</small>
         </div>
         {{#if ../gm}}
           {{#if blockLabel}}<span class="agent-market-block">{{blockLabel}}</span>{{else}}<span class="agent-market-price{{#unless price}} on-request{{/unless}}">{{#if wasLabel}}<s>{{wasLabel}}</s> {{/if}}{{priceLabel}}</span>{{/if}}

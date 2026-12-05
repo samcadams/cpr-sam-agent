@@ -186,23 +186,26 @@ export const methods = {
   /** How this phone looks and behaves: shown in Settings (players) and Control (GM). */
   lookData(ctx) {
     const s = ctx.settings;
+    const holo = ctx.look.skin === "holophone"; // (a player's Holophone, or the GM Phone in a Holophone world)
     const { hud, skin, forced } = ctx.look;
-    const info = SKINS[skin];
+    const info = SKINS[skin] ?? {}; // (a Holophone has one look, which isn't a skin)
     const fontScale = game.settings.get(MODULE_ID, "fontScale");
     const options = (table, current) => Object.entries(table).map(([value, label]) => ({ value, label, selected: value === current }));
     let palette = null;
-    if (hud) palette = dropdown("internalTheme", options(INTERNAL_THEMES, ctx.look.theme), { title: "HUD colours", cls: "agent-wide" });
+    if (hud && !holo) palette = dropdown("internalTheme", options(INTERNAL_THEMES, ctx.look.theme), { title: "HUD colours", cls: "agent-wide" });
     else if (info.palettes) palette = dropdown("theme", options(THEMES, ctx.look.theme), { title: "Colour palette", cls: "agent-wide" });
     return {
       hud,
+      holo,
+      subs: holo && s.holoSubs !== false,
       // A forced Internal Agent picks among the HUDs only.
-      skin: dropdown("skin", Object.entries(SKINS).filter(([, k]) => !forced || k.hud).map(([value, k]) => ({ value, label: k.name, selected: value === skin })), { title: "Skin", cls: "agent-wide" }),
-      blurb: forced ? `Your Internal Agent projects a HUD over your eyes. ${info.blurb}` : info.blurb,
+      skin: holo ? null : dropdown("skin", Object.entries(SKINS).filter(([, k]) => !forced || k.hud).map(([value, k]) => ({ value, label: k.name, selected: value === skin })), { title: "Skin", cls: "agent-wide" }),
+      blurb: holo ? null : forced ? `Your Internal Agent projects a HUD over your eyes. ${info.blurb}` : info.blurb,
       palette,
       canDockSide: !!info.dockSide,
       dockSide: ctx.look.dockSide,
-      freeInternal: ctx.internal && feature("freeInternal") ? { on: !!s.freeInternal } : null,
-      dock: this._dockChoices(ctx),
+      freeInternal: ctx.internal && !ctx.holo && feature("freeInternal") ? { on: !!s.freeInternal } : null,
+      dock: holo && ctx.perspective === "pc" ? null : this._dockChoices(ctx),
       homeNavigation: this.homeNavigation(ctx),
       hudOpacity: hud ? game.settings.get(MODULE_ID, "hudOpacity") : null,
       opacityLabel: "HUD opacity",

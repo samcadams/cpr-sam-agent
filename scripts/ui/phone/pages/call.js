@@ -1,6 +1,8 @@
+import { dropdown } from "./dropdown.js";
 import { pickMembers } from "../../dialogs/pickMembers.js";
 import { callLines, getService } from "../../../model/services.js";
 import { shownName } from "../../../model/contacts.js";
+import { holophoneOn } from "../../../model/holophone.js";
 import { personaColor, pictureOf } from "../../../model/threads.js";
 import { store } from "../../../store.js";
 import { formatDuration, initials } from "../../../util/text.js";
@@ -39,6 +41,19 @@ export const actions = {
     const role = store.myCalls().find(r => r.call.id === callId);
     for (const p of role?.ringing ?? []) store.request("call-answer", { callId, key: p.key });
   },
+  /** GM, in a Holophone world: a line of subtitles, as the NPC picked (or the only one it has on the call). */
+  "call-sub"({ callId }, event) {
+    const form = event.currentTarget.closest(".agent-gm-subs");
+    const text = form?.querySelector("[name=subText]");
+    const orig = form?.querySelector("[name=subOrig]");
+    const key = form?.querySelector("[name=subAs]")?.value;
+    if (!text?.value.trim() || !key) return;
+    store.request("call-sub", { callId, key, text: text.value, orig: orig?.value ?? "" });
+    delete this.subDrafts?.[callId];
+    text.value = "";
+    if (orig) orig.value = "";
+    text.focus();
+  },
   /** GM: end the call for everyone on it. */
   "call-close"({ callId }) {
     store.request("call-close", { callId });
@@ -54,6 +69,30 @@ export const actions = {
   "call-show"() {
     this.callHidden = false;
     this.render();
+  }
+};
+
+export const dropdowns = {
+  /** Which of its NPCs on the call the GM's subtitles are from: "<callId>|<key>". */
+  subAs(value) {
+    const [callId, key] = String(value).split("|");
+    (this.subAs ??= {})[callId] = key;
+    this.render();
+  }
+};
+
+export const inputs = {
+  /** The GM's subtitle boxes keep what's typed across redraws; Enter sends the line. */
+  "input[name=subText], input[name=subOrig]": {
+    input(event) {
+      const el = event.currentTarget;
+      ((this.subDrafts ??= {})[el.dataset.callId] ??= {})[el.name] = el.value;
+    },
+    keydown(event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      actions["call-sub"].call(this, { callId: event.currentTarget.dataset.callId }, event);
+    }
   }
 };
 
@@ -85,6 +124,8 @@ export const methods = {
       caller: { name: nameOf(caller), img: caller?.hidden ? caller.img : pictureOf(caller?.img, caller?.actorId), initials: initials(nameOf(caller)) },
       startedAt: call.startedAt,
       timer: call.startedAt ? formatDuration(Date.now() - call.startedAt) : "Calling…",
+      // A Holophone: the GM's subtitles, and whether they talk in their head (pages/holophone.js).
+      holo: this._ctx?.holo && role.kind !== "incoming" ? this._holoCall(role, nameOf) : null,
       participants: call.participants.map(p => ({
         name: `${nameOf(p)}${p.key === me.key ? " (you)" : hiddenTag(p)}`,
         img: p.hidden ? p.img : pictureOf(p.img, p.actorId),
@@ -141,6 +182,13 @@ export const methods = {
       ringing: ringing.length > 0,
       canAnswerAll: ringing.length > 1,
       addKey: joined[0]?.key ?? null,
+      // Holophones: the GM types what its NPCs say, and sees who is talking out loud.
+      subs: holophoneOn() && joined.length ? {
+        asKey: joined.find(p => p.key === this.subAs?.[call.id])?.key ?? joined[0].key,
+        picker: joined.length > 1 ? dropdown("subAs", joined.map(p => ({ value: `${call.id}|${p.key}`, label: p.name, selected: p.key === this.subAs?.[call.id] })), { title: "Subtitles as" }) : null,
+        draft: this.subDrafts?.[call.id] ?? {},
+        lines: (call.subs ?? []).slice(-4).map(l => ({ name: l.name, text: l.text, orig: l.orig }))
+      } : null,
       participants: call.participants.map(p => ({
         key: p.key,
         name: `${p.name}${p.hidden ? " (ID hidden)" : ""}`,
@@ -151,7 +199,8 @@ export const methods = {
         color: p.actorId ? null : personaColor(p.name),
         held: held.has(p.key),
         canAnswer: held.has(p.key) && p.state === "ringing",
-        canLeave: held.has(p.key) && p.state === "joined"
+        canLeave: held.has(p.key) && p.state === "joined",
+        voice: holophoneOn() && p.actorId && p.state === "joined" ? (p.aloud ? "Out loud" : "In their head") : null
       }))
     };
   },

@@ -12,6 +12,8 @@ import { MODULE_ID } from "../config.js";
  *   <folder>/map/config.json, pins.json, with the files they name (the Map's Night City, apps/map/host.js):
  *     map.dzi, map.roads.dzi, map.districts.json, map.graph.json, territories/*.webp, icons/*.svg. In the two
  *     JSON files a string starting with "./" is relative to map/ (resolveMapPaths).
+ *   <folder>/2077-map/: the same for Holophone worlds (world setting phoneType, "Ruleset"), the 2077 map with its own
+ *     pins; "./" relative to 2077-map/; fetched directly, not scanned.
  *
  * Players can't browse files, so the active GM looks in the folder (on ready, and when the setting changes)
  * and saves what's there in the hidden world setting "contentFiles" (paths relative to the folder); every
@@ -54,9 +56,12 @@ export function relativeFiles(folder, paths) {
   return paths.map(decode).filter(p => p.startsWith(prefix)).map(p => p.slice(prefix.length));
 }
 
-/** The drop-in's map/config.json or pins.json with every "./…" string made a path under `<folder>/map/`. */
-export function resolveMapPaths(data, folder) {
-  const base = `${trimSlashes(folder)}/map/`;
+/**
+ * A map's config.json or pins.json with every "./…" string made a path under `<folder>/<sub>/`: the drop-in's
+ * map/ by default, or `sub` "" for a map folder of its own (the 2077 map, mapFolder2077).
+ */
+export function resolveMapPaths(data, folder, sub = "map") {
+  const base = `${[trimSlashes(folder), trimSlashes(sub)].filter(Boolean).join("/")}/`;
   const walk = value => {
     if (typeof value === "string") return value.startsWith("./") ? base + value.slice(2) : value;
     if (Array.isArray(value)) return value.map(walk);
@@ -82,6 +87,9 @@ export function parseAchievements(text) {
 
 const folderSetting = () => game.settings.get(MODULE_ID, "contentFolder") ?? "";
 const filesSetting = () => game.settings.get(MODULE_ID, "contentFiles") ?? [];
+
+/** Holophone worlds' Night City: the content folder's 2077-map/ (config.json, pins.json); "" without a content folder. */
+export const mapFolder2077 = () => (trimSlashes(folderSetting()) ? `${trimSlashes(folderSetting())}/2077-map` : "");
 
 /** A drop-in file's path (for an img src), or null when the content folder doesn't have it. */
 export const contentArt = rel => artPath(folderSetting(), filesSetting(), rel);

@@ -17,10 +17,27 @@ import { registerSettingsMenus } from "./ui/settings/menus.js";
  */
 
 export function registerSettings() {
-  // First, so their place in Foundry's settings window stays where it was (the Calendar's switch is first).
-  registerAppSettings();
   const world = (key, data) => game.settings.register(MODULE_ID, key, { scope: "world", config: true, ...data });
   const client = (key, data) => game.settings.register(MODULE_ID, key, { scope: "client", config: true, ...data });
+  // The ruleset, at the top of Foundry's settings window: Agents and the 2045 map, or Holophones and the 2077 map
+  // (model/holophone.js holophoneOn; the Map's apps/map/host.js _mapDefaultFiles). The key is the old "Players' phones".
+  world("phoneType", {
+    name: "Ruleset",
+    hint: "Agents: Agent phones and the 2045 Night City map (the content folder's map/). Holophones: 2070s Holophones, with the Neuroport's biomonitor and shard slots, and the 2077 map (the content folder's 2077-map/). With Holophones the GM Phone takes their look and gets a Holophones page.",
+    type: String,
+    choices: { agent: "Agents", holophone: "Holophones" },
+    default: "agent",
+    requiresReload: true
+  });
+  world("holoDevices", {
+    config: false, // set on the GM Phone's Holophones page
+    name: "Personal Link devices",
+    hint: "Machines and computers the GM lets characters plug into with a Neuroport's Personal Link",
+    type: Object,
+    default: {}
+  });
+  // Next, so their place in Foundry's settings window stays where it was (the Calendar's switch is next).
+  registerAppSettings();
 
   // Every phone's default sounds (Configure Settings → Sounds; each phone can pick its own): a bundled
   // sound's id or a file path. See model/sounds.js.
