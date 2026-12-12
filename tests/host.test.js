@@ -54,7 +54,7 @@ test("every request type is handled by an existing method", () => {
   const features = [core, messages, groups, services, reactions, texts, quests, money, contactRequests, maintenance, calls, sounds];
   const methods = Object.assign({}, ...features.map(f => f.methods));
   const types = features.flatMap(f => Object.entries(f.requests ?? {}));
-  assert.equal(types.length, 40);
+  assert.equal(types.length, 41);
   for (const [type, handler] of types) {
     const name = typeof handler === "string" ? handler : handler.name;
     assert.equal(typeof methods[name], "function", `${type} → ${name}`);
@@ -837,4 +837,33 @@ test("the GM cancels a scheduled text; only the GM's sends can be scheduled", as
   store.request("unschedule-text", { id: entry.id });
   await settle();
   assert.equal(store.scheduled.size, 0);
+});
+
+test("the GM edits a scheduled text's words and time, then sends it now; players can't, mail isn't edited here", async () => {
+  store.request("schedule-text", { at: Date.now() + 60_000, unit: "real", request: { type: "send", actorId: "pcA", contact: "Rogue", text: "hi" } });
+  store.request("schedule-text", { at: Date.now() + 60_000, unit: "real", request: { type: "zpost-send", from: "a@zpost.nc", to: ["b@zpost.nc"], subject: "s", body: "b" } });
+  await settle();
+  const entry = [...store.scheduled.values()].find(s => s.request.type === "send");
+  const mail = [...store.scheduled.values()].find(s => s.request.type === "zpost-send");
+
+  from(alice, "edit-scheduled", { id: entry.id, text: "player's words", now: true });
+  await settle();
+  assert.equal(entry.request.text, "hi", "players can't edit");
+  assert.equal(store.threads.size, 0);
+
+  store.request("edit-scheduled", { id: entry.id, text: "  " });
+  store.request("edit-scheduled", { id: mail.id, text: "not mail" });
+  await settle();
+  assert.equal(entry.request.text, "hi", "no empty text");
+  assert.equal(mail.request.text, undefined, "mail is left alone");
+
+  store.request("edit-scheduled", { id: entry.id, text: " Change of plan. ", at: 7200, unit: "world" });
+  await settle();
+  assert.deepEqual([entry.request.text, entry.at, entry.unit], ["Change of plan.", 7200, "world"]);
+  assert.ok(receivedBy(alice).every(p => p.type !== "scheduled"), "players never get the schedule");
+
+  store.request("edit-scheduled", { id: entry.id, now: true });
+  await settle();
+  assert.deepEqual(onlyThread().messages.map(m => [m.from, m.text]), [["contact", "Change of plan."]]);
+  assert.ok(!store.scheduled.has(entry.id) && store.scheduled.has(mail.id), "only it left the queue");
 });

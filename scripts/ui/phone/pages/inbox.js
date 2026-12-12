@@ -1,4 +1,5 @@
 import { dropdown } from "./dropdown.js";
+import { queuedCount } from "./queue.js";
 import { latest } from "../messages.js";
 import { newThreadDialog } from "../../dialogs/forms.js";
 import { isPlayerCharacter } from "../../../model/agent.js";
@@ -309,6 +310,7 @@ export const methods = {
       data.inboxName = appearance().names.messages;
       data.canCompose = this.online && (this.inbox !== "all" || !!this.persona);
       data.canGroup = this.online;
+      data.scheduledCount = this._queuedCount = queuedCount();
     } else {
       data.inboxName = ctx.subject.name;
       data.canNewText = true;

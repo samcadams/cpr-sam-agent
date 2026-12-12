@@ -15,7 +15,8 @@ export const requests = {
   "edit-text": gm("_onEditText"),
   "delete-text": gm("_onDeleteText"),
   "schedule-text": gm("_onScheduleText"),
-  "unschedule-text": gm("_onUnscheduleText")
+  "unschedule-text": gm("_onUnscheduleText"),
+  "edit-scheduled": gm("_onEditScheduled")
 };
 
 /** The sends a GM can schedule: a direct text, a group text, a service's reply, a ZPost mail. */
@@ -73,6 +74,27 @@ export const methods = {
     if (!this.scheduled.delete(id)) return;
     this.save();
     this._pushScheduled();
+  },
+
+  /**
+   * GM: change a scheduled text before it goes out (the GM Phone's Scheduled page, ui/phone/pages/queue.js):
+   * its words (`text`; empty only when it carries a photo, location or job), its time (`at` + `unit`), or
+   * `now` to send it at once (it still waits while Communications are off). Mail is changed in ZPost, not here.
+   */
+  async _onEditScheduled(user, { id, text, at, unit, now }) {
+    const entry = this.scheduled.get(id);
+    if (!entry || NOT_COMMS.has(entry.request.type)) return;
+    const r = entry.request;
+    if (typeof text === "string") {
+      text = text.trim();
+      if (!text && !r.location && !r.image && !r.job) return;
+      r.text = text;
+    }
+    if (Number.isFinite(at) && ["world", "real"].includes(unit)) Object.assign(entry, { at, unit });
+    if (now) entry.at = 0; // due on either clock
+    this.save();
+    this._pushScheduled();
+    if (now) await this._sendScheduled();
   },
 
   /**

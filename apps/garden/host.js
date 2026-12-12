@@ -366,7 +366,7 @@ export const methods = {
     } else if (op === "edit" && i >= 0 && change) {
       // Every field: who, text, picture, outcome, when (in-game minutes from now, or from the pause), Reputation.
       const item = q[i];
-      const text = clean(change.text, item.draft?.kind === "reply" ? 300 : 500);
+      const text = clean(change.text, { reply: 300, msg: 1000 }[item.draft?.kind] ?? 500); // as approved (drafts-host.js)
       const image = cleanImage(change.image, user);
       if (!text && !image) return;
       if (change.accountId === "@random" || this.garden.accounts[change.accountId]) item.accountId = change.accountId;

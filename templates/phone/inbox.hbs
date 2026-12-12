@@ -11,6 +11,11 @@
   {{#if canGroup}}
     <a class="agent-icon-btn" data-action="new-group" title="New group"><i class="fas fa-users"></i></a>
   {{/if}}
+  {{#if gmConsole}}
+    <a class="agent-icon-btn agent-queue-btn" data-action="queue-open" title="Scheduled texts ({{scheduledCount}})" aria-label="Scheduled texts ({{scheduledCount}})">
+      <i class="fas fa-clock"></i>{{#if scheduledCount}}<b class="agent-queue-count">{{scheduledCount}}</b>{{/if}}
+    </a>
+  {{/if}}
   {{#if canCompose}}
     <a class="agent-icon-btn" data-action="new-thread" title="New conversation"><i class="fas fa-pen-to-square"></i></a>
   {{/if}}

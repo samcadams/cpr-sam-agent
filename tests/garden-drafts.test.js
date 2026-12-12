@@ -665,6 +665,11 @@ test("host: hook makes a Lead of a post or a reply; the GM's flags win, in Draft
   await gmSays("garden-queue", { op: "lead", id: queued("queued lead").id });
   await gmSays("garden-queue", { op: "lead", id: queued("a text").id });
   assert.ok(!queued("a text").lead);
+  // Edited (Zchat's Scheduled page), a private text keeps up to 1000 characters, as approved.
+  const long = `a text ${"x".repeat(700)}`;
+  const msgId = queued("a text").id;
+  await gmSays("garden-queue", { op: "edit", id: msgId, item: { text: long, image: null, tier: null, rep: null } });
+  assert.equal(store.garden.queue.find(q => q.id === msgId).text, long);
   await gmSays("garden-queue", { op: "now", id: queued("queued lead").id });
   assert.equal(post("queued lead").lead, true, "flagged when it goes out");
 

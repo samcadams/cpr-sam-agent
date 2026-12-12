@@ -31,6 +31,7 @@ export const PARTIALS = {
   "agent-incoming": template("phone/incoming"),
   "agent-quest": template("phone/quest"),
   "agent-quests": template("phone/quests"),
+  "agent-queue": template("phone/queue"),
   "agent-service": template("phone/service"),
   "agent-settings": template("phone/settings"),
   "agent-acting-as": template("phone/parts/acting-as"),

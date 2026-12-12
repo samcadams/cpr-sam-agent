@@ -248,6 +248,142 @@ test("the GM schedules a text: it waits on the GM Phone only, can be cancelled, 
   same(await gm.run(a => [...store.scheduled.values()].filter(s => s.request.text.startsWith(a.tag)).length, { tag }), 0, "nothing of ours is left scheduled");
 });
 
+test("the GM's Scheduled page in Zchat lists every scheduled text; add, edit, reschedule, delete, send now", async ({ gm, pl, pc, contact, tag }) => {
+  const [made, keep, drop] = [`${tag} queued`, `${tag} queued reworded`, `${tag} queued dropped`];
+  const r = await gm.run(async a => {
+    await go("messages");
+    const mine = () => [...store.scheduled.values()].filter(s => s.request.text?.startsWith(a.tag));
+    const pick = text => mine().find(s => s.request.text === text);
+    // Only a dialog that opened after `before` (another spec may have left one of the same title open).
+    const shown = () => [...document.querySelectorAll(".app.dialog, .application.dialog")];
+    const fresh = (title, before) => until(() => shown().find(d => !before.includes(d) && d.querySelector(".window-title")?.textContent.includes(title)), "the " + title + " dialog");
+    let before;
+    await tap('[data-action="queue-open"]');
+    await until(() => el(".agent-queue"), "the Scheduled page");
+
+    // + : To, From, Text, then the schedule dialog (a day ahead on the phones' clock).
+    before = shown();
+    await tap('[data-action="queue-new"]');
+    const d = await fresh("Schedule a text", before);
+    inDialog(d, 'select[name="actorId"]', a.pc.id);
+    inDialog(d, 'input[name="contact"]', a.contact);
+    inDialog(d, 'textarea[name="text"]', a.made);
+    before = shown();
+    await press(d, "Next");
+    const s = await fresh("Schedule text", before);
+    const day = s.querySelector('input[name="days"], input[name="day"]');
+    if (day) inDialog(s, `input[name="${day.name}"]`, String(Number(day.value) + 1));
+    else {
+      const date = s.querySelector('input[name="date"]');
+      const next = new Date(date.value); next.setDate(next.getDate() + 2);
+      inDialog(s, 'input[name="date"]', next.toISOString().slice(0, 10));
+    }
+    await press(s, "Schedule");
+    const entry = await until(() => pick(a.made), "the new scheduled text");
+    const row = () => el(`.agent-queue-row[data-id="${entry.id}"]`);
+    await until(row, "its row");
+    const listed = row().textContent.includes(a.made) && row().textContent.includes(a.contact);
+
+    // Edit its words.
+    before = shown();
+    await tap(`[data-action="queue-edit"][data-id="${entry.id}"]`);
+    const e = await fresh("Edit scheduled text", before);
+    inDialog(e, 'textarea[name="text"]', a.keep);
+    await press(e, "Save");
+    await until(() => store.scheduled.get(entry.id)?.request.text === a.keep, "the edit");
+
+    // Change its time: the dialog starts on now, so push it a day out again and check it moved.
+    const was = store.scheduled.get(entry.id).at;
+    before = shown();
+    await tap(`[data-action="queue-time"][data-id="${entry.id}"]`);
+    const t = await fresh("Change send time", before);
+    const tday = t.querySelector('input[name="days"], input[name="day"]');
+    if (tday) inDialog(t, `input[name="${tday.name}"]`, String(Number(tday.value) + 3));
+    else {
+      const date = t.querySelector('input[name="date"]');
+      const next = new Date(date.value); next.setDate(next.getDate() + 4);
+      inDialog(t, 'input[name="date"]', next.toISOString().slice(0, 10));
+    }
+    await press(t, "Schedule");
+    await until(() => store.scheduled.get(entry.id)?.at !== was, "the new time");
+
+    // One made in a conversation shows here too; delete it.
+    store.request("schedule-text", { at: Date.now() + 86_400_000, unit: "real", request: { type: "send", actorId: a.pc.id, contact: a.contact, text: a.drop } });
+    const other = await until(() => pick(a.drop), "the second scheduled text");
+    await until(() => el(`.agent-queue-row[data-id="${other.id}"]`), "its row");
+    before = shown();
+    await tap(`[data-action="queue-delete"][data-id="${other.id}"]`);
+    await press(await fresh("Delete scheduled text", before), "Yes");
+    await until(() => !store.scheduled.has(other.id) && !el(`.agent-queue-row[data-id="${other.id}"]`), "the delete");
+
+    // The count on the clock, then Send now.
+    await tap('[data-action="back"]');
+    const count = (await until(() => el('[data-action="queue-open"]'), "the clock")).textContent.trim();
+    await tap('[data-action="queue-open"]');
+    await tap(`[data-action="queue-now"][data-id="${entry.id}"]`);
+    await until(() => !store.scheduled.has(entry.id), "it to leave the queue");
+    return { listed, count: Number(count) === [...store.scheduled.values()].filter(x => x.request.type !== "zpost-send").length + 1 };
+  }, { pc, contact, tag, made, keep, drop });
+  check(r.listed, "the new text is listed with who it's from");
+  check(r.count, "the clock counts the scheduled texts");
+
+  const got = await pl.run(async a => {
+    const msgs = () => store.findThread(a.pc.id, a.contact)?.messages ?? [];
+    await until(() => msgs().some(m => m.text === a.keep), "the text sent now");
+    return { dropped: msgs().some(m => m.text === a.drop), queue: store.scheduled.size };
+  }, { pc, contact, keep, drop });
+  check(!got.dropped, "the deleted one never sends");
+  same(got.queue, 0, "the player's phone never has the queue");
+});
+
+test("an approved Garden batch's queued texts show on the GM's Scheduled page; edit, delete and send now go through the Garden queue", async ({ gm, pl, pc, contact, tag }) => {
+  const [first, reworded, drop] = [`${tag} garden text`, `${tag} garden text reworded`, `${tag} garden text dropped`];
+  const r = await gm.run(async a => {
+    const { gardenNow } = await import("/modules/" + MODULE + "/apps/garden/model.js");
+    // As Approve queues a batch's "msg:" line (drafts-host.js), a day out on the Garden clock.
+    const queue = text => {
+      const id = foundry.utils.randomID();
+      store._enqueuePost({ id, accountId: null, text, image: null, tier: null, wt: gardenNow() + 86400, draft: { batch: "live", key: id, kind: "msg", from: a.contact, to: [a.pc.id] } });
+      return id;
+    };
+    const keep = queue(a.first);
+    const gone = queue(a.drop);
+    store._pushGarden();
+    const item = id => store.garden.queue.find(q => q.id === id);
+    const shown = () => [...document.querySelectorAll(".app.dialog, .application.dialog")];
+    const fresh = (title, before) => until(() => shown().find(d => !before.includes(d) && d.querySelector(".window-title")?.textContent.includes(title)), "the " + title + " dialog");
+
+    await go("messages");
+    await tap('[data-action="queue-open"]');
+    const row = await until(() => el(`.agent-queue-row[data-id="${keep}"]`), "the Garden text's row");
+    const tagged = row.textContent.includes("GARDEN") && row.textContent.includes(a.first) && row.textContent.includes(a.contact);
+
+    let before = shown();
+    await tap(`[data-action="queue-edit"][data-id="${keep}"]`);
+    const e = await fresh("Edit scheduled text", before);
+    inDialog(e, 'textarea[name="text"]', a.reworded);
+    await press(e, "Save");
+    await until(() => item(keep)?.text === a.reworded, "the edit in the Garden queue");
+
+    before = shown();
+    await tap(`[data-action="queue-delete"][data-id="${gone}"]`);
+    await press(await fresh("Delete scheduled text", before), "Yes");
+    await until(() => !item(gone) && !el(`.agent-queue-row[data-id="${gone}"]`), "the delete");
+
+    await tap(`[data-action="queue-now"][data-id="${keep}"]`);
+    await until(() => !item(keep), "it to leave the Garden queue");
+    return { tagged };
+  }, { pc, contact, first, reworded, drop });
+  check(r.tagged, "the Garden text is listed, tagged GARDEN, with who it's from");
+
+  const got = await pl.run(async a => {
+    const msgs = () => store.findThread(a.pc.id, a.contact)?.messages ?? [];
+    await until(() => msgs().some(m => m.text === a.reworded), "the Garden text sent now");
+    return msgs().some(m => m.text === a.drop);
+  }, { pc, contact, reworded, drop });
+  check(!got, "the deleted Garden text never sends");
+});
+
 test("sharing texts posts a chat card with them", async ({ pl, pc, contact, tag }) => {
   const card = await pl.run(async a => {
     const t = store.findThread(a.pc.id, a.contact);

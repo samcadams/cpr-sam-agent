@@ -13,6 +13,7 @@ import { agentTimestamp } from "../../util/agentTime.js";
 import { formatDuration } from "../../util/text.js";
 import { directorTakesCalls } from "../director/state.js";
 import { appBar } from "./pages/home.js";
+import { queuedCount } from "./pages/queue.js";
 
 /** From this width the Messages app shows the conversation list beside the open conversation. */
 export const SPLIT_WIDTH = 600;
@@ -142,6 +143,11 @@ export class AgentPhone extends Application {
       if (this.app in APP_PAGES && !PHONE_HOOKS.keep.some(hook => hook.call(this, change, ctx))) return true;
       return PHONE_HOOKS.affected.some(hook => hook.call(this, change, ctx));
     }
+    // GM, in Messages: the Garden's queue holds approved batches' texts (the Scheduled page and the clock's count).
+    if (change.garden && this.app === "messages" && ctx.perspective === "gm") {
+      if (this.view?.kind === "queue") return true;
+      if (!this.view || this._wide) return queuedCount() !== this._queuedCount;
+    }
     const flags = Object.keys(change).filter(flag => APP_REFRESH.has(flag));
     if (flags.length) return flags.some(flag => APP_MANIFEST[this.app]?.refreshOn?.includes(flag));
     if (!change.threadId) return true;
@@ -153,6 +159,7 @@ export class AgentPhone extends Application {
     if (!v || this._wide) return true; // the inbox is on screen
     if (v.kind === "group" || v.kind === "group-info") return v.groupId === id;
     if (v.kind === "service") return store.findServiceThread(v.actorId, v.serviceId)?.id === id || !store.threads.has(id);
+    if (v.kind === "queue") return false; // the GM's scheduled texts redraw on `scheduled`, not on threads
     return v.threadId === id || this.resolveDirect()?.id === id || !store.threads.has(id);
   }
 
@@ -282,7 +289,7 @@ export class AgentPhone extends Application {
     if (p.contacts) return "contacts";
     if (p.quests || p.quest) return "quests";
     if (p.settings) return "settings";
-    if (p.inbox || p.direct || p.group || p.card || p.groupInfo || p.service) return "messages";
+    if (p.inbox || p.direct || p.group || p.card || p.groupInfo || p.service || p.queue) return "messages";
     return null;
   }
 
@@ -432,6 +439,7 @@ export class AgentPhone extends Application {
     else if (kind === "group") data.group = this.groupData(ctx);
     else if (kind === "group-info") data.info = this.groupInfoData(ctx);
     else if (kind === "service") data.service = this.serviceData(ctx);
+    else if (kind === "queue" && ctx.perspective === "gm") data.queue = this.queueData();
 
     // A wide window: the conversation list stays on the left (see SPLIT_WIDTH).
     this._wide = (this.position?.width ?? 0) >= SPLIT_WIDTH;
@@ -462,6 +470,7 @@ export class AgentPhone extends Application {
     else if (data.group) data.page.group = true;
     else if (data.info) data.page.groupInfo = true;
     else if (data.service) data.page.service = true;
+    else if (data.queue) data.page.queue = true;
     else {
       this.view = null;
       if (data.split) data.page.splitEmpty = true;

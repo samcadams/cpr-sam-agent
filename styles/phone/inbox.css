@@ -170,3 +170,107 @@
 .ctp-phone-app .agent-row-delete:hover {
   color: var(--agent-magenta);
 }
+
+/* GM Phone: the clock in the inbox bar opens the scheduled texts (pages/queue.js); its count on it. */
+.ctp-phone-app .agent-queue-btn {
+  position: relative;
+}
+
+.ctp-phone-app .agent-queue-count {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--agent-magenta);
+  color: #fff;
+  font-size: calc(8px * var(--agent-font-scale, 1));
+  line-height: 14px;
+  text-align: center;
+}
+
+.ctp-phone-app .agent-queue {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ctp-phone-app .agent-queue-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ctp-phone-app .agent-queue-row:hover {
+  background: rgba(var(--agent-cyan-rgb), 0.07);
+}
+
+.ctp-phone-app .agent-queue-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--agent-text);
+  cursor: pointer;
+}
+
+.ctp-phone-app .agent-queue-top {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ctp-phone-app .agent-queue-when {
+  color: var(--agent-cyan);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  white-space: nowrap;
+}
+
+.ctp-phone-app .agent-queue-who {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.ctp-phone-app .agent-queue-text {
+  color: var(--agent-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ctp-phone-app .agent-queue-extras {
+  color: var(--agent-yellow);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-queue-actions {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.ctp-phone-app .agent-queue-actions a {
+  color: var(--agent-muted);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+}
+
+.ctp-phone-app .agent-queue-actions a:hover {
+  color: var(--agent-cyan);
+}
+
+.ctp-phone-app .agent-queue-actions [data-action="queue-delete"]:hover {
+  color: var(--agent-magenta);
+}

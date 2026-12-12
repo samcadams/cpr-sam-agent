@@ -1,0 +1,39 @@
+{{!-- GM Phone: every scheduled text, soonest first (ui/phone/pages/queue.js queueData). --}}
+<div class="agent-thread-bar">
+  <a class="agent-icon-btn" data-action="back" title="Back"><i class="fas fa-chevron-left"></i></a>
+  <div class="agent-thread-title">
+    <div class="agent-thread-name">Scheduled texts</div>
+    <div class="agent-thread-sub">They send when the phones' clock reaches their time.</div>
+  </div>
+  {{#if queue.canNew}}
+    <a class="agent-icon-btn" data-action="queue-new" title="Schedule a text" aria-label="Schedule a text"><i class="fas fa-plus"></i></a>
+  {{/if}}
+</div>
+
+<ol class="agent-queue">
+  {{#each queue.list}}
+    <li class="agent-queue-row" data-id="{{id}}" data-source="{{source}}">
+      <a class="agent-queue-main" data-action="queue-go" data-id="{{id}}" data-source="{{source}}" title="Open the conversation">
+        <span class="agent-queue-top">
+          <span class="agent-queue-when"><i class="fas fa-clock" aria-hidden="true"></i> {{when}}</span>
+          {{#if garden}}<span class="agent-service-tag" title="From an approved Garden batch: it goes out with the Garden's queue">GARDEN</span>{{/if}}
+          {{#if paused}}<span class="agent-hidden-tag" title="The Garden's queue is paused: it waits until you resume it">paused</span>{{/if}}
+          {{#if group}}<span class="agent-service-tag">GROUP</span>{{/if}}
+          {{#if service}}<span class="agent-service-tag">SERVICE</span>{{/if}}
+          {{#if hidden}}<span class="agent-hidden-tag" title="Caller ID hidden from them"><i class="fas fa-user-secret"></i> hidden</span>{{/if}}
+        </span>
+        <span class="agent-queue-who">{{#if from}}{{from}} → {{/if}}{{to}}</span>
+        {{#if text}}<span class="agent-queue-text">{{text}}</span>{{/if}}
+        {{#if extras}}<span class="agent-queue-extras"><i class="fas fa-paperclip" aria-hidden="true"></i> {{extras}}</span>{{/if}}
+      </a>
+      <span class="agent-queue-actions">
+        <a data-action="queue-edit" data-id="{{id}}" data-source="{{source}}" title="Edit the text" aria-label="Edit the text"><i class="fas fa-pen"></i></a>
+        <a data-action="queue-time" data-id="{{id}}" data-source="{{source}}" title="Change the send time" aria-label="Change the send time"><i class="fas fa-calendar-days"></i></a>
+        <a data-action="queue-now" data-id="{{id}}" data-source="{{source}}" title="Send it now" aria-label="Send it now"><i class="fas fa-paper-plane"></i></a>
+        <a data-action="queue-delete" data-id="{{id}}" data-source="{{source}}" title="Delete it" aria-label="Delete it"><i class="fas fa-trash"></i></a>
+      </span>
+    </li>
+  {{else}}
+    <li class="agent-empty">Nothing scheduled. Tap + to schedule a text, or use Schedule this text in a conversation's + menu.</li>
+  {{/each}}
+</ol>

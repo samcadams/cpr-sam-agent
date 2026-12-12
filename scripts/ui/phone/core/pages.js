@@ -9,6 +9,7 @@ import * as threads from "./threads.js";
 import * as inbox from "../pages/inbox.js";
 import * as conversation from "../pages/conversation.js";
 import * as compose from "../pages/compose.js";
+import * as queue from "../pages/queue.js";
 import * as contacts from "../pages/contacts.js";
 import * as quests from "../pages/quests.js";
 import * as settings from "../pages/settings.js";
@@ -36,7 +37,7 @@ import { DROPDOWNS } from "../pages/dropdown.js";
  */
 
 const PAGES = {
-  bezel, dock, fields, lists, scroll, shade, skins, threads, dropdown, lock, blood, inbox, conversation, card, compose, contacts, quests, settings, call, control,
+  bezel, dock, fields, lists, scroll, shade, skins, threads, dropdown, lock, blood, inbox, conversation, card, compose, queue, contacts, quests, settings, call, control,
   home, holophone, holoGm, appSettings,
   ...appPages // each app's (apps/pages.js)
 };
