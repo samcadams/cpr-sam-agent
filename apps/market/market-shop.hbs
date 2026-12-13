@@ -12,38 +12,48 @@
 
   {{#if deal}}
     <section class="agent-market-deals" aria-label="Hot Deals" aria-roledescription="carousel">
-      <h3 class="agent-info-label"><i class="fas fa-fire"></i> Hot Deals <small>{{deal.at}} of {{deal.count}}</small></h3>
+      <h3 class="agent-gr-crumb">Hot Deal<small>{{deal.at}} of {{deal.count}} today</small></h3>
       <div class="agent-market-deal{{#if deal.inCart}} in-cart{{/if}}">
-        {{#if deal.many}}<a class="agent-icon-btn agent-market-deal-step" data-action="market-deal" data-step="-1" title="Previous deal"><i class="fas fa-chevron-left"></i></a>{{/if}}
         {{#with deal}}
           <img src="{{img}}" alt="" data-action="market-open" data-uuid="{{uuid}}">
           <div class="agent-market-deal-main">
             <b>{{name}}</b>
-            <small>{{typeLabel}}{{#if tier}} · {{tier}}{{/if}}</small>
-            <span><s>{{wasLabel}}</s> <b class="agent-market-price">{{priceLabel}}</b> <span class="agent-market-off">−{{off}}%</span></span>
+            <small>{{typeLabel}}{{#if tier}} · <i>{{tier}}</i>{{/if}}</small>
+            <span class="agent-market-deal-price"><s>{{wasLabel}}</s> <b class="agent-market-price">{{priceLabel}}</b> <span class="agent-market-off">−{{off}}%</span></span>
+            {{#unless ../gm}}<button type="button" class="agent-gr-add" data-action="market-add" data-uuid="{{uuid}}" title="Add {{name}} to the cart">{{#if inCart}}IN CART · {{inCart}}{{else}}ADD TO CART{{/if}}</button>{{/unless}}
           </div>
-          {{#unless ../gm}}<a class="agent-icon-btn agent-market-add" data-action="market-add" data-uuid="{{uuid}}" title="Add {{name}} to the cart">{{#if inCart}}<span class="agent-market-incart">{{inCart}}</span>{{else}}<i class="fas fa-cart-plus"></i>{{/if}}</a>{{/unless}}
         {{/with}}
-        {{#if deal.many}}<a class="agent-icon-btn agent-market-deal-step" data-action="market-deal" data-step="1" title="Next deal"><i class="fas fa-chevron-right"></i></a>{{/if}}
       </div>
       {{#if deal.many}}
         <div class="agent-market-dots">
+          <a class="agent-icon-btn agent-market-deal-step" data-action="market-deal" data-step="-1" title="Previous deal"><i class="fas fa-chevron-left"></i></a>
           {{#each deal.dots}}<a class="{{#if active}}active{{/if}}" data-action="market-deal" data-index="{{index}}" title="{{name}}" aria-current="{{#if active}}true{{else}}false{{/if}}"></a>{{/each}}
+          <a class="agent-icon-btn agent-market-deal-step" data-action="market-deal" data-step="1" title="Next deal"><i class="fas fa-chevron-right"></i></a>
         </div>
       {{/if}}
     </section>
   {{/if}}
 
+  {{#if tiles.length}}
+    <section aria-label="Categories">
+      <h3 class="agent-gr-crumb">Categories</h3>
+      <div class="agent-gr-cats">
+        {{#each tiles}}
+          <a class="agent-gr-cat{{#if dark}} dark{{/if}}{{#unless count}} empty{{/unless}}" style="--gr-cat: {{color}}" data-action="market-browse" data-type="{{type}}"><i class="fas {{icon}}" aria-hidden="true"></i><span>{{label}}<small>{{count}}</small></span></a>
+        {{/each}}
+      </div>
+    </section>
+  {{/if}}
+
   {{#if featured.length}}
     <section class="agent-market-featured" aria-label="Featured">
-      <h3 class="agent-info-label"><i class="fas fa-star"></i> Featured</h3>
+      <h3 class="agent-gr-crumb">Featured</h3>
       <div class="agent-market-tiles">
         {{#each featured}}
           <div class="agent-market-tile{{#if inCart}} in-cart{{/if}}">
             <img src="{{img}}" alt="" data-action="market-open" data-uuid="{{uuid}}">
             <b title="{{name}}">{{name}}</b>
-            <span class="agent-market-price{{#unless price}} on-request{{/unless}}">{{priceLabel}}</span>
-            {{#if tier}}<small class="agent-price-tier">{{tier}}</small>{{/if}}
+            <small><span class="agent-market-price{{#unless price}} on-request{{/unless}}">{{priceLabel}}</span>{{#if tier}} · {{tier}}{{/if}}</small>
             {{#unless ../gm}}<a class="agent-icon-btn agent-market-add" data-action="market-add" data-uuid="{{uuid}}" title="Add {{name}} to the cart">{{#if inCart}}<span class="agent-market-incart">{{inCart}}</span>{{else}}<i class="fas fa-cart-plus"></i>{{/if}}</a>{{/unless}}
           </div>
         {{/each}}
@@ -51,13 +61,12 @@
     </section>
   {{/if}}
 
+  <h3 class="agent-gr-crumb">{{listLabel}}<small>{{found}} item{{#unless (eq found 1)}}s{{/unless}}</small></h3>
   <div class="agent-market-tools">
-    <input type="search" name="marketSearch" value="{{search}}" placeholder="Search" aria-label="Search Great River" data-live autocomplete="off">
     {{> agent-dropdown typePick}}
     {{> agent-dropdown sortPick}}
     {{#if showPick}}{{> agent-dropdown showPick}}{{/if}}
   </div>
-  <small class="agent-market-found">{{found}} item{{#unless (eq found 1)}}s{{/unless}}</small>
   <ol class="agent-app-list agent-market-list">
     {{#each rows}}
       <li class="agent-app-item compact{{#if inCart}} in-cart{{/if}}{{#if disabled}} unavailable{{/if}}">

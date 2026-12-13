@@ -1,22 +1,23 @@
 {{!-- Great River, Ziggurat's drone-delivery store (apps/market/page.js). Players: Shop / Cart / Orders. The GM: Orders (the queue, drones in the air) / Shop / History / Setup. --}}
-{{> agent-app-bar market.bar}}
+{{#> agent-app-bar market.bar}}
+  <span class="agent-gr-logo" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M1 5 Q6 1 11 5 T21 5 T31 5 T39 5"/><path d="M1 11 Q6 7 11 11 T21 11 T31 11 T39 11"/></svg></span>
+  <span class="agent-gr-name" aria-hidden="true">GREAT RIVER<small>ZIGGURAT PILOT STORE</small></span>
+  {{#if @root.market.tab.shop}}
+    <label class="agent-gr-search"><input type="search" name="marketSearch" value="{{@root.market.search}}" placeholder="Search" aria-label="Search Great River" data-live autocomplete="off"><i class="fas fa-magnifying-glass" aria-hidden="true"></i></label>
+  {{/if}}
+{{/agent-app-bar}}
 <div class="agent-info agent-app agent-market{{#if market.gm}} agent-market-gm{{/if}}">
-  {{#with market.store}}
-    <div class="agent-gr-banner">
-      <span class="agent-gr-logo" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M1 5 Q6 1 11 5 T21 5 T31 5 T39 5"/><path d="M1 11 Q6 7 11 11 T21 11 T31 11 T39 11"/></svg></span>
-      <span class="agent-gr-name">GREAT RIVER<small>A Ziggurat pilot program</small></span>
-      <span class="agent-gr-terms">
-        {{#if drone}}<span><i class="fas fa-helicopter"></i> Drone drop-off ≤ {{eta}} min</span>{{else}}<span><i class="fas fa-bolt"></i> Instant delivery</span>{{/if}}
-        {{#if capped}}<span><i class="fas fa-tag"></i> Everyday goods to {{cap}}</span>{{else if fee}}<span><i class="fas fa-box"></i> Delivery {{fee}}</span>{{/if}}
-        {{#if direct}}<span title="Over {{cap}}, items come straight from the dealer at double the price, unless your role can source them."><i class="fas fa-industry"></i> Over {{cap}}: direct ×2</span>{{/if}}
-      </span>
-    </div>
-  {{/with}}
-  <div class="agent-tabs agent-market-tabs">
-    {{#each market.tabs}}
-      <a class="agent-tab{{#if active}} active{{/if}}" data-action="market-tab" data-tab="{{id}}">{{label}}{{#if count}} <span class="agent-tab-count">{{count}}</span>{{/if}}</a>
-    {{/each}}
-  </div>
+  {{#if market.tab.shop}}
+    {{#with market.store}}
+      <div class="agent-gr-chips">
+        {{#if drone}}<span class="agent-gr-chip">Drone drop-off ≤ {{eta}} min</span>{{else}}<span class="agent-gr-chip">Instant delivery</span>{{/if}}
+        {{#if capped}}<span class="agent-gr-chip teal">Everyday goods to {{cap}}</span>{{else if fee}}<span class="agent-gr-chip teal">Delivery {{fee}}</span>{{/if}}
+        {{#if direct}}<span class="agent-gr-chip teal" title="Over {{cap}}, items come straight from the dealer at double the price, unless your role can source them.">Over {{cap}}: direct ×2</span>{{/if}}
+        {{#if ../market.available}}<span class="agent-gr-chip light">{{../market.available}} to spend</span>{{/if}}
+      </div>
+    {{/with}}
+    {{#if market.committed}}<p class="agent-gr-held">{{market.committed}} held for orders waiting · balance {{market.balance}}</p>{{/if}}
+  {{/if}}
 
 {{#if market.gm}}
   {{#if market.tab.queue}}
@@ -26,7 +27,7 @@
       <p class="agent-empty">No orders waiting.</p>
     {{/each}}
     {{#if market.shipping.length}}
-      <h3 class="agent-info-label"><i class="fas fa-helicopter"></i> Drones in the air</h3>
+      <h3 class="agent-gr-crumb">Drones in the air<small>{{market.shipping.length}}</small></h3>
       {{#each market.shipping}}{{> agent-market-order this gm=true}}{{/each}}
     {{/if}}
   {{/if}}
@@ -99,42 +100,35 @@
   {{/if}}
 
 {{else}}
-  {{#if market.balance}}
-    <div class="agent-market-balance">
-      <span><i class="fas fa-burst"></i> {{market.balance}}</span>
-      {{#if market.committed}}<small>{{market.committed}} on orders waiting · {{market.available}} to spend</small>{{/if}}
-    </div>
-  {{/if}}
-
   {{#if market.tab.shop}}{{> agent-market-shop market}}{{/if}}
 
   {{#if market.tab.cart}}
     {{#if market.cart.length}}
-      <ol class="agent-app-list agent-market-list">
+      <h3 class="agent-gr-crumb">Cart<small>{{market.cart.length}} item{{#unless (eq market.cart.length 1)}}s{{/unless}}</small></h3>
+      <ol class="agent-app-list agent-market-list agent-gr-cart">
         {{#each market.cart}}
           <li class="agent-app-item compact">
             <img class="agent-avatar" src="{{img}}" alt="">
             <div class="agent-app-item-main"><b>{{name}}</b><small>{{#if wasLabel}}<s>{{wasLabel}}</s> {{/if}}{{priceLabel}}{{#if off}} <span class="agent-market-off">−{{off}}%</span>{{/if}}{{#if how}} <span class="agent-market-how" title="{{how.title}}">{{how.label}}</span>{{/if}}</small></div>
             <span class="agent-market-qty">
-              <a class="agent-icon-btn" data-action="market-qty" data-uuid="{{uuid}}" data-step="-1" title="One fewer"><i class="fas fa-minus"></i></a>
+              <a class="agent-icon-btn" data-action="market-qty" data-uuid="{{uuid}}" data-step="-1" title="One fewer {{name}}"><i class="fas fa-minus"></i></a>
               <input type="number" name="marketQty" data-uuid="{{uuid}}" value="{{qty}}" min="1" max="{{max}}" step="1" aria-label="How many {{name}}">
-              <a class="agent-icon-btn{{#if atMax}} disabled{{/if}}" data-action="market-qty" data-uuid="{{uuid}}" data-step="1" title="One more"><i class="fas fa-plus"></i></a>
+              <a class="agent-icon-btn{{#if atMax}} disabled{{/if}}" data-action="market-qty" data-uuid="{{uuid}}" data-step="1" title="One more {{name}}"><i class="fas fa-plus"></i></a>
             </span>
             <span class="agent-market-price">{{lineTotal}}</span>
-            <a class="agent-icon-btn" data-action="market-drop" data-uuid="{{uuid}}" title="Remove {{name}}"><i class="fas fa-xmark"></i></a>
+            <a class="agent-icon-btn agent-gr-drop" data-action="market-drop" data-uuid="{{uuid}}" title="Remove {{name}}"><i class="fas fa-xmark"></i></a>
           </li>
         {{/each}}
       </ol>
-      {{#if market.fee}}
-        <div class="agent-market-subtotal"><span>Items</span><span>{{market.items}}</span></div>
-        <div class="agent-market-subtotal"><span><i class="fas fa-helicopter"></i> Delivery</span><span>{{market.fee}}</span></div>
-      {{/if}}
+      <div class="agent-market-subtotal"><span>Items</span><span>{{market.items}}</span></div>
+      <div class="agent-market-subtotal"><span><i class="fas fa-helicopter"></i> {{#if market.store.drone}}Drone delivery{{else}}Delivery{{/if}}</span>{{#if market.fee}}<span>{{market.fee}}</span>{{else}}<span class="agent-gr-included">Included</span>{{/if}}</div>
       <div class="agent-market-total"><span>Total</span><b>{{market.total}}{{#if market.onRequest}} + price on request{{/if}}</b></div>
+      {{#if market.balance}}<p class="agent-gr-after">{{market.balance}} in your account{{#if market.committed}} · {{market.committed}} held{{/if}} · {{market.after}} after this order</p>{{/if}}
       {{#if market.problem}}<p class="agent-market-note warn"><i class="fas fa-triangle-exclamation"></i> {{market.problem}}</p>{{/if}}
-      <textarea name="marketCartNote" rows="2" placeholder="A note for the seller (optional)" aria-label="A note for the seller">{{market.note}}</textarea>
-      <div class="agent-btn-row">
-        <button type="button" class="agent-wide-btn" data-action="market-clear"><i class="fas fa-trash"></i> Empty</button>
-        <button type="button" class="agent-wide-btn agent-market-order-btn" data-action="market-order" {{#unless market.canOrder}}disabled{{/unless}}><i class="fas fa-paper-plane"></i> Order</button>
+      <label class="agent-gr-note">A note for the seller (optional)<textarea name="marketCartNote" rows="2">{{market.note}}</textarea></label>
+      <div class="agent-btn-row agent-gr-cart-btns">
+        <button type="button" class="agent-wide-btn agent-gr-empty" data-action="market-clear">Empty</button>
+        <button type="button" class="agent-wide-btn agent-market-order-btn" data-action="market-order" {{#unless market.canOrder}}disabled{{/unless}}>ORDER NOW!!!</button>
       </div>
       <p class="agent-info-note">You are only charged if your order is able to be fulfilled.{{#if market.store.drone}} A Transporter drone drops it off within {{market.store.eta}} minutes of approval. Great River delivers to parts of the city only.{{/if}}</p>
     {{else}}
@@ -154,3 +148,8 @@
 {{/if}}
   <p class="agent-gr-fine">What you get may not look or work exactly like the listing.</p>
 </div>
+<nav class="agent-gr-nav" aria-label="Great River">
+  {{#each market.tabs}}
+    <a class="{{#if active}}active{{/if}}" data-action="market-tab" data-tab="{{id}}" aria-label="{{label}}{{#if count}}, {{count}}{{/if}}"{{#if active}} aria-current="page"{{/if}}><i class="fas {{icon}}" aria-hidden="true"></i><span aria-hidden="true">{{label}}</span>{{#if count}}<b aria-hidden="true">{{count}}</b>{{/if}}</a>
+  {{/each}}
+</nav>

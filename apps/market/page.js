@@ -22,6 +22,17 @@ import { approveOrder, denyOrder } from "./commands.js";
 
 const TABS = { shop: "Shop", cart: "Cart", orders: "Orders" };
 const GM_TABS = { queue: "Orders", shop: "Shop", history: "History", setup: "Setup" };
+/** The bottom bar's icons, per tab (player and GM). */
+const TAB_ICONS = { shop: "fa-store", cart: "fa-cart-shopping", orders: "fa-helicopter", queue: "fa-inbox", history: "fa-clock-rotate-left", setup: "fa-sliders" };
+/** The Shop's category tiles (CBK's shapes): one item type each, in its own colour; `dark`: dark text. */
+const TILES = [
+  { type: "weapon", label: "Weapons", icon: "fa-gun", color: "#000000" },
+  { type: "ammo", label: "Ammo", icon: "fa-boxes-stacked", color: "#5f5f25" },
+  { type: "armor", label: "Armor", icon: "fa-shield-halved", color: "#5e54a3" },
+  { type: "gear", label: "General goods", icon: "fa-toolbox", color: "#1d6aa8" },
+  { type: "cyberware", label: "Cyberware", icon: "fa-microchip", color: "#f6a01a", dark: true },
+  { type: "clothing", label: "Fashion", icon: "fa-shirt", color: "#c8126a" }
+];
 /** The GM's Shop tab filter. */
 const SHOWS = { "": "Everything", blocked: "Hidden or unavailable", picks: "Today's picks" };
 const SORTS = { name: "Name", low: "Price: low to high", high: "Price: high to low", type: "Type" };
@@ -55,11 +66,35 @@ function droneView(order) {
   return { left, minutes: order.drone.minutes, ms, elapsed: Math.round(done * ms) };
 }
 
+/**
+ * A drone-delivered order as four steps (the player's Orders): ordered, approved and charged, in the air, dropped
+ * off. Each is done, now or still to come. Waiting orders show no time: the drone's clock starts at approval.
+ */
+function stepsView(order, droneMode) {
+  const { status } = order;
+  if (!(order.drone || (status === "pending" && droneMode))) return null;
+  if (!["pending", "shipping", "approved"].includes(status)) return null;
+  const at = { pending: 1, shipping: 2, approved: 4 }[status];
+  const state = i => (i < at ? "done" : i === at ? "now" : "todo");
+  return [
+    { label: `Ordered ${order.time ?? ""}`.trim(), state: state(0), icon: "fa-check" },
+    { label: status === "pending" ? "Waiting for approval" : `Approved, charged ${formatMoney(order.total)}`, state: state(1), icon: status === "pending" ? "fa-hourglass-half" : "fa-check" },
+    { label: "In the air", state: state(2), icon: status === "shipping" ? "fa-helicopter" : "fa-check" },
+    { label: "Dropped off, in your gear", state: state(3), icon: "fa-check" }
+  ];
+}
+
 /* ---------------- Click actions ---------------- */
 
 export const actions = {
   "market-tab"({ tab }) {
     this.marketTab = tab;
+    this.render();
+  },
+  /** Shop: a category tile lists its item type (the type dropdown shows it; "All types" goes back). */
+  "market-browse"({ type }) {
+    this.marketType = type;
+    this.marketLimit = PAGE;
     this.render();
   },
   "market-more"() {
@@ -339,6 +374,8 @@ export const methods = {
       blockedCount: gm ? loaded.entries.filter(e => e.disabled).length : 0,
       featured: browsing ? loaded.featured.filter(Boolean).map(e => itemView(e, cart)) : [],
       deal: browsing && deals.length ? { ...itemView(deals[at], cart), at: at + 1, count: deals.length, many: deals.length > 1, dots: deals.map((d, i) => ({ index: i, active: i === at, name: d.name })) } : null,
+      tiles: browsing ? TILES.map(t => ({ ...t, count: loaded.entries.filter(e => e.type === t.type).length })) : [],
+      listLabel: type ? typeLabel(type) : query.length ? "Results" : show ? SHOWS[show] : "Everything",
       found: rows.length,
       more: rows.length > limit,
       rows: rows.slice(0, limit).map(e => itemView(e, cart))
@@ -374,12 +411,13 @@ export const methods = {
     const wealth = hasWallet(actor) ? actor.system.wealth.value : null;
     const committed = committedOf(orders, ctx.actorId);
     const pendingCount = pendingOf(orders, ctx.actorId).length;
+    const openCount = pendingCount + mine.filter(o => o.status === "shipping").length;
     const problem = orderProblem({ lines: cartLines, config, wealth, committed, pending: pendingCount });
     const { items, fee, total } = orderTotal(cartLines, config);
 
     const data = {
       gm, bar, offline: !!ctx.noSignal, loading: !loaded, store: storeInfo(config),
-      tabs: Object.entries(TABS).map(([id, label]) => ({ id, label, active: id === tab, count: id === "cart" ? count : id === "orders" ? pendingCount : 0 })),
+      tabs: Object.entries(TABS).map(([id, label]) => ({ id, label, icon: TAB_ICONS[id], active: id === tab, count: id === "cart" ? count : id === "orders" ? openCount : 0 })),
       tab: { [tab]: true },
       balance: wealth === null ? null : formatMoney(wealth),
       committed: committed ? formatMoney(committed) : null,
@@ -393,13 +431,14 @@ export const methods = {
         items: formatMoney(items),
         fee: fee ? formatMoney(fee) : null,
         total: formatMoney(total),
+        after: wealth === null ? null : formatMoney(wealth - committed - total),
         onRequest: cartLines.some(l => l.price == null),
         problem: cartLines.length ? problem : null,
         canOrder: cartLines.length > 0 && !problem && !ctx.noSignal,
         note: this.marketNote ?? ""
       });
     }
-    if (tab === "orders") data.orders = mine.map(o => ({ ...o, statusLabel: STATUS[o.status], pending: o.status === "pending", totalLabel: formatMoney(o.total), feeLabel: o.fee ? formatMoney(o.fee) : null, lines: linesView(o.lines), drone: droneView(o) }));
+    if (tab === "orders") data.orders = mine.map(o => ({ ...o, statusLabel: STATUS[o.status], pending: o.status === "pending", totalLabel: formatMoney(o.total), feeLabel: o.fee ? formatMoney(o.fee) : null, lines: linesView(o.lines), drone: droneView(o), steps: stepsView(o, config.delivery === "drone") }));
     return data;
   },
 
@@ -418,7 +457,7 @@ export const methods = {
       };
     };
     const data = {
-      tabs: Object.entries(GM_TABS).map(([id, label]) => ({ id, label, active: id === tab, count: id === "queue" ? queue.length : 0 })),
+      tabs: Object.entries(GM_TABS).map(([id, label]) => ({ id, label, icon: TAB_ICONS[id], active: id === tab, count: id === "queue" ? queue.length : 0 })),
       tab: { [tab]: true },
       store: storeInfo(config)
     };

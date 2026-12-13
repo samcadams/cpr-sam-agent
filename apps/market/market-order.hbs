@@ -6,7 +6,29 @@
     <small>{{date}} {{time}}</small>
     <b class="agent-market-card-total">{{totalLabel}}</b>
   </header>
+  {{#if drone}}{{#unless gm}}
+    <div class="agent-gr-map" role="img" aria-label="Map: the drone is on its way from the Ziggurat depot to your drop point">
+      <svg viewBox="0 0 390 200" preserveAspectRatio="none" aria-hidden="true">
+        <path class="agent-gr-map-streets" d="M0 30H390M0 75H390M0 120H390M0 165H390M40 0V200M110 0V200M175 0V200M240 0V200M300 0V200M360 0V200"/>
+        <path class="agent-gr-map-river" d="M-20 150 C70 110 120 190 210 145 S330 80 410 110"/>
+        <path class="agent-gr-map-route" d="M58 168 L322 42"/>
+      </svg>
+      <span class="agent-gr-map-depot"><i class="fas fa-warehouse" aria-hidden="true"></i></span>
+      <span class="agent-gr-map-label depot">ZIGGURAT DEPOT</span>
+      <span class="agent-gr-map-pin"><i class="fas fa-location-dot" aria-hidden="true"></i></span>
+      <span class="agent-gr-map-label drop">YOUR DROP POINT</span>
+      <span class="agent-gr-map-drone" style="animation-duration: {{drone.ms}}ms; animation-delay: -{{drone.elapsed}}ms"><i class="fas fa-helicopter" aria-hidden="true"></i></span>
+    </div>
+    <div class="agent-gr-eta"><span><small>DROPPING OFF IN</small><b>~{{drone.left}} MIN</b></span><small>Transporter drone<br>{{drone.minutes}}-minute flight</small></div>
+    <div class="agent-gr-drone big"><span class="agent-gr-drone-track" role="progressbar" aria-label="Drone on its way"><span style="animation-duration: {{drone.ms}}ms; animation-delay: -{{drone.elapsed}}ms"></span></span></div>
+  {{/unless}}{{/if}}
   {{#if gm}}{{#if pending}}<small class="agent-market-funds{{#if short}} short{{/if}}">{{#if short}}<i class="fas fa-triangle-exclamation"></i> {{/if}}Balance {{balance}}{{#if userName}} · sent by {{userName}}{{/if}}</small>{{/if}}{{/if}}
+  {{#if steps}}
+    <ol class="agent-gr-steps">
+      {{#each steps}}<li class="{{state}}"><i aria-hidden="true">{{#unless (eq state "todo")}}<span class="fas {{icon}}"></span>{{/unless}}</i>{{label}}</li>{{/each}}
+    </ol>
+  {{/if}}
+  {{#if drone}}{{#unless gm}}<h4 class="agent-gr-crumb">On board<small>{{lines.length}} item{{#unless (eq lines.length 1)}}s{{/unless}}</small></h4>{{/unless}}{{/if}}
   <ol class="agent-market-lines">
     {{#each lines}}
       <li>
@@ -19,13 +41,13 @@
     {{/each}}
   </ol>
   {{#if feeLabel}}<p class="agent-market-feeline"><i class="fas fa-helicopter"></i> Delivery {{feeLabel}}</p>{{/if}}
-  {{#if drone}}
+  {{#if drone}}{{#if gm}}
     <div class="agent-gr-drone">
       <i class="fas fa-helicopter" aria-hidden="true"></i>
       <span class="agent-gr-drone-track" role="progressbar" aria-label="Drone on its way"><span style="animation-duration: {{drone.ms}}ms; animation-delay: -{{drone.elapsed}}ms"></span></span>
       <small>~{{drone.left}} min</small>
     </div>
-  {{/if}}
+  {{/if}}{{/if}}
   {{#if note}}<p class="agent-market-note"><i class="fas fa-comment"></i> {{note}}</p>{{/if}}
   {{#if gmNote}}<p class="agent-market-note"><i class="fas fa-store"></i> {{gmNote}}</p>{{/if}}
   {{#if pending}}

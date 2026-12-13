@@ -30,7 +30,7 @@ const order = (pl, name, note) => pl.run(async a => {
   const known = new Set(Object.keys(store.apps.orders ?? {}));
   await go("market");
   await tap('[data-action="market-tab"][data-tab="shop"]');
-  await until(() => el("input[name=marketSearch]"), "the catalogue", 15000);
+  await until(() => el(".agent-market-tools"), "the catalogue", 15000);
   await fill("input[name=marketSearch]", a.name);
   const add = await until(() => els('[data-action="market-add"]').find(b => b.closest("li")?.textContent.includes(a.name)), a.name + " in the list");
   add.click();
@@ -107,6 +107,8 @@ test("the GM's Setup: a price limit and an item type save from the phone", async
       await tap('[data-action="market-tab"][data-tab="setup"]');
       await fill('input[data-market-setting="maxPrice"]', "500");
       await until(() => game.settings.get(MODULE, "market").maxPrice === 500, "the highest price saved");
+      // A real tap on the chip takes the focus off the field (the phone holds redraws while you type in one).
+      el('input[data-market-setting="maxPrice"]')?.blur();
       await tap('[data-action="market-type"][data-type="drug"]');
       await until(() => !game.settings.get(MODULE, "market").types?.includes("drug"), "drugs off");
       const cfg = game.settings.get(MODULE, "market");
@@ -157,17 +159,17 @@ test("Featured and Hot Deals: the day's picks on the player's shop, the same on 
     const shown = await pl.run(async () => {
       await go("market");
       await tap('[data-action="market-tab"][data-tab="shop"]');
-      await until(() => el("input[name=marketSearch]"), "the shop", 15000);
+      await until(() => el(".agent-market-tools"), "the shop", 15000);
       await fill("input[name=marketSearch]", "");
       await until(() => el(".agent-market-deal"), "the Hot Deals carousel", 15000);
       const first = text(".agent-market-deal-main b");
-      await tap('.agent-market-deal [data-action="market-deal"][data-step="1"]');
+      await tap('.agent-market-deals [data-action="market-deal"][data-step="1"]');
       const second = text(".agent-market-deal-main b");
-      return { tiles: els(".agent-market-tile b").map(b => b.textContent).sort(), first, second, counter: text(".agent-market-deals .agent-info-label small") };
+      return { tiles: els(".agent-market-tile b").map(b => b.textContent).sort(), first, second, counter: text(".agent-market-deals .agent-gr-crumb small") };
     });
     same(JSON.stringify(shown.tiles), JSON.stringify(host.featured), "Featured tiles");
     const dealNames = host.deals.map(d => d[0]).sort();
-    check(shown.first !== shown.second && shown.counter === "2 of 2"
+    check(shown.first !== shown.second && shown.counter === "2 of 2 today"
       && JSON.stringify([shown.first, shown.second].sort()) === JSON.stringify(dealNames),
     `the carousel steps through the day's deals ${JSON.stringify(dealNames)}: ${JSON.stringify(shown)}`);
 
@@ -202,7 +204,7 @@ test("the GM's Shop: hide an item and make one unavailable; the player's shop fo
     await gm.run(async a => {
       await go("market");
       await tap('[data-action="market-tab"][data-tab="shop"]');
-      await until(() => el("input[name=marketSearch]"), "the GM's shop", 15000);
+      await until(() => el(".agent-market-tools"), "the GM's shop", 15000);
       const row = n => els(".agent-market-list li").find(li => li.querySelector("b")?.textContent === n);
       await until(() => row(a.hidden), a.hidden);
       row(a.hidden).querySelector('[data-how="hide"]').click();
@@ -216,7 +218,7 @@ test("the GM's Shop: hide an item and make one unavailable; the player's shop fo
       await go("market");
       await tap('[data-action="market-tab"][data-tab="shop"]');
       const row = n => els(".agent-market-list li").find(li => li.querySelector("b")?.textContent === n);
-      await until(() => el("input[name=marketSearch]"), "the shop", 15000);
+      await until(() => el(".agent-market-tools"), "the shop", 15000);
       await fill("input[name=marketSearch]", "");
       await until(() => row(a.off)?.classList.contains("unavailable"), "the unavailable item, greyed", 15000);
       return { hidden: !!row(a.hidden), offText: row(a.off).textContent.includes("Unavailable"), offAdd: !!row(a.off).querySelector('[data-action="market-add"]') };
@@ -240,7 +242,7 @@ test("typed quantity in the cart; Re-order fills the cart again at today's price
     const id = await pl.run(async a => {
       await go("market");
       await tap('[data-action="market-tab"][data-tab="shop"]');
-      await until(() => el("input[name=marketSearch]"), "the catalogue", 15000);
+      await until(() => el(".agent-market-tools"), "the catalogue", 15000);
       await fill("input[name=marketSearch]", a.name);
       (await until(() => els('[data-action="market-add"]').find(b => b.closest("li")?.textContent.includes(a.name)), a.name)).click();
       await tap('[data-action="market-tab"][data-tab="cart"]');
@@ -273,7 +275,7 @@ test("Great River: the delivery fee is charged, the drone flies, and Deliver now
     const id = await order(pl, `${prefix}Market Stim`, "drone it");
     const cart = await pl.run(async a => {
       await until(() => el(`[data-market-order="${a.id}"]`), "the order in Orders");
-      return text(`[data-market-order="${a.id}"]`) + " | " + text(".agent-gr-banner");
+      return text(`[data-market-order="${a.id}"]`) + " | " + text(".agent-app-bar.app-market");
     }, { id });
     check(/Delivery/.test(cart) && /GREAT RIVER/.test(cart), `the order shows its delivery fee under the Great River banner (${cart})`);
 

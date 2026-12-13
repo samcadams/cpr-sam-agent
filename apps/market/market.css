@@ -1,85 +1,668 @@
 /*
- * Great River (river blue; NC Market until 2026-10-21): the app's page (apps/market/page.js,
- * apps/market/market.hbs). Ziggurat's drone-delivery store from Black Chrome p. 156: a clean delivery-service
- * look, a two-wave logo, the drone's track on each order. Built from the phone's variables plus --gr-rgb, so
- * skins and palettes carry over; the Burner's one-colour LCD keeps its own colour.
+ * Great River (NC Market until 2026-10-21): the app's page (apps/market/page.js, apps/market/market.hbs).
+ * Ziggurat's drone-delivery store from Black Chrome p. 156, drawn as "Night River" (design B, T400): CBK's shapes
+ * (clipped corners, chips, crumbs, category tiles, a bottom bar) on a navy page. Its own look on every skin, the
+ * Burner's and the light skins too, for players and the GM alike (it isn't in app-pages.css's app theme lists);
+ * the phone's own controls inside (dropdowns, buttons, fields) take its colours through the phone's variables.
  */
 
-.ctp-phone-app .agent-market { --gr-rgb: 56, 189, 248; }
-.ctp-phone-app.skin-burner .agent-market { --gr-rgb: var(--agent-cyan-rgb); }
+/* -------------------------------------------- */
+/*  The palette                                 */
+/* -------------------------------------------- */
 
-/* The banner: logo, name, and the store's terms (drone time, price cap or delivery fee). */
-.ctp-phone-app .agent-gr-banner {
-  display: grid;
-  grid-template-columns: auto 1fr;
+.ctp-phone-app .agent-phone .agent-market.agent-info,
+.ctp-phone-app .agent-phone .agent-app-bar.app-market,
+.ctp-phone-app .agent-phone .agent-gr-nav {
+  --gr-bg: #06121f;
+  --gr-panel: #0c2236;
+  --gr-well: #122e48;
+  --gr-line: #16324c;
+  --gr-dim: #1d4766;
+  --gr-blue: #38bdf8;
+  --gr-teal: #2dd4bf;
+  --gr-text: #e8f6ff;
+  --gr-muted: #7fa3bd;
+  --gr-ink: #041424;
+  --gr-red: #ff6b81;
+  --gr-rgb: 56, 189, 248;
+  --gr-font: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --gr-clip: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+  /* The phone's own pieces inside take the same colours. */
+  --agent-bg: var(--gr-bg);
+  --agent-panel: var(--gr-panel);
+  --agent-cyan-rgb: var(--gr-rgb);
+  --agent-cyan: var(--gr-blue);
+  --agent-magenta-rgb: 255, 107, 129;
+  --agent-magenta: var(--gr-red);
+  --agent-yellow-rgb: 45, 212, 191;
+  --agent-yellow: var(--gr-teal);
+  --agent-text: var(--gr-text);
+  --agent-muted: var(--gr-muted);
+  --agent-good: #39ff88;
+  --agent-font: var(--gr-font);
+  color-scheme: dark;
+}
+
+.ctp-phone-app .agent-phone .agent-market.agent-info {
+  margin: 0;
+  padding: 0 10px 10px;
+  border: none;
+  border-radius: 0;
+  background: radial-gradient(ellipse 90% 220px at 50% 0%, rgba(45, 212, 191, 0.16), transparent 70%) no-repeat, var(--gr-bg);
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--gr-text);
+  font-family: var(--gr-font);
+  font-size: calc(14px * var(--agent-font-scale, 1));
+  text-shadow: none;
+}
+.ctp-phone-app .agent-market :is(b, strong, h3, h4, small, s, input, textarea, button) { font-family: inherit; }
+
+/* -------------------------------------------- */
+/*  The top bar: the phone's app bar, drawn as  */
+/*  Great River's: logo, name, the search       */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-phone .agent-app-bar.app-market {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 2px 8px;
-  margin: 0 0 6px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: linear-gradient(120deg, rgba(var(--gr-rgb), 0.28), rgba(var(--gr-rgb), 0.06) 70%), var(--agent-panel);
-  box-shadow: inset 0 0 0 1px rgba(var(--gr-rgb), 0.45);
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 8px 0 10px;
+  border: none;
+  border-radius: 0;
+  clip-path: none;
+  background: linear-gradient(90deg, var(--gr-blue), var(--gr-teal));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  color: var(--gr-ink);
+  font-family: var(--gr-font);
+  text-shadow: none;
+}
+/* The phone's title stays for screen readers (a11y.js makes it the heading); the logo stands in for it. */
+.ctp-phone-app .agent-phone .agent-app-bar.app-market .agent-inbox-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .ctp-phone-app .agent-gr-logo svg {
   display: block;
-  width: 34px;
-  height: 14px;
+  width: 30px;
+  height: 12px;
   fill: none;
-  stroke: rgb(var(--gr-rgb));
-  stroke-width: 2.4;
+  stroke: var(--gr-ink);
+  stroke-width: 2.8;
   stroke-linecap: round;
 }
 .ctp-phone-app .agent-gr-name {
   display: flex;
   flex-direction: column;
-  color: rgb(var(--gr-rgb));
-  font-weight: bold;
-  letter-spacing: 3px;
-  line-height: 1.1;
+  flex: none;
+  font-size: calc(17px * var(--agent-font-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 0.95;
 }
 .ctp-phone-app .agent-gr-name small {
-  color: var(--agent-muted);
-  font-weight: normal;
-  letter-spacing: 0.5px;
   font-size: calc(9px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
-.ctp-phone-app .agent-gr-terms {
-  grid-column: 1 / -1;
+.ctp-phone-app .agent-gr-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  color: var(--agent-muted);
-  font-size: calc(10px * var(--agent-font-scale, 1));
+  align-items: center;
+  margin-right: 14px;
 }
-.ctp-phone-app .agent-gr-terms i { color: rgb(var(--gr-rgb)); }
+.ctp-phone-app .agent-phone .agent-gr-search input {
+  width: 100%;
+  height: 26px;
+  padding: 0 24px 0 8px;
+  border: none;
+  border-radius: 0;
+  background: var(--gr-bg);
+  color: var(--gr-text);
+  font-family: var(--gr-font);
+  font-size: calc(14px * var(--agent-font-scale, 1));
+  box-shadow: none;
+}
+.ctp-phone-app .agent-gr-search input::placeholder { color: var(--gr-muted); }
+/* Skins that colour everything in a title bar (Dot's white) don't reach the logo, name or search button. */
+.ctp-phone-app .agent-phone .agent-app-bar.app-market :is(.agent-gr-logo, .agent-gr-name, .agent-gr-name small) { color: var(--gr-ink); text-shadow: none; }
+.ctp-phone-app .agent-phone .agent-app-bar.app-market .agent-gr-search i { color: var(--gr-blue); text-shadow: none; }
+.ctp-phone-app .agent-gr-search i {
+  position: absolute;
+  right: -14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--gr-bg);
+  color: var(--gr-blue);
+  font-size: 14px;
+  box-shadow: 0 0 0 2px var(--gr-ink);
+  pointer-events: none;
+}
+
+/* -------------------------------------------- */
+/*  The bottom bar: Shop / Cart / Orders        */
+/*  (the GM: Orders / Shop / History / Setup)   */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-gr-nav {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 50px;
+  background: var(--gr-panel);
+  box-shadow: inset 0 1px 0 rgba(var(--gr-rgb), 0.35);
+  font-family: var(--gr-font);
+}
+.ctp-phone-app .agent-gr-nav a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  height: 46px;
+  color: var(--gr-muted);
+  font-size: 17px;
+  cursor: pointer;
+}
+.ctp-phone-app .agent-gr-nav a span {
+  font-size: calc(10px * var(--agent-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ctp-phone-app .agent-gr-nav a:hover { color: var(--gr-text); }
+.ctp-phone-app .agent-gr-nav a.active { color: var(--gr-blue); }
+.ctp-phone-app .agent-gr-nav a b {
+  position: absolute;
+  top: 1px;
+  right: 8px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gr-teal);
+  color: var(--gr-ink);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* -------------------------------------------- */
+/*  Chips, crumbs, the fine print               */
+/* -------------------------------------------- */
+
+/* The store's terms: chips with a clipped corner (CBK's). */
+.ctp-phone-app .agent-gr-chips { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 8px; }
+.ctp-phone-app .agent-gr-chip {
+  padding: 2px 8px 2px 10px;
+  background: var(--gr-blue);
+  color: var(--gr-ink);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
+}
+.ctp-phone-app .agent-gr-chip.teal { background: var(--gr-teal); }
+.ctp-phone-app .agent-gr-chip.light { background: var(--gr-text); }
+.ctp-phone-app .agent-gr-held { margin: 4px 0 0; color: var(--gr-muted); font-size: calc(12px * var(--agent-font-scale, 1)); }
+
+/* Section headings: CBK's crumb, in caps over a blue rule, a small note on the right. The Setup's labels too. */
+.ctp-phone-app .agent-market :is(.agent-gr-crumb, .agent-info-label) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 12px 0 6px;
+  padding: 0 0 2px;
+  border: none;
+  border-bottom: 2px solid var(--gr-blue);
+  color: var(--gr-text);
+  font-size: calc(16px * var(--agent-font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ctp-phone-app .agent-market :is(.agent-gr-crumb, .agent-info-label) small {
+  color: var(--gr-muted);
+  font-size: calc(12px * var(--agent-font-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ctp-phone-app .agent-market .agent-market-card .agent-gr-crumb { margin: 8px 0 4px; font-size: calc(14px * var(--agent-font-scale, 1)); }
+.ctp-phone-app .agent-market .agent-info-note { color: var(--gr-muted); }
+.ctp-phone-app .agent-market .agent-empty { color: var(--gr-muted); }
 .ctp-phone-app .agent-gr-fine {
-  margin: 10px 0 2px;
-  color: var(--agent-muted);
-  font-size: calc(9px * var(--agent-font-scale, 1));
+  margin: 12px 0 2px;
+  color: var(--gr-muted);
+  font-size: calc(11px * var(--agent-font-scale, 1));
   font-style: italic;
   text-align: center;
 }
 
-/* A drone on its way: a little helicopter and its track (fills in real time; the host lands it). */
+/* The phone's buttons and fields inside: square, navy, blue edges. */
+.ctp-phone-app .agent-market button.agent-wide-btn {
+  border: 1px solid var(--gr-blue);
+  border-radius: 0;
+  clip-path: none;
+  background: transparent;
+  color: var(--gr-blue);
+  font-family: var(--gr-font);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ctp-phone-app .agent-market button.agent-wide-btn:hover:not([disabled]) { background: rgba(var(--gr-rgb), 0.12); }
+.ctp-phone-app .agent-market :is(input[type=number], input[type=text], textarea) {
+  border: 1px solid var(--gr-dim);
+  border-radius: 0;
+  background: var(--gr-panel);
+  color: var(--gr-text);
+  font-family: var(--gr-font);
+}
+
+/* -------------------------------------------- */
+/*  The Shop                                    */
+/* -------------------------------------------- */
+
+/* Prices, deals and tags. */
+.ctp-phone-app .agent-market s { color: var(--gr-muted); font-weight: normal; }
+.ctp-phone-app .agent-market-price {
+  flex: none;
+  color: var(--gr-text);
+  font-weight: bold;
+  white-space: nowrap;
+}
+.ctp-phone-app .agent-market-price.on-request { color: var(--gr-muted); font-weight: normal; font-style: italic; }
+.ctp-phone-app .agent-market-off { color: var(--gr-teal); font-weight: bold; font-style: normal; white-space: nowrap; }
+/* The 2070s: how an over-limit item is bought (sourced through a role, or direct at ×2). */
+.ctp-phone-app .agent-market-how {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  color: var(--gr-teal);
+  font-style: normal;
+  font-size: calc(10px * var(--agent-font-scale, 1));
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ctp-phone-app .agent-market-incart {
+  display: inline-block;
+  min-width: 1.5em;
+  border-radius: 8px;
+  background: var(--gr-teal);
+  color: var(--gr-ink);
+  font-weight: bold;
+  text-align: center;
+}
+
+/* Hot Deal: one card (photo, name, tier, struck price, the discount, ADD TO CART), then its dots. */
+.ctp-phone-app .agent-market-deal {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  background: var(--gr-panel);
+  box-shadow: inset 0 0 0 1px rgba(var(--gr-rgb), 0.45);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+}
+.ctp-phone-app .agent-market-deal.in-cart { box-shadow: inset 0 0 0 1px var(--gr-teal); }
+.ctp-phone-app .agent-market-deal img {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  padding: 6px;
+  border: none;
+  background: var(--gr-well);
+  object-fit: contain;
+  cursor: pointer;
+}
+.ctp-phone-app .agent-market-deal-main { display: flex; flex-direction: column; flex: 1; gap: 1px; min-width: 0; }
+.ctp-phone-app .agent-market-deal-main > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(18px * var(--agent-font-scale, 1));
+  line-height: 1.05;
+}
+.ctp-phone-app .agent-market-deal-main > small { color: var(--gr-muted); }
+.ctp-phone-app .agent-market-deal-price { font-size: calc(16px * var(--agent-font-scale, 1)); }
+.ctp-phone-app .agent-market-deal-price s { font-size: calc(13px * var(--agent-font-scale, 1)); }
+.ctp-phone-app button.agent-gr-add {
+  align-self: flex-start;
+  width: auto;
+  min-height: 36px;
+  margin: 4px 0 0;
+  padding: 0 14px;
+  border: none;
+  border-radius: 0;
+  background: var(--gr-blue);
+  color: var(--gr-ink);
+  font-family: var(--gr-font);
+  font-size: calc(14px * var(--agent-font-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  clip-path: var(--gr-clip);
+  cursor: pointer;
+}
+.ctp-phone-app button.agent-gr-add:hover { filter: brightness(1.1); }
+.ctp-phone-app .agent-market-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; }
+.ctp-phone-app .agent-market-dots > a:not(.agent-icon-btn) {
+  width: 8px;
+  height: 4px;
+  background: var(--gr-dim);
+  cursor: pointer;
+}
+.ctp-phone-app .agent-market-dots > a.active { width: 18px; background: var(--gr-blue); }
+.ctp-phone-app .agent-market-dots .agent-market-deal-step { color: var(--gr-muted); }
+
+/* Categories: two columns of colour blocks with a clipped corner, the icon left, name and count right (CBK's tiles). */
+.ctp-phone-app .agent-gr-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ctp-phone-app .agent-gr-cat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 8px;
+  background: var(--gr-cat);
+  color: #fff;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+  cursor: pointer;
+}
+.ctp-phone-app .agent-gr-cat[style*="#000000"] { box-shadow: inset 0 0 0 1px #3a4652; }
+.ctp-phone-app .agent-gr-cat.dark { color: #161616; }
+.ctp-phone-app .agent-gr-cat > i { flex: none; width: 28px; font-size: 24px; text-align: center; }
+.ctp-phone-app .agent-gr-cat span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: calc(15px * var(--agent-font-scale, 1));
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: right;
+}
+.ctp-phone-app .agent-gr-cat small { font-size: calc(12px * var(--agent-font-scale, 1)); font-weight: 500; }
+.ctp-phone-app .agent-gr-cat:hover { filter: brightness(1.12); }
+.ctp-phone-app .agent-gr-cat.empty { opacity: 0.45; }
+
+/* Featured: three columns of dark tiles (two when there are four). */
+.ctp-phone-app .agent-market-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
+.ctp-phone-app .agent-market-tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ctp-phone-app .agent-market-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--gr-panel);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+}
+.ctp-phone-app .agent-market-tile.in-cart { box-shadow: inset 0 0 0 1px var(--gr-teal); }
+.ctp-phone-app .agent-market-tile img {
+  width: 100%;
+  height: 52px;
+  padding: 4px;
+  border: none;
+  background: var(--gr-well);
+  object-fit: contain;
+  cursor: pointer;
+}
+.ctp-phone-app .agent-market-tile b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--agent-font-scale, 1)); }
+.ctp-phone-app .agent-market-tile small { overflow: hidden; color: var(--gr-muted); text-overflow: ellipsis; white-space: nowrap; }
+.ctp-phone-app .agent-market-tile small .agent-market-price { color: var(--gr-muted); font-weight: normal; }
+.ctp-phone-app .agent-market-tile .agent-market-add { position: absolute; top: 2px; right: 2px; }
+
+/* The list: type, sort (the GM: show), then rows. */
+.ctp-phone-app .agent-market-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
+.ctp-phone-app .agent-market-tools .agent-dropdown { flex: 1 1 0; min-width: 0; }
+.ctp-phone-app .agent-market-tools .agent-dropdown.agent-wide { flex: 1 1 100%; }
+.ctp-phone-app .agent-market-list { margin: 0; padding: 0; }
+.ctp-phone-app .agent-market .agent-market-list > li.agent-app-item {
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 0;
+  border: none;
+  border-bottom: 1px solid var(--gr-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ctp-phone-app .agent-market-list .agent-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 3px;
+  border: none;
+  border-radius: 0;
+  clip-path: none;
+  background: var(--gr-well);
+  object-fit: contain;
+  cursor: pointer;
+}
+.ctp-phone-app .agent-market-list .agent-app-item-main { min-width: 0; }
+.ctp-phone-app .agent-market-list .agent-app-item-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--agent-font-scale, 1)); }
+.ctp-phone-app .agent-market-list .agent-app-item-main small { color: var(--gr-muted); }
+.ctp-phone-app .agent-market .agent-market-list > li.in-cart { box-shadow: inset 3px 0 0 var(--gr-teal); padding-left: 6px; }
+/* Unavailable items (the GM's call), and the GM Shop's Hide / Unavailable buttons. */
+.ctp-phone-app .agent-market-list .unavailable { opacity: 0.55; }
+.ctp-phone-app .agent-market-block { flex: none; color: var(--gr-muted); font-style: italic; }
+.ctp-phone-app .agent-market-gm .agent-market-list .agent-icon-btn.active { color: var(--gr-red); }
+
+/* -------------------------------------------- */
+/*  The Cart                                    */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-market-qty { display: flex; align-items: center; flex: none; }
+.ctp-phone-app .agent-market-qty .agent-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 44px;
+  margin: 0;
+  border-radius: 0;
+  background: var(--gr-panel);
+  color: var(--gr-blue);
+}
+.ctp-phone-app .agent-market-qty .disabled { opacity: 0.35; pointer-events: none; }
+.ctp-phone-app .agent-market .agent-market-qty input[name=marketQty] {
+  width: 2.4em;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: var(--gr-bg);
+  font-size: calc(15px * var(--agent-font-scale, 1));
+  text-align: center;
+  -moz-appearance: textfield;
+}
+.ctp-phone-app .agent-market-qty input[name=marketQty]::-webkit-inner-spin-button { -webkit-appearance: none; }
+.ctp-phone-app .agent-gr-cart .agent-market-price { min-width: 3em; text-align: right; }
+.ctp-phone-app .agent-gr-cart .agent-gr-drop { flex: none; color: var(--gr-muted); }
+
+.ctp-phone-app .agent-market-subtotal {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  color: var(--gr-muted);
+}
+.ctp-phone-app .agent-market-subtotal:first-of-type { margin-top: 8px; }
+.ctp-phone-app .agent-market-subtotal i { margin-right: 4px; }
+.ctp-phone-app .agent-gr-included { color: var(--gr-teal); }
+.ctp-phone-app .agent-market-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 2px solid var(--gr-blue);
+  font-size: calc(16px * var(--agent-font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ctp-phone-app .agent-market-total b { font-size: calc(24px * var(--agent-font-scale, 1)); letter-spacing: 0; }
+.ctp-phone-app .agent-gr-after { margin: 2px 0 0; color: var(--gr-muted); font-size: calc(12px * var(--agent-font-scale, 1)); }
+.ctp-phone-app .agent-gr-note { display: flex; flex-direction: column; gap: 3px; margin: 10px 0 0; color: var(--gr-muted); font-size: calc(12px * var(--agent-font-scale, 1)); }
+.ctp-phone-app .agent-market textarea[name=marketCartNote],
+.ctp-phone-app .agent-market input[name=marketNote] { width: 100%; margin: 4px 0; padding: 6px; resize: none; }
+.ctp-phone-app .agent-gr-cart-btns { gap: 6px; margin-top: 10px; }
+.ctp-phone-app .agent-market .agent-gr-cart-btns button { width: auto; margin: 0; }
+.ctp-phone-app .agent-market button.agent-wide-btn.agent-gr-empty { flex: none; min-height: 44px; padding: 0 14px; }
+.ctp-phone-app .agent-market .agent-gr-cart-btns button.agent-market-order-btn {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  background: var(--gr-teal);
+  color: var(--gr-ink);
+  font-size: calc(17px * var(--agent-font-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+}
+.ctp-phone-app .agent-market .agent-gr-cart-btns button.agent-market-order-btn[disabled] { background: var(--gr-dim); color: var(--gr-muted); }
+/* The GM's Approve: the same teal. */
+.ctp-phone-app .agent-market .agent-market-card button.agent-market-order-btn:not([disabled]) { border-color: var(--gr-teal); background: var(--gr-teal); color: var(--gr-ink); }
+.ctp-phone-app .agent-market-note { margin: 4px 0; color: var(--gr-muted); font-style: italic; }
+.ctp-phone-app .agent-market-note.warn { color: var(--gr-red); font-style: normal; }
+
+/* -------------------------------------------- */
+/*  Orders: the player's list and the GM's queue */
+/* -------------------------------------------- */
+
+.ctp-phone-app .agent-market-card {
+  position: relative;
+  margin: 8px 0;
+  padding: 8px;
+  background: var(--gr-panel);
+  box-shadow: inset 3px 0 0 var(--gr-muted);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+}
+.ctp-phone-app .agent-market-card.pending { box-shadow: inset 3px 0 0 var(--gr-blue); }
+.ctp-phone-app .agent-market-card.shipping { box-shadow: inset 3px 0 0 var(--gr-teal); }
+.ctp-phone-app .agent-market-card.approved { box-shadow: inset 3px 0 0 var(--agent-good); }
+.ctp-phone-app .agent-market-card.denied { box-shadow: inset 3px 0 0 var(--gr-red); }
+.ctp-phone-app .agent-market-card.cancelled { opacity: 0.6; }
+.ctp-phone-app .agent-market-card header { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctp-phone-app .agent-market-card header small { color: var(--gr-muted); }
+.ctp-phone-app .agent-market-card-total { margin-left: auto; }
+.ctp-phone-app .agent-market-status {
+  padding: 0 6px 0 8px;
+  background: var(--gr-muted);
+  color: var(--gr-ink);
+  font-size: calc(11px * var(--agent-font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  clip-path: polygon(5px 0, 100% 0, 100% 100%, 0 100%, 0 5px);
+}
+.ctp-phone-app .agent-market-status.pending { background: var(--gr-blue); }
+.ctp-phone-app .agent-market-status.shipping { background: var(--gr-teal); }
+.ctp-phone-app .agent-market-status.approved { background: var(--agent-good); }
+.ctp-phone-app .agent-market-status.denied { background: var(--gr-red); }
+.ctp-phone-app .agent-market-funds { display: block; color: var(--gr-muted); }
+.ctp-phone-app .agent-market-funds.short { color: var(--gr-red); }
+.ctp-phone-app .agent-market-lines { margin: 4px 0; padding: 0; list-style: none; }
+.ctp-phone-app .agent-market-lines li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 1px 0; }
+.ctp-phone-app .agent-market-lines li a { cursor: pointer; }
+.ctp-phone-app .agent-market-lines li > span { color: var(--gr-muted); white-space: nowrap; }
+.ctp-phone-app .agent-market-lines input[name=marketPrice] { width: 72px; flex: none; text-align: right; }
+.ctp-phone-app .agent-market-lines input.unpriced { box-shadow: 0 0 0 1px var(--gr-blue); }
+.ctp-phone-app .agent-market-feeline { margin: 2px 0; color: var(--gr-muted); }
+.ctp-phone-app .agent-market-remove { position: absolute; right: 6px; bottom: 6px; }
+
+/* A drone in the air, on the player's card: the map (decoration: no real map data), the time left, the bar. */
+.ctp-phone-app .agent-gr-map {
+  position: relative;
+  height: 150px;
+  margin: 8px -8px 0;
+  overflow: hidden;
+  background: #081a2c;
+  font-size: calc(10px * var(--agent-font-scale, 1));
+  font-weight: 600;
+}
+.ctp-phone-app .agent-gr-map svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.ctp-phone-app .agent-gr-map svg path { vector-effect: non-scaling-stroke; }
+.ctp-phone-app .agent-gr-map-streets { stroke: #10283f; stroke-width: 5; }
+.ctp-phone-app .agent-gr-map-river { stroke: #0e3a5c; stroke-width: 26; }
+.ctp-phone-app .agent-gr-map-route { stroke: var(--gr-teal); stroke-width: 2; stroke-dasharray: 6 6; opacity: 0.6; }
+.ctp-phone-app .agent-gr-map > span { position: absolute; transform: translate(-50%, -50%); }
+.ctp-phone-app .agent-gr-map-depot {
+  left: 15%;
+  top: 84%;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--gr-text);
+  color: var(--gr-ink);
+  font-size: 14px;
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
+}
+.ctp-phone-app .agent-gr-map-pin { left: 82.5%; top: 18%; color: var(--gr-blue); font-size: 24px; }
+.ctp-phone-app .agent-gr-map > .agent-gr-map-label { color: #9dbad0; transform: none; white-space: nowrap; }
+.ctp-phone-app .agent-gr-map-label.depot { left: calc(15% + 20px); top: auto; bottom: 8px; }
+.ctp-phone-app .agent-gr-map-label.drop { right: 8px; top: 6px; }
+.ctp-phone-app .agent-gr-map-drone {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--gr-teal);
+  color: var(--gr-ink);
+  font-size: 17px;
+  box-shadow: 0 0 0 6px rgba(45, 212, 191, 0.18), 0 0 18px rgba(45, 212, 191, 0.6);
+  animation: ctp-gr-route linear forwards;
+}
+/* Along the route (the svg's line from the depot to the drop point), in step with the bar. */
+@keyframes ctp-gr-route {
+  from { left: 15%; top: 84%; }
+  to { left: 82.5%; top: 21%; }
+}
+.ctp-phone-app .agent-gr-map-drone > i { animation: ctp-gr-hover 1.2s ease-in-out infinite alternate; }
+.ctp-phone-app .agent-gr-eta { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.ctp-phone-app .agent-gr-eta > span { display: flex; flex-direction: column; }
+.ctp-phone-app .agent-gr-eta small { color: var(--gr-muted); letter-spacing: 0.06em; }
+.ctp-phone-app .agent-gr-eta > small { text-align: right; letter-spacing: 0; }
+.ctp-phone-app .agent-gr-eta b { color: var(--gr-teal); font-size: calc(40px * var(--agent-font-scale, 1)); font-weight: 800; line-height: 0.9; }
+
+/* The drone's track (fills in real time; the host lands it). The GM's: a little helicopter, the bar, the time left. */
 .ctp-phone-app .agent-gr-drone {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 4px 0;
-  color: rgb(var(--gr-rgb));
+  color: var(--gr-teal);
 }
-.ctp-phone-app .agent-gr-drone small { color: var(--agent-muted); white-space: nowrap; }
+.ctp-phone-app .agent-gr-drone small { color: var(--gr-muted); white-space: nowrap; }
 .ctp-phone-app .agent-gr-drone-track {
   flex: 1;
   height: 5px;
   overflow: hidden;
-  border-radius: 3px;
-  background: rgba(var(--gr-rgb), 0.15);
+  background: #12304a;
 }
+.ctp-phone-app .agent-gr-drone.big { margin: 8px 0 0; }
+.ctp-phone-app .agent-gr-drone.big .agent-gr-drone-track { height: 6px; }
 .ctp-phone-app .agent-gr-drone-track span {
   display: block;
   height: 100%;
-  background: rgb(var(--gr-rgb));
+  background: linear-gradient(90deg, var(--gr-blue), var(--gr-teal));
   animation: ctp-gr-fly linear forwards;
 }
 @keyframes ctp-gr-fly {
@@ -90,197 +673,43 @@
 @keyframes ctp-gr-hover {
   to { transform: translateY(-2px); }
 }
+/* Reduce motion: the drones stop bobbing (the bar and the drone's place on the map still keep time). */
 @media (prefers-reduced-motion: reduce) {
-  .ctp-phone-app .agent-gr-drone > i { animation: none; }
+  .ctp-phone-app :is(.agent-gr-drone, .agent-gr-map-drone) > i { animation: none; }
 }
-.ctp-phone-app .agent-market-subtotal {
-  display: flex;
-  justify-content: space-between;
-  color: var(--agent-muted);
-  font-size: calc(12px * var(--agent-font-scale, 1));
-}
-.ctp-phone-app .agent-market-feeline { margin: 2px 0; color: var(--agent-muted); font-size: calc(11px * var(--agent-font-scale, 1)); }
-.ctp-phone-app .agent-market-status.shipping { color: rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-card.shipping { box-shadow: inset 3px 0 0 rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-tile .agent-price-tier { margin-top: -2px; }
+.ctp-reduce-motion :is(.agent-gr-drone, .agent-gr-map-drone) > i { animation: none; }
 
-.ctp-phone-app .agent-market-balance {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 2px 0 6px;
-  padding: 6px 10px;
-  text-align: center;
-  border-radius: 8px;
-  background: rgba(var(--gr-rgb), 0.1);
-  box-shadow: inset 0 0 0 1px rgba(var(--gr-rgb), 0.35);
+/* The order's steps: ordered, approved and charged, in the air, dropped off. */
+.ctp-phone-app .agent-gr-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.ctp-phone-app .agent-market-balance span { font-weight: bold; color: rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-balance small { color: var(--agent-muted); font-size: calc(11px * var(--agent-font-scale, 1)); }
-
-.ctp-phone-app .agent-market-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-}
-.ctp-phone-app .agent-market-tools input[type=search] { flex: 1 1 100%; }
-.ctp-phone-app .agent-market-tools .agent-dropdown { flex: 1 1 0; min-width: 0; }
-.ctp-phone-app .agent-market-found { display: block; margin: 4px 0 2px; color: var(--agent-muted); font-size: calc(11px * var(--agent-font-scale, 1)); }
-
-.ctp-phone-app .agent-market-list .agent-avatar { object-fit: contain; cursor: pointer; }
-.ctp-phone-app .agent-market-list .agent-app-item-main { min-width: 0; }
-.ctp-phone-app .agent-market-list .agent-app-item-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctp-phone-app .agent-market-list .in-cart { box-shadow: inset 3px 0 0 rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-price {
+.ctp-phone-app .agent-gr-steps li { display: flex; align-items: center; gap: 6px; line-height: 1.1; }
+.ctp-phone-app .agent-gr-steps li > i {
+  display: grid;
   flex: none;
-  color: rgb(var(--gr-rgb));
-  font-weight: bold;
-  font-size: calc(12px * var(--agent-font-scale, 1));
-  white-space: nowrap;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-style: normal;
 }
-.ctp-phone-app .agent-market-price.on-request { color: var(--agent-muted); font-weight: normal; font-style: italic; }
-.ctp-phone-app .agent-market-incart {
-  display: inline-block;
-  min-width: 1.5em;
-  border-radius: 8px;
-  background: rgb(var(--gr-rgb));
-  color: #111;
-  font-weight: bold;
-  text-align: center;
-}
-.ctp-phone-app .agent-market-qty { display: flex; align-items: center; gap: 4px; flex: none; }
-.ctp-phone-app .agent-market-qty .disabled { opacity: 0.35; pointer-events: none; }
+.ctp-phone-app .agent-gr-steps li.done > i { background: var(--gr-blue); color: var(--gr-ink); }
+.ctp-phone-app .agent-gr-steps li.now { color: var(--gr-teal); font-weight: 700; }
+.ctp-phone-app .agent-gr-steps li.now > i { background: var(--gr-teal); color: var(--gr-ink); }
+.ctp-phone-app .agent-gr-steps li.todo { color: var(--gr-muted); }
+.ctp-phone-app .agent-gr-steps li.todo > i { box-shadow: inset 0 0 0 2px var(--gr-dim); }
 
-.ctp-phone-app .agent-market-total {
-  display: flex;
-  justify-content: space-between;
-  margin: 6px 0;
-  font-size: calc(14px * var(--agent-font-scale, 1));
-}
-.ctp-phone-app .agent-market-total b { color: rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market textarea[name=marketCartNote],
-.ctp-phone-app .agent-market input[name=marketNote] { width: 100%; margin: 4px 0; }
-.ctp-phone-app button.agent-wide-btn.agent-market-order-btn:not([disabled]) {
-  border-color: rgba(var(--gr-rgb), 0.7);
-  color: rgb(var(--gr-rgb));
-}
-.ctp-phone-app .agent-market-note { margin: 4px 0; color: var(--agent-muted); font-style: italic; }
-.ctp-phone-app .agent-market-note.warn { color: rgb(var(--gr-rgb)); font-style: normal; }
+/* -------------------------------------------- */
+/*  GM Setup                                    */
+/* -------------------------------------------- */
 
-/* Orders: the player's list and the GM's queue. */
-.ctp-phone-app .agent-market-card {
-  position: relative;
-  margin: 6px 0;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--agent-panel);
-  box-shadow: inset 3px 0 0 var(--agent-muted);
-}
-.ctp-phone-app .agent-market-card.pending { box-shadow: inset 3px 0 0 rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-card.approved { box-shadow: inset 3px 0 0 var(--agent-good); }
-.ctp-phone-app .agent-market-card.denied { box-shadow: inset 3px 0 0 var(--agent-magenta); }
-.ctp-phone-app .agent-market-card.cancelled { opacity: 0.6; }
-.ctp-phone-app .agent-market-card header { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ctp-phone-app .agent-market-card header small { color: var(--agent-muted); }
-.ctp-phone-app .agent-market-card-total { margin-left: auto; color: rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-status {
-  padding: 0 5px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  font-size: calc(10px * var(--agent-font-scale, 1));
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-.ctp-phone-app .agent-market-status.pending { color: rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-status.approved { color: var(--agent-good); }
-.ctp-phone-app .agent-market-status.denied { color: var(--agent-magenta); }
-.ctp-phone-app .agent-market-funds { display: block; color: var(--agent-muted); }
-.ctp-phone-app .agent-market-funds.short { color: rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-lines { margin: 4px 0; padding: 0; list-style: none; }
-.ctp-phone-app .agent-market-lines li { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.ctp-phone-app .agent-market-lines li span { color: var(--agent-muted); white-space: nowrap; }
-.ctp-phone-app .agent-market-lines input[name=marketPrice] { width: 72px; flex: none; text-align: right; }
-.ctp-phone-app .agent-market-lines input.unpriced { box-shadow: 0 0 0 1px rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-remove { position: absolute; right: 6px; bottom: 6px; }
-
-/* GM Setup. */
 .ctp-phone-app .agent-market-packs { margin: 0 0 6px; padding: 0; list-style: none; }
 .ctp-phone-app .agent-market-packs .agent-radio { margin: 1px 0; }
 .ctp-phone-app .agent-market-gm .agent-setting-row input[type=number] { flex: none; width: 76px; text-align: right; }
-
-/* The 2070s: how an over-limit item is bought (sourced through a role, or direct at ×2). */
-.ctp-phone-app .agent-market-how {
-  padding: 0 4px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  font-style: normal;
-  font-size: calc(10px * var(--agent-font-scale, 1));
-  white-space: nowrap;
-}
-
-/* The day's picks (apps/market/market-shop.hbs): the Hot Deals carousel and the Featured tiles. */
-.ctp-phone-app .agent-market-off {
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--agent-magenta);
-  color: #fff;
-  font-weight: bold;
-  font-style: normal;
-  font-size: calc(10px * var(--agent-font-scale, 1));
-  white-space: nowrap;
-}
-.ctp-phone-app .agent-market s { color: var(--agent-muted); font-weight: normal; }
-.ctp-phone-app .agent-market-deals .agent-info-label small { color: var(--agent-muted); font-weight: normal; }
-.ctp-phone-app .agent-market-deal {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 6px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgba(var(--gr-rgb), 0.18), rgba(255, 90, 95, 0.12));
-  box-shadow: inset 0 0 0 1px rgba(var(--gr-rgb), 0.45);
-}
-.ctp-phone-app .agent-market-deal.in-cart { box-shadow: inset 0 0 0 1px rgba(var(--gr-rgb), 0.45), inset 3px 0 0 rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-deal img { width: 56px; height: 56px; flex: none; object-fit: contain; cursor: pointer; }
-.ctp-phone-app .agent-market-deal-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.ctp-phone-app .agent-market-deal-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctp-phone-app .agent-market-deal-main small { color: var(--agent-muted); }
-.ctp-phone-app .agent-market-deal-step { flex: none; }
-.ctp-phone-app .agent-market-dots { display: flex; justify-content: center; gap: 5px; margin: 5px 0 2px; }
-.ctp-phone-app .agent-market-dots a {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--agent-muted);
-  opacity: 0.5;
-  cursor: pointer;
-}
-.ctp-phone-app .agent-market-dots a.active { background: rgb(var(--gr-rgb)); opacity: 1; }
-
-.ctp-phone-app .agent-market-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
-.ctp-phone-app .agent-market-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 4px;
-  border-radius: 8px;
-  background: var(--agent-panel);
-  text-align: center;
-}
-.ctp-phone-app .agent-market-tile.in-cart { box-shadow: inset 0 0 0 1px rgb(var(--gr-rgb)); }
-.ctp-phone-app .agent-market-tile img { width: 40px; height: 40px; object-fit: contain; border: none; cursor: pointer; }
-.ctp-phone-app .agent-market-tile b { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--agent-font-scale, 1)); }
-.ctp-phone-app .agent-market-tile .agent-market-add { position: absolute; top: 2px; right: 2px; }
-
-/* Unavailable items (the GM's call), and the GM Shop's Hide / Unavailable buttons. */
-.ctp-phone-app .agent-market-list .unavailable { opacity: 0.55; }
-.ctp-phone-app .agent-market-block { flex: none; color: var(--agent-muted); font-style: italic; font-size: calc(11px * var(--agent-font-scale, 1)); }
-.ctp-phone-app .agent-market-gm .agent-market-list .agent-icon-btn.active { color: var(--agent-magenta); }
-.ctp-phone-app .agent-market-tools .agent-dropdown.agent-wide { flex: 1 1 100%; }
-
-/* The cart's typed quantity. */
-.ctp-phone-app .agent-market-qty input[name=marketQty] { width: 3.2em; text-align: center; -moz-appearance: textfield; }
-.ctp-phone-app .agent-market-qty input[name=marketQty]::-webkit-inner-spin-button { -webkit-appearance: none; }
+.ctp-phone-app .agent-market .agent-app-chip.active { border-color: var(--gr-blue); background: rgba(var(--gr-rgb), 0.2); color: var(--gr-text); }
