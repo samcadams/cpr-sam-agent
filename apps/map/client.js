@@ -17,7 +17,7 @@ export function install({ store, refreshPhones }) {
   Hooks.on("updateScene", (scene, changes) => changes.active && store.isHost && store._mapSceneActivated(scene));
   // A scene linked to several pins: the GM's chat card "Where is the crew?" puts the crew at the pin picked (or
   // leaves it), through the host, once (the host rewrites the card with the choice).
-  Hooks.on("renderChatMessage", (message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     const pick = message.flags?.[MODULE_ID]?.[CREW_PICK];
     if (!pick || !game.user.isGM) return;
     const buttons = [...(html[0] ?? html).querySelectorAll("[data-map-crew-pick]")];

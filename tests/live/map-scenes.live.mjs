@@ -49,7 +49,7 @@ test("Map (GM): a linked scene's chip views it without activating it; a scene on
       await game.scenes.get(a.sceneId).activate();
       const message = await until(() => game.messages.contents.find(m => !before.has(m.id) && m.flags?.[MODULE]?.mapCrewPick?.sceneId === a.sceneId), "the GM's chat card");
       const buttons = await until(() => {
-        const found = [...document.querySelectorAll(`#chat-log [data-message-id="${message.id}"] [data-map-crew-pick]`)];
+        const found = [...document.querySelectorAll(`#chat .chat-log [data-message-id="${message.id}"] [data-map-crew-pick]`)];
         return found.length ? found : null;
       }, "the card's buttons in the chat log");
       const pins = buttons.map(b => b.dataset.mapCrewPick);

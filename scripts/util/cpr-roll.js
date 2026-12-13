@@ -44,7 +44,7 @@ export async function rollCard(formula, title, { speaker, flavor, rollMode, whis
     if (chat) await plainCard(total, { speaker, flavor: flavor ?? title, rollMode, whisper });
     return total;
   }
-  const roll = new sys.CPRRoll(title, formula);
+  const roll = sys.CPRRoll.create(title, formula);
   roll.calculateCritical = false;
   await roll.roll();
   await post(sys.CPRChat, roll, { speaker, flavor, rollMode, whisper });
@@ -65,7 +65,7 @@ export async function skillRollCard({ skill, stat, statValue, level, mods = [] }
     await plainCard(total, { speaker, flavor, rollMode });
     return { total, die, crit };
   }
-  const roll = new sys.CPRSkillRoll(stat.toUpperCase(), statValue, skill, level);
+  const roll = sys.CPRSkillRoll.create(stat.toUpperCase(), statValue, skill, level);
   roll.addMod(mods);
   await roll.roll();
   await post(sys.CPRChat, roll, { speaker, flavor, rollMode });

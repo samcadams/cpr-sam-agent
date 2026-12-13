@@ -18,8 +18,8 @@ export function installSimpleCalendarHiding() {
   Hooks.once("setup", () => {
     Hooks.on("getSceneControlButtons", controls => {
       if (!scHidden()) return;
-      const notes = controls.find(c => c.name === "notes");
-      if (notes?.tools) notes.tools = notes.tools.filter(t => t.name !== "calendar");
+      const tools = controls.notes?.tools;
+      if (tools) delete tools.calendar;
     });
   });
   // A window still drawing ignores close(): close it once the draw is done.
@@ -37,7 +37,6 @@ export function installSimpleCalendarHiding() {
 
 /** The setting changed: rebuild the controls, and close the window if it's hidden now. */
 export function onHideSimpleCalendarChanged() {
-  ui.controls?.initialize?.();
-  ui.controls?.render?.();
+  ui.controls?.render({ reset: true });
   if (scHidden()) closeScWindows();
 }

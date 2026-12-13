@@ -122,13 +122,13 @@ export const inControls = () => game.settings.get(MODULE_ID, "agentButton") === 
 /** The same buttons as Token Controls tools (getSceneControlButtons in main.js), without badges or ringing. */
 export function controlTools() {
   const tool = (name, button, visible = true) =>
-    ({ name, title: button.title, icon: `fas ${button.icon}`, button: true, visible, onClick: () => button.onClick() });
+    ({ name, title: button.title, icon: `fas ${button.icon}`, button: true, visible, onChange: () => button.onClick() });
   if (game.user.isGM) return [tool("ctp-gm-phone", GmButton), tool("ctp-director", DirectorButton, directorOn())];
   return [{
     ...tool("ctp-agent", TokenButton),
     title: "Open Agent",
     // The floating button only shows with an Agent in hand (or a call up).
-    onClick: () => (phoneSubject() || store.myCall() ? TokenButton.onClick() : ui.notifications.warn("Select a character carrying an Agent."))
+    onChange: () => (phoneSubject() || store.myCall() ? TokenButton.onClick() : ui.notifications.warn("Select a character carrying an Agent."))
   }];
 }
 

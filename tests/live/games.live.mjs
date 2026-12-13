@@ -33,6 +33,7 @@ test("Flappy Chrome: a tap starts a run; left alone it crashes and the run ends"
     const p = await go("pigeon");
     const canvas = await until(() => el("canvas"), "the game");
     canvas.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 10, clientY: 10 }));
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); // let go, or the phone holds every redraw (AgentPhone _pressed)
     const started = await until(() => p._pigeonRunning, "the run to start", 3000);
     await until(() => p.pigeon?.over, "the crash", 20000);
     return { started, over: p.pigeon.over };
@@ -162,6 +163,7 @@ test("Roach Race: no pass, no ride; a day pass through BangMe!; Space rides and 
     const p = await go("roach");
     const canvas = await until(() => el("canvas.agent-roach-canvas"), "the cabinet");
     canvas.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 10, clientY: 10 }));
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); // let go, or the phone holds every redraw (AgentPhone _pressed)
     await sleep(300);
     return { running: !!p._roachRunning, buy: !!el("[data-action=roach-pass]") };
   }, { pc });

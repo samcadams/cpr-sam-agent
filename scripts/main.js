@@ -172,11 +172,22 @@ Hooks.on(`${MODULE_ID}.worldSoundStop`, id => WorldSounds.stop(id));
 
 // The phone buttons on the Token Controls toolbar instead of floating (Configure Settings → Phone buttons).
 Hooks.on("getSceneControlButtons", controls => {
-  if (!inControls()) return;
-  controls.find(c => c.name === "token")?.tools.push(...controlTools());
+  const tools = controls.tokens?.tools;
+  if (!inControls() || !tools) return;
+  for (const tool of controlTools()) tools[tool.name] = { ...tool, order: Object.keys(tools).length + 1 };
 });
 
-// GM-only "Contacts" button on actor sheets (while Communications are on).
+// GM-only "Contacts" button on actor sheets (while Communications are on): in the header menu of
+// ApplicationV2 sheets (the CPR system's on v0.93), in the header of any older sheet.
+Hooks.on("getHeaderControlsActorSheetV2", (sheet, controls) => {
+  if (!game.user.isGM || !commsOn()) return;
+  controls.unshift({
+    label: "Contacts",
+    action: "ctp-open-contacts",
+    icon: "fas fa-address-book",
+    onClick: () => ContactsManager.open(sheet.actor)
+  });
+});
 Hooks.on("getActorSheetHeaderButtons", (sheet, buttons) => {
   if (!game.user.isGM || !commsOn()) return;
   buttons.unshift({

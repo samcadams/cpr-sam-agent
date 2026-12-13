@@ -545,7 +545,7 @@ test("Gacha pictures: an old pull takes its collectible's on the shelf and in ch
       const picked = await loaded(await until(() => el(".agent-gacha-reveal > img"), "the picked one"), "its card");
       const sent = game.messages.size;
       await tap('[data-action="gacha-show"]');
-      const card = await until(() => game.messages.size > sent && [...document.querySelectorAll("#chat-log .ctp-gacha-chat")].at(-1), "the show-off in chat");
+      const card = await until(() => game.messages.size > sent && [...document.querySelectorAll("#chat .chat-log .ctp-gacha-chat")].at(-1), "the show-off in chat");
       const inChat = await loaded(card.querySelector("img"), "the chat card");
       await tap('[data-action="gacha-tab"][data-tab="pull"]');
       await tap('[data-action="gacha-pull"]');
@@ -623,13 +623,15 @@ const unpin = (gm, id) => gm.run(a => store.request("map-pin", { op: "delete", i
 const bookCabb = pl => pl.run(async () => {
   const p = await go("cabb");
   // A pin on Cabb's map (the Map's NavMap): a tap is a pointer down and up over a pin that shows, not the pickup.
-  const nav = await until(() => el(".agent-cabb-navmap .agent-navmap-stage") && el(".agent-cabb-navmap"), "Cabb's map");
+  const map = () => until(() => el(".agent-cabb-navmap .agent-navmap-stage") && el(".agent-cabb-navmap"), "Cabb's map");
+  let nav = await map();
   // No trip left from an earlier spec (Request Combat Cabb picks where to): the map then shows every place, so
   // with few shared pins the one to tap isn't off screen.
   if (p.cabbTo) {
     p.cabbTo = null;
     p.render();
     await sleep(400);
+    nav = await map(); // the redraw replaced it
   }
   const box = nav.getBoundingClientRect();
   const at = await until(() => els(".agent-cabb-navmap .agent-navmap-pin:not(.big, .crew-here, .cabb-from)").map(pin => {

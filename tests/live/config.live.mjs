@@ -47,12 +47,14 @@ test("Config: a client setting changed in the Director shows in Configure Settin
       const label = box.closest(".ctp-config-field").textContent;
       change(box, !a.before);
       await until(() => game.settings.get(MODULE, "keepPopups") === !a.before, "the setting to change");
-      const config = new SettingsConfig();
-      await config._render(true);
-      const input = await until(() => config.element?.[0]?.querySelector(`[name="${MODULE}.keepPopups"]`), "Configure Settings' field");
+      const config = new foundry.applications.settings.SettingsConfig();
+      await config.render({ force: true });
+      const input = await until(() => config.element?.querySelector(`[name="${MODULE}.keepPopups"]`), "Configure Settings' field");
       const shown = input.checked;
       // The reverse: tick it back in Configure Settings and save.
       input.checked = a.before;
+      // Save only this module's fields: other modules' settings can reload the page when saved (Simple Calendar's theme on v13).
+      for (const f of config.element.querySelectorAll("[name]")) if (!f.name.startsWith(`${MODULE}.`)) f.disabled = true;
       await config.submit();
       await config.close();
       await until(() => field(`${MODULE}.keepPopups`)?.checked === a.before, "the Director to follow Configure Settings");

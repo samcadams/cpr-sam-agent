@@ -8,7 +8,7 @@ import { MODULE_ID } from "../../scripts/config.js";
  * stored mail (model.js shareCard), so anyone who sees the card can read it, mailbox or not.
  */
 export function install() {
-  Hooks.on("renderChatMessage", (message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     if (!message.flags?.[MODULE_ID]?.sharedMail?.html) return;
     (html[0] ?? html).querySelector("[data-zp-shared]")?.addEventListener("click", event => {
       event.preventDefault();

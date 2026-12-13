@@ -123,6 +123,7 @@ test("Digital Gladiator: challenge with a held wager, GM choice, fried screen an
     await go("gladiator");
     await tap(`[data-action=gladiator-pick][data-actor-id="${a.other.id}"]`);
     await fill("[data-gladiator-wager]", "50");
+    el("[data-gladiator-wager]").blur(); // as a real click on Challenge would: a focused field holds the phone's redraws
     await tap("[data-action=gladiator-challenge]");
     return (await until(() => Object.values(store.apps.gladiatorMatches).find(m => m.status === "pending" && m.a.actorId === a.pc.id), "the challenge")).id;
   }, { pc, other });

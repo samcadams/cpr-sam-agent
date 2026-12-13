@@ -143,7 +143,7 @@ export function registerSettings() {
     onChange: on => {
       if (!on) Director.instance?.close();
       updateButtons();
-      ui.controls?.initialize(); // the Director tool, with the buttons on Token Controls
+      ui.controls?.render({ reset: true }); // the Director tool, with the buttons on Token Controls
     }
   });
 
@@ -181,7 +181,7 @@ export function registerSettings() {
     default: "floating",
     onChange: () => {
       updateButtons();
-      ui.controls?.initialize();
+      ui.controls?.render({ reset: true });
     }
   });
   client("directorCalls", {
