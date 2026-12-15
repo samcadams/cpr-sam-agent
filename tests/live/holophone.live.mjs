@@ -149,12 +149,12 @@ test("holophone step 2: a GM's data shard read in a slot, a link's ask allowed, 
       const shard = await until(() => els('[data-action="shard-insert"]').find(b => b.closest(".agent-holo-chip").textContent.includes("Delivery note")), "the shard in the list");
       hit(shard);
       await until(() => el(".agent-holo-data"), "the shard's page");
-      const r = { text: text(".agent-holo-data"), port: text(".agent-holo-ports") };
+      const r = { title: text(".agent-holo-data b"), lines: els(".agent-holo-data p").map(p => p.textContent), port: text(".agent-holo-ports") };
       await tap('[data-action="shard-eject"]');
       await until(() => !el(".agent-holo-data"), "the shard out");
       return r;
     });
-    check(/Delivery note Case 4 of 6\. Hand it to the driver\./.test(read.text), `the shard's text (${read.text})`);
+    same([read.title, read.lines], ["Delivery note", ["Case 4 of 6.", "Hand it to the driver."]], "the shard's title and its two lines");
     check(read.port.includes("Delivery note"), `the ports show it (${read.port})`);
 
     // The Personal Link: plug in, ask, the GM allows it.
