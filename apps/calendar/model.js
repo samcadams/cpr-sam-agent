@@ -7,11 +7,12 @@ import { MODULE_ID } from "../../scripts/config.js";
  * The world setting "hideSimpleCalendar" keeps SC's own window and button away from players.
  */
 
-const SC = "foundryvtt-simple-calendar";
+/** Simple Calendar, or its Foundry 13 fork Simple Calendar Reborn (same API). */
+const SC = ["foundryvtt-simple-calendar", "foundryvtt-simple-calendar-reborn"];
 
 /** Simple Calendar's API while it's running. */
 export function scApi() {
-  return game.modules?.get(SC)?.active ? globalThis.SimpleCalendar?.api ?? null : null;
+  return SC.some(id => game.modules?.get(id)?.active) ? globalThis.SimpleCalendar?.api ?? null : null;
 }
 
 /** Does Simple Calendar's own window stay hidden for this user? */

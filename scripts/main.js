@@ -2,6 +2,7 @@ import { api } from "./api.js";
 import { DIALOGS, MODULE_ID, PARTIALS, STYLES, TEMPLATES } from "./config.js";
 import { BUNDLE } from "./styles.js";
 import { registerSettings } from "./settings.js";
+import { unixWorldCalendar } from "./util/agentTime.js";
 import { contentReady, registerContent } from "./model/content.js";
 import { installNotifications } from "./ui/notifications.js";
 import { commsOn, settleAppsOff } from "./model/features.js";
@@ -48,6 +49,7 @@ function ensureStyles() {
 }
 
 Hooks.once("init", () => {
+  unixWorldCalendar();
   ensureStyles();
   registerSettings();
   registerContent(() => refreshPhones());

@@ -26,7 +26,57 @@ export function clockSettings() {
   };
 }
 
-export const simpleCalendar = () => (game.modules.get("foundryvtt-simple-calendar")?.active ? globalThis.SimpleCalendar?.api ?? null : null);
+/** Simple Calendar, or its Foundry 13 fork Simple Calendar Reborn (same API). */
+export const SIMPLE_CALENDAR_IDS = ["foundryvtt-simple-calendar", "foundryvtt-simple-calendar-reborn"];
+
+export const simpleCalendar = () => (SIMPLE_CALENDAR_IDS.some(id => game.modules.get(id)?.active) ? globalThis.SimpleCalendar?.api ?? null : null);
+
+/**
+ * Foundry 13's own calendar (game.time.calendar, which SmallTime reads) counts world time from year 0.
+ * Simple Calendar counts it as seconds since 1970 (UTC), so the two disagree on the date. While the
+ * world still has Foundry's default calendar, make year 0 = 1970: Jan 1 1970 a Thursday, leap years
+ * from 1972 (right until 2100). Called at init, before Foundry builds game.time.
+ * Foundry 13.351's leap-year sums are off (a leap year counts 365 days, and its Dec 31 lands on the next
+ * Jan 1), so the calendar class is swapped for one that counts them right (UnixCalendarData).
+ */
+export function unixWorldCalendar() {
+  const cfg = CONFIG.time?.worldCalendarConfig;
+  if (!cfg || cfg.name !== "Simplified Gregorian" || cfg.years?.yearZero !== 0) return;
+  const config = foundry.utils.deepClone(cfg);
+  config.years = { ...config.years, yearZero: 1970, firstWeekday: 3, leapYear: { leapStart: 3, leapInterval: 4 } };
+  CONFIG.time.worldCalendarConfig = config;
+  const Base = foundry.data.CalendarData;
+  if (CONFIG.time.worldCalendarClass === Base) CONFIG.time.worldCalendarClass = unixCalendarClass(Base);
+}
+
+/** Foundry's CalendarData with leap years counted right: 366 days, each ending on its own Dec 31. */
+function unixCalendarClass(Base) {
+  return class UnixCalendarData extends Base {
+    /** @override Foundry sums the months' plain `days`, so a leap year came out at 365. */
+    _initialize(options = {}) {
+      super._initialize(options);
+      this.days.daysPerLeapYear = this.months.values.reduce((sum, m) => sum + (m.leapDays ?? m.days ?? 0), 0);
+    }
+
+    /** @override Year by year, leap years where componentsToTime counts them (index leapStart - 1, then every leapInterval). */
+    _decomposeTimeYears(time) {
+      const leapRule = this.years.leapYear;
+      if (!leapRule || time < 0) return super._decomposeTimeYears(time);
+      const { secondsPerMinute, minutesPerHour, hoursPerDay, daysPerYear, daysPerLeapYear } = this.days;
+      const secondsPerDay = secondsPerMinute * minutesPerHour * hoursPerDay;
+      const first = leapRule.leapStart - 1;
+      const isLeap = y => y >= first && (y - first) % leapRule.leapInterval === 0;
+      let year = 0;
+      let second = time;
+      for (;;) {
+        const length = (isLeap(year) ? daysPerLeapYear : daysPerYear) * secondsPerDay;
+        if (second < length) return { year, second, leapYear: isLeap(year) };
+        second -= length;
+        year++;
+      }
+    }
+  };
+}
 
 function smallTimeIs12h() {
   if (!game.modules.get("smalltime")?.active) return false;
