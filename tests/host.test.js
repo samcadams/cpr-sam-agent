@@ -360,6 +360,29 @@ test("switching off map pins and photos stops them at the host", async () => {
   assert.equal(onlyThread().messages.at(-1).image, "me.png");
 });
 
+test("a pin shared from the Map app (no scene) reaches the thread", async () => {
+  const pins = store.apps.mapPins;
+  store.apps.mapPins = { p1: { id: "p1", name: "Afterlife", x: 300, y: 400 } };
+  try {
+    await game.settings.set("cpr-sam-agent", "mapConfig", { seeded: { from: "nav" }, picture: { src: "m.dzi", width: 1000, height: 1000 } });
+    from(alice, "send", { actorId: "pcA", contact: "Rogue", text: "", location: { noteId: "p1", x: 1, y: 2, label: "Afterlife", sceneName: "Night City" } });
+    await settle();
+    const first = onlyThread().messages.at(-1);
+    assert.deepEqual(first.location, { sceneId: null, sceneName: "Night City", noteId: "p1", x: 300, y: 400, label: "Afterlife" });
+
+    from(alice, "send", { actorId: "pcA", contact: "Rogue", text: "here", location: { noteId: "gone", x: 5, y: 6, label: "Spot" } });
+    await settle();
+    assert.deepEqual(onlyThread().messages.at(-1).location, { sceneId: null, sceneName: "Night City", noteId: null, x: 5, y: 6, label: "Spot" });
+
+    await game.settings.set("cpr-sam-agent", "mapConfig", {});
+    from(alice, "send", { actorId: "pcA", contact: "Rogue", text: "no map", location: { x: 5, y: 6 } });
+    await settle();
+    assert.equal(onlyThread().messages.at(-1).location, null, "no Map, no place on it");
+  } finally {
+    store.apps.mapPins = pins;
+  }
+});
+
 test("jobs switched off, or just the Available tab, is what players get", async () => {
   store.request("quest-save", { quest: { name: "Offer", status: "available", hidden: false } });
   store.request("quest-save", { quest: { name: "Heist", status: "active", hidden: false } });

@@ -1,5 +1,6 @@
 import { canSendImages, feature } from "../model/features.js";
 import { clean, splitText } from "../util/text.js";
+import { mapReady, mapRows } from "../../apps/map/model.js";
 
 /* Checks on what clients send the host. */
 
@@ -17,9 +18,13 @@ export function textParts(text) {
   return parts.length ? parts : [""];
 }
 
-/** A shared map location: a Note (map pin) on a scene, or a bare point. Returns null if invalid. */
+/**
+ * A shared map location: a Note (map pin) on a scene, a bare point on a scene, or (no `sceneId`) a place on the
+ * Map app's own map: one of its pins (`noteId` a mapPins row) or a bare point there. Returns null if invalid.
+ */
 export function cleanLocation(loc) {
   if (!loc || typeof loc !== "object" || !feature("locations")) return null;
+  if (!loc.sceneId) return cleanMapPlace(loc);
   const scene = game.scenes.get(loc.sceneId);
   if (!scene) return null;
   const note = loc.noteId ? scene.notes.get(loc.noteId) : null;
@@ -28,6 +33,17 @@ export function cleanLocation(loc) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   const label = loc.label || note?.text || note?.entry?.name || scene.name;
   return { sceneId: scene.id, sceneName: scene.navName || scene.name, noteId: note?.id ?? null, x, y, label: clean(label, MAX_NAME) };
+}
+
+/** A place on the Map app's map (ui/location.js shares these with no scene; apps/map/embed.js draws them). */
+function cleanMapPlace(loc) {
+  if (!mapReady()) return null;
+  const row = loc.noteId ? mapRows()[loc.noteId] ?? null : null;
+  const x = Number(row?.x ?? loc.x);
+  const y = Number(row?.y ?? loc.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const label = loc.label || row?.name || "Pin";
+  return { sceneId: null, sceneName: "Night City", noteId: row ? loc.noteId : null, x, y, label: clean(label, MAX_NAME) };
 }
 
 /** Photos: the GM when images are on, players too when the GM allows it (see model/features.js). */
