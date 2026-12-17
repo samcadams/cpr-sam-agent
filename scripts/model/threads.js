@@ -47,7 +47,7 @@ export const isGroup = thread => thread?.type === "group";
 export const isService = thread => thread?.type === "service";
 export const isDirect = thread => !!thread && !isGroup(thread) && !isService(thread);
 
-export const displayName = actor => actor.prototypeToken?.name || actor.name;
+export const displayName = actor => actor?.prototypeToken?.name || actor?.name;
 /** A sheet's picture on the phone: its portrait, or its token art when the portrait is the default. */
 export const actorAvatar = actor => (actor.img && actor.img !== DEFAULT_CONTACT_IMG ? actor.img : actor.prototypeToken?.texture?.src || actor.img);
 
